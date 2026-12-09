@@ -139,6 +139,10 @@ pub(crate) trait RealOperation: Clone + Send + Sync + 'static {
     fn bind(&mut self, _binding: &KernelBinding) -> Result<()> {
         Ok(())
     }
+    /// Uses the ordinary per-run factory; derived caches may specialize this method.
+    fn prepare<R: Real>(self) -> PreparedKernel {
+        prepare::<R, Self>(self)
+    }
     /// Evaluates one effect boundary into private, checked mathematical results.
     fn apply<R: Real>(
         &self,
@@ -157,8 +161,8 @@ pub(crate) fn lower_real<O: RealOperation>(
         let mut operation = operation.clone();
         operation.bind(binding)?;
         let argument = binding.argument(&anchor)?;
-        if argument.has_representation::<f32>() { Ok(prepare::<f32, O>(operation)) }
-        else if argument.has_representation::<f64>() { Ok(prepare::<f64, O>(operation)) }
+        if argument.has_representation::<f32>() { Ok(operation.prepare::<f32>()) }
+        else if argument.has_representation::<f64>() { Ok(operation.prepare::<f64>()) }
         else { Err(Error::new(ErrorKind::Representation, "this physical operation requires Real f32 or f64; explicitly convert other domains")) }
     })
 }

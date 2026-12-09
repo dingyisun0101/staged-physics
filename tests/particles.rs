@@ -232,74 +232,83 @@ fn resistance_reads_old_velocity_without_damping_spring_impulse() -> Result<()> 
 
 #[test]
 fn remodeling_uses_current_positions_and_preserves_capacity() -> Result<()> {
-    let mut state = particles(vec![0.0, 0.5, 3.0], vec![0.0, 0.0, -2.5], 1)?;
-    let mut springs = SpringNetwork::declare(state.particle_axis().clone(), Axis::with_length(3)?)?;
-    springs
-        .endpoint_ordinals_mut()
-        .with_initializer(vec![0_u8, 1, 0, 2, 1, 2])?;
-    springs.stiffness_mut().with_initializer(real!([1, 1, 1]))?;
-    springs
-        .rest_length_mut()
-        .with_initializer(real!([0.5, 3, 2.5]))?;
-    initialize_spring_flags(&mut springs)?;
-    let mut remodeling = SpringRemodeling::declare()?;
-    remodeling.break_distance_mut().with_initializer(real!(1))?;
-    remodeling
-        .healing_radius_mut()
-        .with_initializer(real!(0.75))?;
-    remodeling
-        .healing_stiffness_mut()
-        .with_initializer(real!(2))?;
-    remodeling
-        .rest_length_scale_mut()
-        .with_initializer(real!(0.8))?;
-    let mut minimum = Vector::declare(state.component_axis().clone())?;
-    minimum.with_initializer(real!([0]))?;
-    let mut maximum = Vector::declare(state.component_axis().clone())?;
-    maximum.with_initializer(real!([4]))?;
-    let remodeling = remodeling.with_search_bounds(&minimum, &maximum)?;
-    let step = scalar(0.5)?;
-    let program = UpdatePlan::ordered((
-        remodeling.break_springs(&state, &mut springs)?,
-        remodeling.heal_springs(&state, &mut springs)?,
-        Euler::declare(EulerScheme::Explicit).advance(&mut state, &step)?,
-    ));
-    let prepared = program.prepare(&ExecutionContext::cpu()?)?;
-    let mut first = prepared.instantiate()?;
-    first.execute()?;
-    assert_eq!(
-        first.observe(springs.active())?.native_values::<bool>()?,
-        &[true, false, false]
-    );
-    let saved = first.checkpoint("moving-neighbors:v1")?;
-    let mut restored = prepared.instantiate_from_checkpoint(&saved, "moving-neighbors:v1")?;
-    first.execute()?;
-    restored.execute()?;
-    assert_eq!(
-        first.observe(springs.active())?.native_values::<bool>()?,
-        restored
-            .observe(springs.active())?
-            .native_values::<bool>()?
-    );
-    first.execute()?;
-    restored.execute()?;
-    assert!(
-        first
-            .observe(springs.active())?
-            .native_values::<bool>()?
-            .iter()
-            .filter(|&&x| x)
-            .count()
-            > 1
-    );
-    assert_eq!(
-        first
-            .observe(springs.endpoint_ordinals())?
-            .native_values::<u8>()?,
-        restored
-            .observe(springs.endpoint_ordinals())?
-            .native_values::<u8>()?
-    );
+    for storage in [
+        Storage::Dense,
+        #[cfg(feature = "sparse")]
+        Storage::Sparse,
+    ] {
+        let mut state = particles(vec![0.0, 0.5, 3.0], vec![0.0, 0.0, -2.5], 1)?;
+        let positions = state.positions().clone().with_storage(storage)?;
+        *state.positions_mut() = positions;
+        let mut springs =
+            SpringNetwork::declare(state.particle_axis().clone(), Axis::with_length(3)?)?;
+        springs
+            .endpoint_ordinals_mut()
+            .with_initializer(vec![0_u8, 1, 0, 2, 1, 2])?;
+        springs.stiffness_mut().with_initializer(real!([1, 1, 1]))?;
+        springs
+            .rest_length_mut()
+            .with_initializer(real!([0.5, 3, 2.5]))?;
+        initialize_spring_flags(&mut springs)?;
+        let mut remodeling = SpringRemodeling::declare()?;
+        remodeling.break_distance_mut().with_initializer(real!(1))?;
+        remodeling
+            .healing_radius_mut()
+            .with_initializer(real!(0.75))?;
+        remodeling
+            .healing_stiffness_mut()
+            .with_initializer(real!(2))?;
+        remodeling
+            .rest_length_scale_mut()
+            .with_initializer(real!(0.8))?;
+        let mut minimum = Vector::declare(state.component_axis().clone())?;
+        minimum.with_initializer(real!([0]))?;
+        let mut maximum = Vector::declare(state.component_axis().clone())?;
+        maximum.with_initializer(real!([4]))?;
+        remodeling.with_search_bounds(&minimum, &maximum)?;
+        let step = scalar(0.5)?;
+        let program = UpdatePlan::ordered((
+            remodeling.break_springs(&state, &mut springs)?,
+            remodeling.heal_springs(&state, &mut springs)?,
+            Euler::declare(EulerScheme::Explicit).advance(&mut state, &step)?,
+        ));
+        let prepared = program.prepare(&ExecutionContext::cpu()?)?;
+        let mut first = prepared.instantiate()?;
+        first.execute()?;
+        assert_eq!(
+            first.observe(springs.active())?.native_values::<bool>()?,
+            &[true, false, false]
+        );
+        let saved = first.checkpoint("moving-neighbors:v1")?;
+        let mut restored = prepared.instantiate_from_checkpoint(&saved, "moving-neighbors:v1")?;
+        first.execute()?;
+        restored.execute()?;
+        assert_eq!(
+            first.observe(springs.active())?.native_values::<bool>()?,
+            restored
+                .observe(springs.active())?
+                .native_values::<bool>()?
+        );
+        first.execute()?;
+        restored.execute()?;
+        assert!(
+            first
+                .observe(springs.active())?
+                .native_values::<bool>()?
+                .iter()
+                .filter(|&&x| x)
+                .count()
+                > 1
+        );
+        assert_eq!(
+            first
+                .observe(springs.endpoint_ordinals())?
+                .native_values::<u8>()?,
+            restored
+                .observe(springs.endpoint_ordinals())?
+                .native_values::<u8>()?
+        );
+    }
     Ok(())
 }
 
@@ -742,6 +751,142 @@ fn dense_and_sparse_spring_reads_keep_identical_edge_folds() -> Result<()> {
                     .observe(state.accelerations())?
                     .native_values::<$native>()?
                     .iter()
+                    .map(|value| value.to_bits())
+                    .collect();
+                if let Some(expected) = &expected {
+                    assert_eq!(&bits, expected);
+                } else {
+                    expected = Some(bits);
+                }
+            }
+        }};
+    }
+    check!(f32);
+    check!(f64);
+    Ok(())
+}
+
+#[test]
+fn cached_pair_validation_rechecks_endpoint_edits_and_new_activations() -> Result<()> {
+    use staged_physics::math::kernel::{
+        KernelInputs, KernelObject, KernelOutputs, KernelUpdate, PreparedKernel,
+    };
+    fn replace<R: staged_physics::math::scalar::Representation>(
+        destination: &mut impl KernelObject,
+        values: Vec<R>,
+    ) -> Result<Update> {
+        let mut kernel = KernelUpdate::declare("explicit topology edit")?;
+        let destination = kernel.write_result_to(destination);
+        kernel.with_implementation(move |_| {
+            let destination = destination.clone();
+            let values = values.clone();
+            Ok(PreparedKernel::new(move |_| {
+                let destination = destination.clone();
+                let values = values.clone();
+                Ok(
+                    move |_: &KernelInputs<'_>, outputs: &mut KernelOutputs<'_>| {
+                        outputs.write(&destination, |output: &mut [R]| {
+                            output.copy_from_slice(&values);
+                            Ok(())
+                        })
+                    },
+                )
+            }))
+        })
+    }
+    for change in 0..3 {
+        let mut state = particles(vec![0.0, 1.0, 2.0], vec![0.0; 3], 1)?;
+        let mut springs =
+            SpringNetwork::declare(state.particle_axis().clone(), Axis::with_length(2)?)?;
+        springs
+            .endpoint_ordinals_mut()
+            .with_initializer(if change != 1 {
+                vec![0_u8, 1, 1, 2]
+            } else {
+                vec![0_u8, 1, 0, 1]
+            })?;
+        springs.stiffness_mut().with_initializer(ones())?;
+        springs.rest_length_mut().with_initializer(zeros())?;
+        springs
+            .active_mut()
+            .with_initializer(vec![true, change != 1])?;
+        springs.window_mut().with_initializer(constant(false))?;
+        springs.minimum_mut().with_initializer(zeros())?;
+        springs.maximum_mut().with_initializer(zeros())?;
+        let force = springs.accumulate_acceleration(&mut state, ParticleSelection::Alive)?;
+        let edit = match change {
+            0 => replace(springs.endpoint_ordinals_mut(), vec![0_u8, 1, 0, 1])?,
+            1 => replace(springs.active_mut(), vec![true, true])?,
+            _ => replace(springs.rest_length_mut(), vec![-1.0_f64, 0.0])?,
+        };
+        let mut run = UpdatePlan::ordered((force, edit))
+            .prepare(&ExecutionContext::cpu()?)?
+            .instantiate()?;
+        run.execute()?;
+        let error = run.execute().unwrap_err().to_string();
+        assert!(error.contains(if change == 2 {
+            "rest length"
+        } else {
+            "duplicate"
+        }));
+        assert_eq!(run.completed_steps(), 1);
+        assert!(run.is_failed());
+    }
+    Ok(())
+}
+
+#[cfg(all(feature = "sparse", feature = "stochastic"))]
+#[test]
+fn dense_and_sparse_drag_and_thermal_noise_keep_identical_bits() -> Result<()> {
+    macro_rules! check {
+        ($native:ty) => {{
+            let mut expected = None;
+            for storage in [Storage::Dense, Storage::Sparse] {
+                let mut state = Particles::declare(Axis::with_length(2)?, Axis::with_length(2)?)?
+                    .with_representation::<$native>()?;
+                let velocities = state.velocities().clone().with_storage(storage)?;
+                *state.velocities_mut() = velocities;
+                state.positions_mut().with_initializer(zeros())?;
+                state.velocities_mut().with_initializer(vec![
+                    1.0 as $native,
+                    -2.0 as $native,
+                    3.0 as $native,
+                    4.0 as $native,
+                ])?;
+                state.accelerations_mut().with_initializer(zeros())?;
+                state.inverse_masses_mut().with_initializer(ones())?;
+                state.alive_mut().with_initializer(constant(true))?;
+                state.rigid_mut().with_initializer(vec![false, true])?;
+                let mut resistance = Scalar::declare()?;
+                resistance.with_initializer(real!(0.2))?;
+                let mut damping = Scalar::declare()?;
+                damping.with_initializer(real!(0.9))?;
+                let mut step = Scalar::declare()?;
+                step.with_initializer(real!(0.01))?;
+                let random = IndexedRng::new(ResolvedRng::new(29, RngMethod::IndexedSplitMix64))
+                    .map_err(|error| Error::new(ErrorKind::Domain, error.to_string()))?;
+                let mut bath =
+                    LangevinThermostat::declare(random, random::domain("layout parity"))?;
+                bath.friction_mut().with_initializer(real!(0.1))?;
+                bath.thermal_energy_mut().with_initializer(real!(0.5))?;
+                bath.counter_mut().with_initializer(integer!(0))?;
+                let mut run = UpdatePlan::ordered((
+                    linear_drag(&mut state, &resistance, &damping)?,
+                    bath.thermalize(&mut state, &step)?,
+                ))
+                .prepare(&ExecutionContext::cpu()?)?
+                .instantiate()?;
+                for _ in 0..3 {
+                    run.execute()?;
+                }
+                let velocity = run.observe(state.velocities())?;
+                let acceleration = run.observe(state.accelerations())?;
+                assert_eq!(&velocity.native_values::<$native>()?[2..], &[3.0, 4.0]);
+                assert_eq!(run.observe(bath.counter())?.native_value::<u64>()?, 3);
+                let bits: Vec<_> = velocity
+                    .native_values::<$native>()?
+                    .iter()
+                    .chain(acceleration.native_values::<$native>()?)
                     .map(|value| value.to_bits())
                     .collect();
                 if let Some(expected) = &expected {

@@ -9,6 +9,7 @@ representation setters, model-specific shortcuts, or legacy aliases.
 | --- | --- | --- |
 | `declare` | Creates a distinct declaration | New object or validation error |
 | `with_initializer` | Attaches a recipe to the existing declaration | Success or validation error |
+| `with_search_bounds` | Attaches existing mathematical dependencies to the existing rule | Success or validation error |
 | `with_representation` | Refines an unbound declaration’s contract | Refined declaration or validation error |
 | Physical interaction/evolution method | Captures a deferred numerical effect; does not advance values | `Update` or validation error |
 | `write_result_to` | Selects the explicit destination of a deferred calculation | Update, or distinct definition for `NewObject` |
@@ -112,12 +113,14 @@ OmniFluid's topology projection illustrates why independent observations and
 in-place numerical changes differ. Clearing and refilling the previous legacy
 network reused a private free-slot list with a linear search per insertion.
 When topology agrees, the adapter keeps its derived projection and writes only
-changed laws through the existing insertion operation. When topology changes, a
-complete independent snapshot uses an existing constructor plus bulk insertion,
-followed by assignment to the output projection. Its numerical
+changed laws through the existing insertion operation. Deletions preserving the
+remaining edge order compose existing removals and law updates. New or reordered
+connections require a complete independent snapshot, built with the existing
+constructor and bulk insertion, then assigned to the output projection. Its numerical
 vacancy history remains in the mathematical authority. This composes existing
 API, preserves serialized edge order, and avoids adding a reset or snapshot
-constructor to physics. Post-change timing and frozen comparisons are required.
+constructor to physics. The complete frozen CPU comparison passes for both
+precisions and one/four workers; performance qualification remains separate.
 
 Checkpoint program identity includes scientific constants, seeds and operation
 order. Run targets and recording cadence are operational policy; changing them
@@ -136,3 +139,17 @@ velocity effects can therefore compose simultaneously with a positional boundary
 If an otherwise unused role is needed for observation, retain it through the existing
 mathematical `retain`/`State::include` mechanism. Do not add a physical initializer
 or observation shortcut just to launch an unrelated role.
+
+Derived validation facts likewise belong inside the existing prepared-kernel
+factory. The spring operations use admitted per-run endpoint caches, rebuilt on
+launch or restore, rather than asking users to prepare, refresh or invalidate a
+topology object. Unchanged active slots and deletions preserve the uniqueness
+proof. An endpoint edit or newly activated slot requires full validation again.
+Current numerical inputs, rest lengths and distance windows remain checked on
+every execution. Cache contents never replace checkpointed physical state.
+
+Attaching search bounds originally consumed and returned the remodeling rule.
+It now mutates the existing declaration and returns only validation success, like
+initializer attachment. This attaches existing mathematical dependencies and
+creates no independent numerical owner. Declarations, preparation, independent
+launches and observations still return distinct values when ownership requires it.

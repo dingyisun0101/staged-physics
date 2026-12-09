@@ -14,6 +14,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKSPACE = ROOT.parent
@@ -133,6 +134,7 @@ def main():
         command = ['cargo','+'+args.toolchain,'--config','patch.crates-io.physics_in_parallel.path="../Physics-in-Parallel"',
                    '--config','patch."https://github.com/dingyisun0101/staged-physics".staged-physics.path="../staged-physics"',
                    *(['--config','patch."https://github.com/dingyisun0101/staged-math".staged-math.path="../staged-math"'] if args.local_math else []),
+                   *(['--config','patch.crates-io.staged-math.path="../staged-math"'] if args.local_math else []),
                    'test',*(['--features','staged-physics/cuda'] if args.backend=='mixed' or args.enable_cuda else []),'--release' ,'--offline','--no-run','--message-format=json'] + selection
         print('BUILD', app, flush=True)
         with (output / (app+'-build.log')).open('w') as log:
@@ -151,7 +153,16 @@ def main():
             if len(packages)!=1 or Path(packages[0]['manifest_path']).parent.resolve()!=(work/directory).resolve():
                 raise RuntimeError('Qualified owner differs from its captured working source: '+package_name)
             owners[package_name]={'manifest':packages[0]['manifest_path'],'version':packages[0]['version'],'source':packages[0]['source']}
+        if not args.local_math:
+            packages=[package for package in metadata['packages'] if package['name']=='staged-math']
+            expected=tomllib.loads((work/'staged-physics/Cargo.toml').read_text())['dependencies']['staged-math']['version']
+            if (len(packages)!=1 or not expected.startswith('=')
+                    or packages[0]['version']!=expected[1:]
+                    or not (packages[0]['source'] or '').startswith('registry+')):
+                raise RuntimeError('Qualification requires one pinned registry math owner')
+            owners['staged-math']={'manifest':packages[0]['manifest_path'],'version':packages[0]['version'],'source':packages[0]['source']}
         result = {'sources':sources,'qualified_owners':owners,'build_command':command,'template_sha256':audit.digest(template.encode()),
+                  'binary_path':binaries[0],'binary_sha256':audit.digest(Path(binaries[0]).read_bytes()),
                   'lock_sha256':audit.digest((project/'Cargo.lock').read_bytes()),
                   'external_dependencies_sha256':audit.digest(json.dumps(audit.dependencies(project/'Cargo.lock')).encode()),
                   'checks':[],'timings':[],'execution_reports':[]}

@@ -4,17 +4,19 @@ use crate::native::HostWorkspace;
 use crate::{
     interaction::SpringNetwork,
     native::{
-        IntegerKind, Real, RealOperation, domain_error, execution_error, integer_kind, lower_real,
-        read_counter, read_integer_vector, require, same_axes, with_integer, write_counter,
+        IntegerKind, PairValidation, Real, RealOperation, Values, domain_error, execution_error,
+        integer_kind, lower_real, read_counter, require, same_axes, with_integer, write_counter,
     },
     state::Particles,
 };
-use num_traits::PrimInt;
+use num_traits::{PrimInt, ToPrimitive};
 use staged_math::{
     Result,
     domain::Real as RealDomain,
     execution::Update,
-    kernel::{KernelBinding, KernelInputs, KernelOutputs, KernelPort, KernelUpdate},
+    kernel::{
+        KernelBinding, KernelInputs, KernelOutputs, KernelPort, KernelUpdate, PreparedKernel,
+    },
     scalar::{Representation, Scalar},
     tensor::Vector,
 };
@@ -54,13 +56,14 @@ impl SpringRemodeling {
     /// Uses existing mathematical box bounds for spatial cells and deterministic
     /// pair order. This attaches dependencies, not numbers or an alternate initializer.
     /// Without explicit bounds, the search box follows the current position extent.
-    pub fn with_search_bounds(mut self, minimum: &Vector, maximum: &Vector) -> Result<Self> {
+    /// Modifies this declaration in place; no independent rule or numerical value is returned.
+    pub fn with_search_bounds(&mut self, minimum: &Vector, maximum: &Vector) -> Result<()> {
         if self.search_bounds.is_some() {
             return Err(domain_error("spring search bounds are already attached"));
         }
         same_axes(minimum.axes(), maximum.axes())?;
         self.search_bounds = Some((minimum.clone(), maximum.clone()));
-        Ok(self)
+        Ok(())
     }
     parameter!(
         break_distance,
@@ -259,13 +262,37 @@ impl RealOperation for Remodel {
         self.count_kind = integer_kind(binding.argument(&self.vacancy_count)?)?;
         Ok(())
     }
+    fn prepare<R: Real>(self) -> PreparedKernel {
+        PreparedKernel::new(move |initial| {
+            let slots = initial.read::<bool>(&self.active)?.len();
+            let mut cache = PairValidation::allocate(initial.context(), slots)?;
+            let operation = self.clone();
+            Ok(
+                move |inputs: &KernelInputs<'_>, outputs: &mut KernelOutputs<'_>| {
+                    let cache = inputs
+                        .context()
+                        .host_mut(&mut cache)
+                        .map_err(crate::native::execution_error)?;
+                    with_integer!(operation.kind, Endpoint, {
+                        operation.typed::<R, Endpoint>(inputs, outputs, cache)
+                    })
+                },
+            )
+        })
+    }
     fn apply<R: Real>(
         &self,
         inputs: &KernelInputs<'_>,
         outputs: &mut KernelOutputs<'_>,
     ) -> Result<()> {
+        let mut cache =
+            PairValidation::allocate(inputs.context(), inputs.read::<bool>(&self.active)?.len())?;
+        let cache = inputs
+            .context()
+            .host_mut(&mut cache)
+            .map_err(crate::native::execution_error)?;
         with_integer!(self.kind, Endpoint, {
-            self.typed::<R, Endpoint>(inputs, outputs)
+            self.typed::<R, Endpoint>(inputs, outputs, cache)
         })
     }
 }
@@ -275,6 +302,7 @@ impl Remodel {
         &self,
         inputs: &KernelInputs<'_>,
         outputs: &mut KernelOutputs<'_>,
+        cache: &mut PairValidation,
     ) -> Result<()> {
         let position = inputs.read::<R>(&self.position)?;
         let alive = inputs.read::<bool>(&self.alive)?;
@@ -285,6 +313,90 @@ impl Remodel {
         let active = inputs.read::<bool>(&self.active)?;
         let structural = inputs.read::<bool>(&self.structural)?;
         let window = inputs.read::<bool>(&self.window)?;
+        // Select native slices once; every other representation uses the same
+        // remodeling algorithm through checked mathematical logical addressing.
+        if let (
+            Some(position),
+            Some(alive),
+            Some(rigid),
+            Some(endpoints),
+            Some(stiffness),
+            Some(rest_length),
+            Some(active),
+            Some(structural),
+            Some(window),
+        ) = (
+            position.contiguous_values(),
+            alive.contiguous_values(),
+            rigid.contiguous_values(),
+            endpoints.contiguous_values(),
+            stiffness.contiguous_values(),
+            rest_length.contiguous_values(),
+            active.contiguous_values(),
+            structural.contiguous_values(),
+            window.contiguous_values(),
+        ) {
+            self.remodel::<R, E, _, _, _>(
+                inputs,
+                outputs,
+                cache,
+                RemodelReads {
+                    position,
+                    alive,
+                    rigid,
+                    endpoints,
+                    stiffness,
+                    rest_length,
+                    active,
+                    structural,
+                    window,
+                },
+            )
+        } else {
+            self.remodel::<R, E, _, _, _>(
+                inputs,
+                outputs,
+                cache,
+                RemodelReads {
+                    position: &position,
+                    alive: &alive,
+                    rigid: &rigid,
+                    endpoints: &endpoints,
+                    stiffness: &stiffness,
+                    rest_length: &rest_length,
+                    active: &active,
+                    structural: &structural,
+                    window: &window,
+                },
+            )
+        }
+    }
+    /// One model-preserving transition over borrowed dense or logical sources.
+    fn remodel<R, E, V, B, I>(
+        &self,
+        inputs: &KernelInputs<'_>,
+        outputs: &mut KernelOutputs<'_>,
+        cache: &mut PairValidation,
+        reads: RemodelReads<V, B, I>,
+    ) -> Result<()>
+    where
+        R: Real,
+        E: PrimInt + Representation,
+        V: Values<R>,
+        B: Values<bool>,
+        I: Values<E>,
+    {
+        let RemodelReads {
+            position,
+            alive,
+            rigid,
+            endpoints,
+            stiffness,
+            rest_length,
+            active,
+            structural,
+            window,
+        } = reads;
         let read_parameter = |port: &Option<KernelPort>| {
             port.as_ref()
                 .map(|port| inputs.read::<R>(port)?.get(0))
@@ -302,7 +414,7 @@ impl Remodel {
                 "breaking/healing distances must be positive and rest-length scale nonnegative",
             ));
         }
-        let edges = active.len();
+        let edges = active.logical_len();
         let bytes = edges
             .checked_mul(
                 2 * std::mem::size_of::<E>()
@@ -310,7 +422,13 @@ impl Remodel {
                     + 3 * std::mem::size_of::<bool>()
                     + std::mem::size_of::<usize>(),
             )
-            .and_then(|n| n.checked_add(position.len().checked_mul(std::mem::size_of::<R>())?))
+            .and_then(|n| {
+                n.checked_add(
+                    position
+                        .logical_len()
+                        .checked_mul(std::mem::size_of::<R>())?,
+                )
+            })
             .ok_or_else(|| domain_error("spring remodeling workspace overflow"))?;
         let mut workspace = inputs
             .context()
@@ -321,7 +439,7 @@ impl Remodel {
                     vec![R::zero(); edges],
                     vec![false; edges],
                     vec![false; edges],
-                    vec![R::zero(); position.len()],
+                    vec![R::zero(); position.logical_len()],
                     Vec::<usize>::with_capacity(edges),
                     vec![false; edges],
                 ))
@@ -332,24 +450,12 @@ impl Remodel {
                 .context()
                 .host_mut(&mut workspace)
                 .map_err(execution_error)?;
-        for (out, value) in new_endpoints.iter_mut().zip(endpoints.iter()) {
-            *out = value;
-        }
-        for (out, value) in stiffnesses.iter_mut().zip(stiffness.iter()) {
-            *out = value;
-        }
-        for (out, value) in rests.iter_mut().zip(rest_length.iter()) {
-            *out = value;
-        }
-        for (out, value) in flags.iter_mut().zip(active.iter()) {
-            *out = value;
-        }
-        for (out, value) in windows.iter_mut().zip(window.iter()) {
-            *out = value;
-        }
-        for (out, value) in positions.iter_mut().zip(position.iter()) {
-            *out = value;
-        }
+        endpoints.copy_to(new_endpoints)?;
+        stiffness.copy_to(stiffnesses)?;
+        rest_length.copy_to(rests)?;
+        active.copy_to(flags)?;
+        window.copy_to(windows)?;
+        position.copy_to(positions)?;
         let initialized = inputs.read::<bool>(&self.initialized)?.get(0)?;
         let mut occupied = if initialized {
             usize::try_from(read_counter(inputs, &self.occupied_slots, self.count_kind)?)
@@ -368,25 +474,23 @@ impl Remodel {
                 "spring vacancy history exceeds declared capacity",
             ));
         }
-        if initialized {
-            let history = read_integer_vector(inputs, &self.vacancies, self.vacancy_kind)?;
-            for &entry in inputs
-                .context()
-                .host(&history)
-                .map_err(execution_error)?
-                .iter()
-                .take(old_count)
-            {
-                let slot = usize::try_from(entry)
-                    .map_err(|_| domain_error("invalid spring vacancy ordinal"))?;
-                if slot >= occupied || seen[slot] {
-                    return Err(domain_error("invalid or repeated spring vacancy ordinal"));
+        if initialized && old_count > 0 {
+            with_integer!(self.vacancy_kind, Vacancy, {
+                let history = inputs.read::<Vacancy>(&self.vacancies)?;
+                for ordinal in 0..old_count {
+                    let slot = history
+                        .get(ordinal)?
+                        .to_usize()
+                        .ok_or_else(|| domain_error("invalid spring vacancy ordinal"))?;
+                    if slot >= occupied || seen[slot] {
+                        return Err(domain_error("invalid or repeated spring vacancy ordinal"));
+                    }
+                    seen[slot] = true;
+                    if !flags[slot] && !structural.get(slot)? {
+                        free_slots.push(slot);
+                    }
                 }
-                seen[slot] = true;
-                if !flags[slot] && !structural.get(slot)? {
-                    free_slots.push(slot);
-                }
-            }
+            });
         }
         // Raw mathematical flag edits are reconciled in increasing slot order.
         // Existing LIFO history is retained for every untouched vacant slot.
@@ -411,7 +515,7 @@ impl Remodel {
         let endpoint = |value: E| {
             value
                 .to_usize()
-                .filter(|&i| i < alive.len())
+                .filter(|&i| i < alive.logical_len())
                 .ok_or_else(|| {
                     domain_error("spring remodeling endpoint is outside the particle domain")
                 })
@@ -425,38 +529,18 @@ impl Remodel {
             squared.validate()?;
             Ok(squared.sqrt())
         };
-        // Source validity is independent of which connections this action breaks.
-        // Sort only a derived index; never reorder the authoritative edge slots.
-        let duplicate_bytes = edges
-            .checked_mul(std::mem::size_of::<[usize; 2]>())
-            .ok_or_else(|| domain_error("spring duplicate index exceeds native addressing"))?;
-        let mut duplicate_work = inputs
-            .context()
-            .allocate_host(duplicate_bytes, || {
-                Ok(Vec::<[usize; 2]>::with_capacity(edges))
-            })
-            .map_err(execution_error)?;
-        let original_pairs = inputs
-            .context()
-            .host_mut(&mut duplicate_work)
-            .map_err(execution_error)?;
-        for (edge, &active) in flags.iter().enumerate() {
-            if !active {
-                continue;
+        // Validate the original topology before breaking; cached subsets retain
+        // the same proof without sorting unchanged/deleted endpoint slots again.
+        cache.check(inputs.context(), edges, |edge| {
+            if flags[edge] {
+                Ok(Some([
+                    endpoint(new_endpoints[edge * 2])?,
+                    endpoint(new_endpoints[edge * 2 + 1])?,
+                ]))
+            } else {
+                Ok(None)
             }
-            let a = endpoint(new_endpoints[edge * 2])?;
-            let b = endpoint(new_endpoints[edge * 2 + 1])?;
-            if a >= b {
-                return Err(domain_error(
-                    "spring remodeling requires canonical non-self endpoints",
-                ));
-            }
-            original_pairs.push([a, b]);
-        }
-        original_pairs.sort_unstable();
-        if original_pairs.windows(2).any(|pair| pair[0] == pair[1]) {
-            return Err(domain_error("duplicate active spring connection"));
-        }
+        })?;
         for edge in 0..edges {
             if !flags[edge] {
                 continue;
@@ -630,4 +714,17 @@ impl Remodel {
             Ok(())
         })
     }
+}
+
+/// Addressing varies independently of real, Boolean and full-width endpoint ABIs.
+struct RemodelReads<V, B, I> {
+    position: V,
+    alive: B,
+    rigid: B,
+    endpoints: I,
+    stiffness: V,
+    rest_length: V,
+    active: B,
+    structural: B,
+    window: B,
 }

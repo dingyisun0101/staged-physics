@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Run three CPU/mixed measurement rounds on captured, qualified current sources.
 
-Use after check_downstream.py --enable-cuda --keep-builds --local-math. Every
+Use after check_downstream.py --enable-cuda --keep-builds. Local math owner
+snapshots are optional; ordinary qualification uses the pinned registry release. Every
 measurement also compares the full saved scientific final state. No old producer
 or expectation is built, executed or rewritten. Invoke under limited_run.py.
 """

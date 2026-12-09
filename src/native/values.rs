@@ -6,6 +6,20 @@ pub(crate) trait Values<R: Representation> {
     fn logical_len(&self) -> usize;
     /// Reads a checked native ordinal without allocating or changing the ABI.
     fn get(&self, ordinal: usize) -> Result<R>;
+    /// Fills an already admitted workspace in logical order. Dense inputs use a
+    /// native block copy; views and implicit sparse values retain checked reads.
+    fn copy_to(&self, destination: &mut [R]) -> Result<()> {
+        if destination.len() != self.logical_len() {
+            return Err(Error::new(
+                ErrorKind::Indices,
+                "workspace shape differs from source",
+            ));
+        }
+        for (ordinal, value) in destination.iter_mut().enumerate() {
+            *value = self.get(ordinal)?;
+        }
+        Ok(())
+    }
 }
 impl<R: Representation> Values<R> for &[R] {
     fn logical_len(&self) -> usize {
@@ -18,6 +32,16 @@ impl<R: Representation> Values<R> for &[R] {
                 "native ordinal exceeds its declared shape",
             )
         })
+    }
+    fn copy_to(&self, destination: &mut [R]) -> Result<()> {
+        if destination.len() != self.len() {
+            return Err(Error::new(
+                ErrorKind::Indices,
+                "workspace shape differs from source",
+            ));
+        }
+        destination.copy_from_slice(self);
+        Ok(())
     }
 }
 impl<R: Representation> Values<R> for &KernelValues<'_, R> {

@@ -51,20 +51,22 @@ candidate results after exact verification. The shared compiler cache is reusabl
 
 ## Measured operation rounds
 
-Five operation rounds completed 72 bounded cases per backend, with the same
+Eight operation rounds completed 72 bounded cases per backend, with the same
 CUDA-capable executable used for CPU and mixed within each round. Mixed detected
 an admitted RTX 4090, but every physical case recorded zero device launches and
 transfers. These are CPU fallback measurements, not physical GPU acceleration.
 
 | 4,096-entry operation | Initial round | After derived indices | Final round |
 | --- | --- | --- | --- |
-| Spring breaking | 20–24 ms | 0.28–0.32 ms | Same scale |
-| Spring healing | 24–29 ms | 0.51–0.61 ms | Same scale |
+| Spring breaking | 20–24 ms | 0.28–0.32 ms | About 72–83 microseconds |
+| Spring healing | 24–29 ms | 0.51–0.61 ms | About 0.42–0.50 ms |
 | Integral Ising energy | 2.89 ms | 0.079–0.112 ms | Same scale |
 | Network transition | 26–27 microseconds | Same scale | CPU about 13–14 microseconds |
 | Spring acceleration | About 250–293 microseconds | Same scale | About 53–59 microseconds |
 | Euler variants | About 101–117 microseconds | Same scale | About 27–30 microseconds |
 | Box constraints | About 144–176 microseconds | Same scale | About 21–42 microseconds |
+| Linear drag | About 108–117 microseconds | Same scale | About 29–31 microseconds |
+| Langevin | About 178–202 microseconds | Same scale | About 138–165 microseconds |
 | Composed particle transition | About 380–400 microseconds | Same scale | About 91–98 microseconds |
 
 Duplicate validation uses sorted derived indices, and healing uses a membership
@@ -84,8 +86,10 @@ measurements, not a contemporaneously rebuilt old producer.
 
 OmniFluid's observation adapter exposed a separate quadratic refill of its legacy
 spring map. The adapter now composes existing value updates for matching topology,
-or creates an independent replacement projection when topology changes. Final
-frozen comparison and measurement of that change are pending. Three complete
+or creates an independent replacement projection when topology changes. The complete frozen CPU comparison passes after that change in both precisions
+and one/four workers. The endpoint proof cache subsequently reduced full transition
+cost by about 25–30%; it remains above the gate. Later native remodeling, drag,
+thermal-noise and material-coupling paths require a fresh project measurement. Three complete
 project measurement rounds in each backend remain pending. Sparse throughput and
 OmniFluid's all-pairs healing capacity are not covered by the dense chain workload.
 
@@ -93,7 +97,19 @@ The last two rounds use one shared physical loop for contiguous slices and logic
 views. Breaking writes only activity/history; clamp and periodic boundaries write
 only positions. These changes improve both independent composition and repeated
 execution cost. The final round uses the published math 0.2.0 registry dependency.
-[All five measurements](verification/operation-performance.json) retain compiler,
+[All eight measurements](verification/operation-performance.json) retain compiler,
 source/lock hashes, preparation/initialization/step costs and backend counters.
 The [final kernel receipt](verification/final-kernels.json) records all 22 focused
-commands, 32 tests, strict all-feature Clippy and the enforced resource ceiling.
+commands, 34 tests, strict all-feature Clippy and the enforced resource ceiling.
+
+The endpoint cache proves canonical uniqueness only for unchanged active slots.
+New activations and endpoint edits revalidate; current rest lengths and distance
+windows remain checked. Its admitted factory allocates independent derived state
+for every launch/restore. Remodeling reads only the used vacancy-history prefix,
+and selects dense slices or logical addressing before the same transition. Drag
+and thermal noise use the same addressing specialization without changing their
+arithmetic, indexed draws or checkpointed counters.
+
+The last API-only adjustment makes `with_search_bounds` attach dependencies in
+place. Operation round eight precedes that signature adjustment; subsequent full
+project qualification identifies and exercises the revised source.

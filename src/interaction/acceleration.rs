@@ -1,6 +1,6 @@
 //! Acceleration bookkeeping and resistance remain explicit physical operations.
 use crate::{
-    native::{Real, RealOperation, domain_error, lower_real, require},
+    native::{Real, RealOperation, Values, domain_error, lower_real, require},
     state::Particles,
 };
 use staged_math::{
@@ -114,7 +114,59 @@ impl RealOperation for Drag {
                 "resistance and velocity damping must be nonnegative",
             ));
         }
-        for mass in inverse_mass.iter() {
+        if let (Some(velocity), Some(acceleration), Some(inverse_mass), Some(alive), Some(rigid)) = (
+            velocity.contiguous_values(),
+            acceleration.contiguous_values(),
+            inverse_mass.contiguous_values(),
+            alive.contiguous_values(),
+            rigid.contiguous_values(),
+        ) {
+            self.accumulate::<R, _, _>(
+                outputs,
+                DragReads {
+                    velocity,
+                    acceleration,
+                    inverse_mass,
+                    alive,
+                    rigid,
+                },
+                resistance,
+                damping,
+            )
+        } else {
+            self.accumulate::<R, _, _>(
+                outputs,
+                DragReads {
+                    velocity: &velocity,
+                    acceleration: &acceleration,
+                    inverse_mass: &inverse_mass,
+                    alive: &alive,
+                    rigid: &rigid,
+                },
+                resistance,
+                damping,
+            )
+        }
+    }
+}
+impl Drag {
+    /// Coupled same-start arithmetic, shared by dense slices and logical views.
+    fn accumulate<R: Real, V: Values<R>, B: Values<bool>>(
+        &self,
+        outputs: &mut KernelOutputs<'_>,
+        reads: DragReads<V, B>,
+        resistance: R,
+        damping: R,
+    ) -> Result<()> {
+        let DragReads {
+            velocity,
+            acceleration,
+            inverse_mass,
+            alive,
+            rigid,
+        } = reads;
+        for particle in 0..inverse_mass.logical_len() {
+            let mass = inverse_mass.get(particle)?;
             if mass < R::zero() {
                 return Err(domain_error("inverse mass must be nonnegative"));
             }
@@ -142,4 +194,13 @@ impl RealOperation for Drag {
             Ok(())
         })
     }
+}
+
+/// Private addressing specialization, with no copied numerical authority.
+struct DragReads<V, B> {
+    velocity: V,
+    acceleration: V,
+    inverse_mass: V,
+    alive: B,
+    rigid: B,
 }

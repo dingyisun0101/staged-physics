@@ -4,8 +4,8 @@ use crate::native::HostWorkspace;
 use crate::{
     law::hooke_scale,
     native::{
-        IntegerKind, Real, RealOperation, Values, domain_error, integer_kind, lower_real, require,
-        same_axes, with_integer,
+        IntegerKind, PairValidation, Real, RealOperation, Values, domain_error, integer_kind,
+        lower_real, require, same_axes, with_integer,
     },
     state::{ParticleSelection, Particles},
 };
@@ -14,7 +14,9 @@ use staged_math::{
     Result,
     domain::{Axis, Boolean, Integer, Real as RealDomain},
     execution::Update,
-    kernel::{KernelBinding, KernelInputs, KernelOutputs, KernelPort, KernelUpdate},
+    kernel::{
+        KernelBinding, KernelInputs, KernelOutputs, KernelPort, KernelUpdate, PreparedKernel,
+    },
     scalar::{IntegerBounds, Representation, Scalar},
     tensor::{Tensor, Vector},
 };
@@ -259,13 +261,37 @@ impl RealOperation for SpringUpdate {
         self.kind = integer_kind(binding.argument(&self.endpoints)?)?;
         Ok(())
     }
+    fn prepare<R: Real>(self) -> PreparedKernel {
+        PreparedKernel::new(move |initial| {
+            let slots = initial.read::<bool>(&self.active)?.len();
+            let mut cache = PairValidation::allocate(initial.context(), slots)?;
+            let operation = self.clone();
+            Ok(
+                move |inputs: &KernelInputs<'_>, outputs: &mut KernelOutputs<'_>| {
+                    let cache = inputs
+                        .context()
+                        .host_mut(&mut cache)
+                        .map_err(crate::native::execution_error)?;
+                    with_integer!(operation.kind, Endpoint, {
+                        operation.typed::<R, Endpoint>(inputs, outputs, cache)
+                    })
+                },
+            )
+        })
+    }
     fn apply<R: Real>(
         &self,
         inputs: &KernelInputs<'_>,
         outputs: &mut KernelOutputs<'_>,
     ) -> Result<()> {
+        let mut cache =
+            PairValidation::allocate(inputs.context(), inputs.read::<bool>(&self.active)?.len())?;
+        let cache = inputs
+            .context()
+            .host_mut(&mut cache)
+            .map_err(crate::native::execution_error)?;
         with_integer!(self.kind, Endpoint, {
-            self.typed::<R, Endpoint>(inputs, outputs)
+            self.typed::<R, Endpoint>(inputs, outputs, cache)
         })
     }
 }
@@ -275,6 +301,7 @@ impl SpringUpdate {
         &self,
         inputs: &KernelInputs<'_>,
         outputs: &mut KernelOutputs<'_>,
+        cache: &mut PairValidation,
     ) -> Result<()> {
         let position = inputs.read::<R>(&self.position)?;
         let acceleration = inputs.read::<R>(&self.acceleration)?;
@@ -320,6 +347,7 @@ impl SpringUpdate {
             self.accumulate::<R, E, _, _, _>(
                 inputs,
                 outputs,
+                cache,
                 SpringReads {
                     position,
                     acceleration,
@@ -339,6 +367,7 @@ impl SpringUpdate {
             self.accumulate::<R, E, _, _, _>(
                 inputs,
                 outputs,
+                cache,
                 SpringReads {
                     position: &position,
                     acceleration: &acceleration,
@@ -362,6 +391,7 @@ impl SpringUpdate {
         &self,
         inputs: &KernelInputs<'_>,
         outputs: &mut KernelOutputs<'_>,
+        cache: &mut PairValidation,
         reads: SpringReads<V, B, I>,
     ) -> Result<()>
     where
@@ -406,32 +436,15 @@ impl SpringUpdate {
                     ))
                 })
         };
-        let mut duplicate_workspace = inputs
-            .context()
-            .allocate_host(
-                active
-                    .logical_len()
-                    .checked_mul(std::mem::size_of::<[usize; 2]>())
-                    .ok_or_else(|| domain_error("spring topology workspace overflow"))?,
-                || Ok(vec![[0_usize; 2]; active.logical_len()]),
-            )
-            .map_err(crate::native::execution_error)?;
-        let previous = inputs
-            .context()
-            .host_mut(&mut duplicate_workspace)
-            .map_err(crate::native::execution_error)?;
-        let mut used = 0_usize;
+        cache.check(inputs.context(), active.logical_len(), |edge| {
+            if active.get(edge)? {
+                Ok(Some([endpoint(edge, 0)?, endpoint(edge, 1)?]))
+            } else {
+                Ok(None)
+            }
+        })?;
         for edge in 0..active.logical_len() {
             if active.get(edge)? {
-                let first = endpoint(edge, 0)?;
-                let second = endpoint(edge, 1)?;
-                if first >= second {
-                    return Err(domain_error(
-                        "active spring edges must be canonical, unique, non-self pairs",
-                    ));
-                }
-                previous[used] = [first, second];
-                used += 1;
                 if rest_length.get(edge)? < R::zero() {
                     return Err(domain_error("spring rest length must be nonnegative"));
                 }
@@ -443,10 +456,6 @@ impl SpringUpdate {
                     ));
                 }
             }
-        }
-        previous[..used].sort_unstable();
-        if previous[..used].windows(2).any(|pair| pair[0] == pair[1]) {
-            return Err(domain_error("duplicate active spring connection"));
         }
         outputs.write(&self.result, |result: &mut [R]| {
             for (entry, out) in result.iter_mut().enumerate() {

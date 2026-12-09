@@ -1,8 +1,8 @@
 //! Exact Ornstein-Uhlenbeck velocity update with checkpointed random coordinates.
 use crate::{
     native::{
-        IntegerKind, Real, RealOperation, domain_error, integer_kind, lower_real, read_counter,
-        require, write_counter,
+        IntegerKind, Real, RealOperation, Values, domain_error, integer_kind, lower_real,
+        read_counter, require, write_counter,
     },
     state::Particles,
 };
@@ -152,6 +152,63 @@ impl RealOperation for ThermostatUpdate {
         let next = counter
             .checked_add(1)
             .ok_or_else(|| domain_error("Langevin random counter exhausted"))?;
+        let parameters = ThermalParameters {
+            decay,
+            variance,
+            thermal,
+            counter,
+        };
+        if let (Some(velocity), Some(inverse_mass), Some(alive), Some(rigid)) = (
+            velocity.contiguous_values(),
+            inverse_mass.contiguous_values(),
+            alive.contiguous_values(),
+            rigid.contiguous_values(),
+        ) {
+            self.thermalize::<R, _, _>(
+                outputs,
+                ThermalReads {
+                    velocity,
+                    inverse_mass,
+                    alive,
+                    rigid,
+                },
+                parameters,
+            )?;
+        } else {
+            self.thermalize::<R, _, _>(
+                outputs,
+                ThermalReads {
+                    velocity: &velocity,
+                    inverse_mass: &inverse_mass,
+                    alive: &alive,
+                    rigid: &rigid,
+                },
+                parameters,
+            )?;
+        }
+        write_counter(outputs, &self.next_counter, self.kind, next)
+    }
+}
+impl ThermostatUpdate {
+    /// One indexed random/arithmetic mapping for all supported input layouts.
+    fn thermalize<R: Real, V: Values<R>, B: Values<bool>>(
+        &self,
+        outputs: &mut KernelOutputs<'_>,
+        reads: ThermalReads<V, B>,
+        parameters: ThermalParameters<R>,
+    ) -> Result<()> {
+        let ThermalReads {
+            velocity,
+            inverse_mass,
+            alive,
+            rigid,
+        } = reads;
+        let ThermalParameters {
+            decay,
+            variance,
+            thermal,
+            counter,
+        } = parameters;
         outputs.write(&self.next_velocity, |result: &mut [R]| {
             for (ordinal, out) in result.iter_mut().enumerate() {
                 let particle = ordinal / self.dimension;
@@ -180,7 +237,21 @@ impl RealOperation for ThermostatUpdate {
                 };
             }
             Ok(())
-        })?;
-        write_counter(outputs, &self.next_counter, self.kind, next)
+        })
     }
+}
+
+/// Borrowed role addressing, fixed independently of the selected real precision.
+struct ThermalReads<V, B> {
+    velocity: V,
+    inverse_mass: V,
+    alive: B,
+    rigid: B,
+}
+/// Current bath parameters and the authoritative indexed random coordinate.
+struct ThermalParameters<R> {
+    decay: R,
+    variance: R,
+    thermal: R,
+    counter: u64,
 }

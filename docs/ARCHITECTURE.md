@@ -50,7 +50,11 @@ compose using ordinary ordered plans. Exhaustion of
 fixed declared edge capacity is an error. No dynamic dtype/shape rebinding occurs.
 
 Topology and Ising duplicate validation use independently sorted derived indices;
-they preserve the authoritative edge order. Healing uses an admitted connection
+they preserve the authoritative edge order. Spring kernels retain an admitted
+per-run uniqueness proof for unchanged active endpoint slots. Deletions preserve
+that proof; new or edited active slots trigger full validation. Factories rebuild
+these derived caches on launch or restore, and current physical values remain
+validated on every execution. Healing uses an admitted connection
 membership index while preserving spatial candidate and LIFO slot order. Categorical
 batches use admitted count/index workspaces. [Performance qualification](PERFORMANCE.md)
 records measured costs and remaining gates; algorithm changes alone do not pass it. Continuous periodic minimum-image

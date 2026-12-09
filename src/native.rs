@@ -1,6 +1,10 @@
 //! Private specialization and admission helpers; no physical model dependencies.
 mod integer;
+#[cfg(feature = "particles")]
+mod pair_validation;
 mod real;
+#[cfg(feature = "particles")]
+pub(crate) use pair_validation::PairValidation;
 mod validation;
 #[cfg(feature = "particles")]
 mod values;
