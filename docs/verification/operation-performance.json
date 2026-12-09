@@ -1,5 +1,5 @@
 {
-  "scope": "Bounded physical-operation performance, five candidate rounds in CPU and mixed modes; no baseline producer executed",
+  "scope": "Bounded physical-operation performance, eight candidate rounds in CPU and mixed modes; no baseline producer executed",
   "rounds": [
     {
       "round": 1,
@@ -6331,6 +6331,3690 @@
         }
       ],
       "raw_report_sha256": "dccb16f1562cb8e5e9a930426aee003f0554b831e130bb5c69f96c4bc7473f65"
+    },
+    {
+      "round": 6,
+      "binary_sha256": "ee9bdb18ad8f7a56656ffeb40247a887223c87c8f216fa5bc0996a163f754d48",
+      "compiler": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: x86_64-unknown-linux-gnu\nrelease: 1.97.0\nLLVM version: 22.1.6\n",
+      "profile": {
+        "opt_level": 3,
+        "lto": "fat",
+        "codegen_units": 1,
+        "fast_math": false
+      },
+      "affinity": [
+        0
+      ],
+      "sources": {
+        "src/lib.rs": "6b7a484d6247fe2bddbe30745519e1850ea633dd2e2cbaef329970344c534bcf",
+        "src/observable.rs": "d0f3a951dae722317cda77b706f74761bde64bdc43088d987d0508e4ae692b5f",
+        "src/native.rs": "cc4582079dbabcff76c277d68cf109d9eecd5493864b3d0d224684440289bcc0",
+        "src/law.rs": "7669f394454ea88577ebd81b9a1f2ae8cc942bfdc50e16b4c3ca49353a49a0c9",
+        "src/evolution.rs": "0a38be532ce9b6f668f4a14f8a800eb7bbada12eed8418d2d19883d47f0c09c2",
+        "src/state.rs": "3a82ed718c804d6e1a9ac8bdefee9426cb53da00689f862728c8986583d4e57a",
+        "src/interaction.rs": "d6b907ad8c6344581d10b8374d1baf7ac12d49dc1c5159ed40d79a0ac31b8752",
+        "src/prelude.rs": "0af0920e906e3eca632ef08c2570ed2d7856e8f656f424c11f00cbb5dcf3b9a2",
+        "src/model.rs": "08d5b30cd2574c95c3ebaa3d90fef664695ffb7c8d52c0fda562c56fcb34c1b7",
+        "src/native/real.rs": "08a9401313a8035b7a509ab165c2ffb22fdc960fc6f40617f2682be6a38c5fea",
+        "src/native/pair_validation.rs": "5b3ef5e8057986befdd12de2647ea011520e6bf5f76528b864ef0e0fe5bc5432",
+        "src/native/integer.rs": "d857a1f8e8e13bac6c0c399495a46390ca58dfb3e10c23474d6260bc3b44f0b3",
+        "src/native/validation.rs": "c27f9fc5fdcd04680c58a921189809bc122827d882c4e3f08b3db809ea994006",
+        "src/native/workspace.rs": "db08795bb53dbb73ccce0cbc8ab554a5e75e545105863c8cf800bca299dda9c0",
+        "src/native/values.rs": "c9935b7d5d67db4329985f374f7e3c03ab4f96e8fafe9c517a8cef10592a32b3",
+        "src/law/radial.rs": "2b0345069a392fb62b7c428be5b91cb39a8d0177361a228c81aab3c33d9a40ff",
+        "src/interaction/threshold.rs": "671d018cef460f1131ce169207190ba3074a7f8909d7d453d678a74742b9e25f",
+        "src/interaction/springs.rs": "e4b2fe4c7bae87f3c282d889a2fd5d97b342cbfb63732a6311c1cbcf5a08f794",
+        "src/interaction/replacement.rs": "87d94eacc654e34d8f64f2d19796b72b51549d046c08b5b0e89cc388005dec81",
+        "src/interaction/boundary.rs": "e95fdb184a10e9295db3b515f791b7f0025e66926570917fa292845cd88635b4",
+        "src/interaction/remodeling.rs": "e7db5d7b65753df510f85dcb4b8214492e7ffa8cd5dee9ba36221f23f4a02cbf",
+        "src/interaction/acceleration.rs": "0b6d993b63f866b15e7f1fe2263e4efdb5d1abc8205f4bc88f78d4c63ccc17c5",
+        "src/model/particles.rs": "338831ebf87d26e0b2937d176525a3d1be0666f00e50e00eb2a5060e944dbb8f",
+        "src/model/network.rs": "347544d80267af0ce7f50e75a3bf1f6743d108fe77041375058e20db8fedf576",
+        "src/evolution/clock.rs": "b72bd874a22ae15b07b596a2a6c7fa6f0baf3051f03e167938536be98d445080",
+        "src/evolution/langevin.rs": "24ce5387d6ca22aba404f7e545904f91a599c4e02abc7828ae9de29117b166d7",
+        "src/evolution/euler.rs": "1496f2b71f4b42ad9d8f78eb3eb56bf9a4deaa5abadf171c917e006f0d7a063a",
+        "src/observable/ising.rs": "8d481bb8403fc10255c7f3fd1234b624ba7b357546f93faa10d102b8bf3ab7b6",
+        "src/observable/kinetic.rs": "aa935fe986acad164158616bed484e04c0c1cb97088a14dadb3148c3dbb532cc",
+        "src/state/particles.rs": "bf1606498ebd837f461369437312b6dd2fa526a3362caec895ea477c5c04936b",
+        "src/state/categorical.rs": "02aa1b6e20bb54180f07c414e568989c0060ba568935434ca888138659ed469c",
+        "src/state/clock.rs": "1565d536f054e75842b8b001fd459f2a9e6e47fcfc217d796d7685a0b2d2c06e",
+        "Cargo.toml": "80c52eb5251e251af277949b45d635059944f08f86a6a7110b9e5c80a79714b5",
+        "Cargo.lock": "5a8b7034b87e598847dc6c01415ea336d742273ce28f7fe0a5dcf8ea1c543263",
+        "examples/performance.rs": "d2f046b1b40423748f70872522c3a020ee02811474b988c487d1863aedcb5c4a"
+      },
+      "runs": [
+        {
+          "mode": "cpu",
+          "exit_code": 0,
+          "elapsed_seconds": 0.11160655599815072,
+          "records": [
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "clear_acceleration",
+              "prepare_ns": 53692,
+              "instantiate_ns": 9292,
+              "step_ns": 482.98
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "spring_acceleration",
+              "prepare_ns": 40541,
+              "instantiate_ns": 20142,
+              "step_ns": 2409.54
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "linear_drag",
+              "prepare_ns": 18026,
+              "instantiate_ns": 3339,
+              "step_ns": 2338.38
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "explicit_euler",
+              "prepare_ns": 14353,
+              "instantiate_ns": 4781,
+              "step_ns": 1644.06
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "semi_implicit_euler",
+              "prepare_ns": 12512,
+              "instantiate_ns": 2205,
+              "step_ns": 1599.4
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "reflect",
+              "prepare_ns": 13089,
+              "instantiate_ns": 2367,
+              "step_ns": 1686.08
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "periodic",
+              "prepare_ns": 12646,
+              "instantiate_ns": 1845,
+              "step_ns": 1203.18
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "clamp",
+              "prepare_ns": 9679,
+              "instantiate_ns": 1708,
+              "step_ns": 1152.46
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "break_springs",
+              "prepare_ns": 41377,
+              "instantiate_ns": 7630,
+              "step_ns": 5131.46
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "heal_springs",
+              "prepare_ns": 39779,
+              "instantiate_ns": 7232,
+              "step_ns": 10182.66
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "langevin",
+              "prepare_ns": 17350,
+              "instantiate_ns": 8011,
+              "step_ns": 3251.78
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "kinetic_energy",
+              "prepare_ns": 10419,
+              "instantiate_ns": 2152,
+              "step_ns": 1168.32
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "kinetic_temperature",
+              "prepare_ns": 9526,
+              "instantiate_ns": 1786,
+              "step_ns": 1148.42
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "particle_transition",
+              "prepare_ns": 42796,
+              "instantiate_ns": 7920,
+              "step_ns": 5407.24
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "network_transition",
+              "prepare_ns": 16049,
+              "instantiate_ns": 9538,
+              "step_ns": 904.9
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "ordered_replacement",
+              "prepare_ns": 13954,
+              "instantiate_ns": 4605,
+              "step_ns": 2299.96
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "clear_acceleration",
+              "prepare_ns": 5778,
+              "instantiate_ns": 4136,
+              "step_ns": 8573.28
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "spring_acceleration",
+              "prepare_ns": 23402,
+              "instantiate_ns": 89869,
+              "step_ns": 53391.42
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "linear_drag",
+              "prepare_ns": 16086,
+              "instantiate_ns": 13023,
+              "step_ns": 115676.94
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "explicit_euler",
+              "prepare_ns": 16681,
+              "instantiate_ns": 12968,
+              "step_ns": 28010.52
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "semi_implicit_euler",
+              "prepare_ns": 12810,
+              "instantiate_ns": 12309,
+              "step_ns": 28464.64
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "reflect",
+              "prepare_ns": 12200,
+              "instantiate_ns": 9103,
+              "step_ns": 40028.12
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "periodic",
+              "prepare_ns": 10258,
+              "instantiate_ns": 5289,
+              "step_ns": 27202.48
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "clamp",
+              "prepare_ns": 9626,
+              "instantiate_ns": 5457,
+              "step_ns": 20794.68
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "break_springs",
+              "prepare_ns": 31774,
+              "instantiate_ns": 59771,
+              "step_ns": 150564.4
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "heal_springs",
+              "prepare_ns": 38240,
+              "instantiate_ns": 48147,
+              "step_ns": 566883.4
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "langevin",
+              "prepare_ns": 22097,
+              "instantiate_ns": 13952,
+              "step_ns": 177710.98
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "kinetic_energy",
+              "prepare_ns": 16648,
+              "instantiate_ns": 13905,
+              "step_ns": 43570.56
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "kinetic_temperature",
+              "prepare_ns": 10665,
+              "instantiate_ns": 8699,
+              "step_ns": 43786.14
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "particle_transition",
+              "prepare_ns": 37654,
+              "instantiate_ns": 81592,
+              "step_ns": 91140.3
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "network_transition",
+              "prepare_ns": 19077,
+              "instantiate_ns": 193629,
+              "step_ns": 12768.06
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "ordered_replacement",
+              "prepare_ns": 18631,
+              "instantiate_ns": 20922,
+              "step_ns": 79484.76
+            },
+            {
+              "precision": "f32",
+              "count": 1,
+              "operation": "spring_radial_force",
+              "prepare_ns": 10365,
+              "instantiate_ns": 2059,
+              "step_ns": 715.92
+            },
+            {
+              "precision": "f32",
+              "count": 1,
+              "operation": "power_law_radial_force",
+              "prepare_ns": 6072,
+              "instantiate_ns": 1294,
+              "step_ns": 721.08
+            },
+            {
+              "precision": "f32",
+              "count": 1,
+              "operation": "advance_clock",
+              "prepare_ns": 8070,
+              "instantiate_ns": 2252,
+              "step_ns": 983.62
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "clear_acceleration",
+              "prepare_ns": 6389,
+              "instantiate_ns": 2487,
+              "step_ns": 479.88
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "spring_acceleration",
+              "prepare_ns": 24107,
+              "instantiate_ns": 6163,
+              "step_ns": 2365.92
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "linear_drag",
+              "prepare_ns": 15485,
+              "instantiate_ns": 3165,
+              "step_ns": 2415.24
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "explicit_euler",
+              "prepare_ns": 12594,
+              "instantiate_ns": 2365,
+              "step_ns": 1638.76
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "semi_implicit_euler",
+              "prepare_ns": 11558,
+              "instantiate_ns": 2170,
+              "step_ns": 1625.52
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "reflect",
+              "prepare_ns": 11855,
+              "instantiate_ns": 2412,
+              "step_ns": 1972.16
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "periodic",
+              "prepare_ns": 10253,
+              "instantiate_ns": 1957,
+              "step_ns": 1238.62
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "clamp",
+              "prepare_ns": 8650,
+              "instantiate_ns": 1703,
+              "step_ns": 1164.96
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "break_springs",
+              "prepare_ns": 30541,
+              "instantiate_ns": 7270,
+              "step_ns": 4986.2
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "heal_springs",
+              "prepare_ns": 36477,
+              "instantiate_ns": 7002,
+              "step_ns": 10415.08
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "langevin",
+              "prepare_ns": 17247,
+              "instantiate_ns": 4287,
+              "step_ns": 3285.8
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "kinetic_energy",
+              "prepare_ns": 10600,
+              "instantiate_ns": 2012,
+              "step_ns": 1197.96
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "kinetic_temperature",
+              "prepare_ns": 9539,
+              "instantiate_ns": 1669,
+              "step_ns": 1173.86
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "particle_transition",
+              "prepare_ns": 35548,
+              "instantiate_ns": 7665,
+              "step_ns": 5451.98
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "network_transition",
+              "prepare_ns": 13132,
+              "instantiate_ns": 6288,
+              "step_ns": 1195.32
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "ordered_replacement",
+              "prepare_ns": 13822,
+              "instantiate_ns": 2569,
+              "step_ns": 2334.96
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "clear_acceleration",
+              "prepare_ns": 5872,
+              "instantiate_ns": 4312,
+              "step_ns": 8990.48
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "spring_acceleration",
+              "prepare_ns": 22258,
+              "instantiate_ns": 99964,
+              "step_ns": 55864.66
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "linear_drag",
+              "prepare_ns": 24156,
+              "instantiate_ns": 15168,
+              "step_ns": 111754.58
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "explicit_euler",
+              "prepare_ns": 15326,
+              "instantiate_ns": 13532,
+              "step_ns": 29681.28
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "semi_implicit_euler",
+              "prepare_ns": 14300,
+              "instantiate_ns": 13080,
+              "step_ns": 31054.86
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "reflect",
+              "prepare_ns": 12818,
+              "instantiate_ns": 9605,
+              "step_ns": 42114.42
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "periodic",
+              "prepare_ns": 10664,
+              "instantiate_ns": 5609,
+              "step_ns": 29825.92
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "clamp",
+              "prepare_ns": 9439,
+              "instantiate_ns": 5314,
+              "step_ns": 21976.38
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "break_springs",
+              "prepare_ns": 32799,
+              "instantiate_ns": 39269,
+              "step_ns": 151926.6
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "heal_springs",
+              "prepare_ns": 37623,
+              "instantiate_ns": 36793,
+              "step_ns": 571202.8
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "langevin",
+              "prepare_ns": 23220,
+              "instantiate_ns": 13791,
+              "step_ns": 201496.36
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "kinetic_energy",
+              "prepare_ns": 15533,
+              "instantiate_ns": 10548,
+              "step_ns": 45760.1
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "kinetic_temperature",
+              "prepare_ns": 9063,
+              "instantiate_ns": 8991,
+              "step_ns": 44541.24
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "particle_transition",
+              "prepare_ns": 43834,
+              "instantiate_ns": 123882,
+              "step_ns": 97303.18
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "network_transition",
+              "prepare_ns": 18278,
+              "instantiate_ns": 182768,
+              "step_ns": 14082.26
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "ordered_replacement",
+              "prepare_ns": 17422,
+              "instantiate_ns": 20319,
+              "step_ns": 79015.68
+            },
+            {
+              "precision": "f64",
+              "count": 1,
+              "operation": "spring_radial_force",
+              "prepare_ns": 9205,
+              "instantiate_ns": 1716,
+              "step_ns": 738.42
+            },
+            {
+              "precision": "f64",
+              "count": 1,
+              "operation": "power_law_radial_force",
+              "prepare_ns": 6295,
+              "instantiate_ns": 1305,
+              "step_ns": 901.42
+            },
+            {
+              "precision": "f64",
+              "count": 1,
+              "operation": "advance_clock",
+              "prepare_ns": 8123,
+              "instantiate_ns": 2098,
+              "step_ns": 996.58
+            },
+            {
+              "precision": "integer",
+              "count": 32,
+              "operation": "ising_energy",
+              "prepare_ns": 13496,
+              "instantiate_ns": 12503,
+              "step_ns": 1785.1
+            },
+            {
+              "precision": "integer",
+              "count": 4096,
+              "operation": "ising_energy",
+              "prepare_ns": 10297,
+              "instantiate_ns": 11017,
+              "step_ns": 124390.6
+            }
+          ],
+          "backend_reports": [
+            "BACKEND_BEFORE ExecutionReport { transfers: TransferReport { uploads: 0, upload_bytes: 0, downloads: 0, download_bytes: 0, cache_hits: 0, synchronization_ns: 0 }, gpu_launches: 0, mode: Cpu, cpu_capacity: 1, gpu: None, gpu_diagnostic: None, cpu_resident_bytes: 0, gpu_resident_bytes: 0 }",
+            "BACKEND_AFTER ExecutionReport { transfers: TransferReport { uploads: 0, upload_bytes: 0, downloads: 0, download_bytes: 0, cache_hits: 0, synchronization_ns: 0 }, gpu_launches: 0, mode: Cpu, cpu_capacity: 1, gpu: None, gpu_diagnostic: None, cpu_resident_bytes: 0, gpu_resident_bytes: 0 }"
+          ]
+        },
+        {
+          "mode": "mixed",
+          "exit_code": 0,
+          "elapsed_seconds": 0.30268521000107285,
+          "records": [
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "clear_acceleration",
+              "prepare_ns": 38410,
+              "instantiate_ns": 8879,
+              "step_ns": 594.42
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "spring_acceleration",
+              "prepare_ns": 28397,
+              "instantiate_ns": 20708,
+              "step_ns": 2525.88
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "linear_drag",
+              "prepare_ns": 18020,
+              "instantiate_ns": 3461,
+              "step_ns": 2614.72
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "explicit_euler",
+              "prepare_ns": 14661,
+              "instantiate_ns": 2530,
+              "step_ns": 1835.7
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "semi_implicit_euler",
+              "prepare_ns": 12090,
+              "instantiate_ns": 2220,
+              "step_ns": 1830.86
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "reflect",
+              "prepare_ns": 12401,
+              "instantiate_ns": 2519,
+              "step_ns": 2058.48
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "periodic",
+              "prepare_ns": 10806,
+              "instantiate_ns": 2112,
+              "step_ns": 1348.04
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "clamp",
+              "prepare_ns": 9632,
+              "instantiate_ns": 1838,
+              "step_ns": 1287.4
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "break_springs",
+              "prepare_ns": 32182,
+              "instantiate_ns": 9850,
+              "step_ns": 5445.12
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "heal_springs",
+              "prepare_ns": 38010,
+              "instantiate_ns": 7310,
+              "step_ns": 11193.32
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "langevin",
+              "prepare_ns": 17255,
+              "instantiate_ns": 9239,
+              "step_ns": 3236.78
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "kinetic_energy",
+              "prepare_ns": 10108,
+              "instantiate_ns": 2125,
+              "step_ns": 1321.38
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "kinetic_temperature",
+              "prepare_ns": 9779,
+              "instantiate_ns": 1951,
+              "step_ns": 1303.78
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "particle_transition",
+              "prepare_ns": 40899,
+              "instantiate_ns": 8287,
+              "step_ns": 6548.88
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "network_transition",
+              "prepare_ns": 17516,
+              "instantiate_ns": 19074,
+              "step_ns": 1127.96
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "ordered_replacement",
+              "prepare_ns": 14587,
+              "instantiate_ns": 5767,
+              "step_ns": 2383.06
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "clear_acceleration",
+              "prepare_ns": 5953,
+              "instantiate_ns": 4134,
+              "step_ns": 9702.42
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "spring_acceleration",
+              "prepare_ns": 25069,
+              "instantiate_ns": 90766,
+              "step_ns": 53828.18
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "linear_drag",
+              "prepare_ns": 16606,
+              "instantiate_ns": 13197,
+              "step_ns": 108813.66
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "explicit_euler",
+              "prepare_ns": 14291,
+              "instantiate_ns": 12555,
+              "step_ns": 28166.88
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "semi_implicit_euler",
+              "prepare_ns": 12799,
+              "instantiate_ns": 12393,
+              "step_ns": 28757.78
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "reflect",
+              "prepare_ns": 16516,
+              "instantiate_ns": 9840,
+              "step_ns": 40172.72
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "periodic",
+              "prepare_ns": 11108,
+              "instantiate_ns": 5558,
+              "step_ns": 27428.16
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "clamp",
+              "prepare_ns": 9650,
+              "instantiate_ns": 5298,
+              "step_ns": 20984.92
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "break_springs",
+              "prepare_ns": 32707,
+              "instantiate_ns": 35558,
+              "step_ns": 152520.2
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "heal_springs",
+              "prepare_ns": 39708,
+              "instantiate_ns": 29926,
+              "step_ns": 502166.2
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "langevin",
+              "prepare_ns": 20153,
+              "instantiate_ns": 13552,
+              "step_ns": 178926.2
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "kinetic_energy",
+              "prepare_ns": 18670,
+              "instantiate_ns": 9961,
+              "step_ns": 43336.46
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "kinetic_temperature",
+              "prepare_ns": 9951,
+              "instantiate_ns": 8692,
+              "step_ns": 44676.14
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "particle_transition",
+              "prepare_ns": 39793,
+              "instantiate_ns": 49964,
+              "step_ns": 92055.52
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "network_transition",
+              "prepare_ns": 19839,
+              "instantiate_ns": 170986,
+              "step_ns": 13060.7
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "ordered_replacement",
+              "prepare_ns": 16125,
+              "instantiate_ns": 20303,
+              "step_ns": 79988.44
+            },
+            {
+              "precision": "f32",
+              "count": 1,
+              "operation": "spring_radial_force",
+              "prepare_ns": 8966,
+              "instantiate_ns": 1782,
+              "step_ns": 802.64
+            },
+            {
+              "precision": "f32",
+              "count": 1,
+              "operation": "power_law_radial_force",
+              "prepare_ns": 5759,
+              "instantiate_ns": 1297,
+              "step_ns": 814.46
+            },
+            {
+              "precision": "f32",
+              "count": 1,
+              "operation": "advance_clock",
+              "prepare_ns": 8169,
+              "instantiate_ns": 2488,
+              "step_ns": 1114.46
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "clear_acceleration",
+              "prepare_ns": 6022,
+              "instantiate_ns": 2494,
+              "step_ns": 615.3
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "spring_acceleration",
+              "prepare_ns": 25189,
+              "instantiate_ns": 6313,
+              "step_ns": 2626.34
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "linear_drag",
+              "prepare_ns": 16556,
+              "instantiate_ns": 3021,
+              "step_ns": 2640.76
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "explicit_euler",
+              "prepare_ns": 13430,
+              "instantiate_ns": 2385,
+              "step_ns": 1848.12
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "semi_implicit_euler",
+              "prepare_ns": 11533,
+              "instantiate_ns": 2245,
+              "step_ns": 1924.34
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "reflect",
+              "prepare_ns": 14577,
+              "instantiate_ns": 2494,
+              "step_ns": 1970.54
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "periodic",
+              "prepare_ns": 10302,
+              "instantiate_ns": 1961,
+              "step_ns": 1373.86
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "clamp",
+              "prepare_ns": 9012,
+              "instantiate_ns": 1712,
+              "step_ns": 1290.82
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "break_springs",
+              "prepare_ns": 31704,
+              "instantiate_ns": 7168,
+              "step_ns": 5519.2
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "heal_springs",
+              "prepare_ns": 37029,
+              "instantiate_ns": 7130,
+              "step_ns": 11558.52
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "langevin",
+              "prepare_ns": 18228,
+              "instantiate_ns": 4489,
+              "step_ns": 3462.1
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "kinetic_energy",
+              "prepare_ns": 10923,
+              "instantiate_ns": 2267,
+              "step_ns": 1339.42
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "kinetic_temperature",
+              "prepare_ns": 9345,
+              "instantiate_ns": 1738,
+              "step_ns": 1328.4
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "particle_transition",
+              "prepare_ns": 38856,
+              "instantiate_ns": 8118,
+              "step_ns": 6405.88
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "network_transition",
+              "prepare_ns": 13887,
+              "instantiate_ns": 9455,
+              "step_ns": 1099.08
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "ordered_replacement",
+              "prepare_ns": 14206,
+              "instantiate_ns": 2753,
+              "step_ns": 2473.86
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "clear_acceleration",
+              "prepare_ns": 5764,
+              "instantiate_ns": 4339,
+              "step_ns": 8934.7
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "spring_acceleration",
+              "prepare_ns": 29683,
+              "instantiate_ns": 46584,
+              "step_ns": 57008.18
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "linear_drag",
+              "prepare_ns": 22710,
+              "instantiate_ns": 14913,
+              "step_ns": 112147.52
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "explicit_euler",
+              "prepare_ns": 13778,
+              "instantiate_ns": 13271,
+              "step_ns": 29862.8
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "semi_implicit_euler",
+              "prepare_ns": 12757,
+              "instantiate_ns": 12727,
+              "step_ns": 31226.16
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "reflect",
+              "prepare_ns": 12958,
+              "instantiate_ns": 9600,
+              "step_ns": 42531.0
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "periodic",
+              "prepare_ns": 10909,
+              "instantiate_ns": 5714,
+              "step_ns": 30324.58
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "clamp",
+              "prepare_ns": 10659,
+              "instantiate_ns": 5593,
+              "step_ns": 22181.06
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "break_springs",
+              "prepare_ns": 33566,
+              "instantiate_ns": 32154,
+              "step_ns": 150070.0
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "heal_springs",
+              "prepare_ns": 38805,
+              "instantiate_ns": 29931,
+              "step_ns": 497406.0
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "langevin",
+              "prepare_ns": 21791,
+              "instantiate_ns": 12705,
+              "step_ns": 201594.78
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "kinetic_energy",
+              "prepare_ns": 15417,
+              "instantiate_ns": 9795,
+              "step_ns": 45813.2
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "kinetic_temperature",
+              "prepare_ns": 12472,
+              "instantiate_ns": 9418,
+              "step_ns": 44856.44
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "particle_transition",
+              "prepare_ns": 40515,
+              "instantiate_ns": 53707,
+              "step_ns": 98371.0
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "network_transition",
+              "prepare_ns": 22541,
+              "instantiate_ns": 155211,
+              "step_ns": 14121.66
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "ordered_replacement",
+              "prepare_ns": 17573,
+              "instantiate_ns": 20629,
+              "step_ns": 79494.4
+            },
+            {
+              "precision": "f64",
+              "count": 1,
+              "operation": "spring_radial_force",
+              "prepare_ns": 9450,
+              "instantiate_ns": 2026,
+              "step_ns": 832.96
+            },
+            {
+              "precision": "f64",
+              "count": 1,
+              "operation": "power_law_radial_force",
+              "prepare_ns": 5919,
+              "instantiate_ns": 1373,
+              "step_ns": 834.62
+            },
+            {
+              "precision": "f64",
+              "count": 1,
+              "operation": "advance_clock",
+              "prepare_ns": 8220,
+              "instantiate_ns": 2559,
+              "step_ns": 1120.4
+            },
+            {
+              "precision": "integer",
+              "count": 32,
+              "operation": "ising_energy",
+              "prepare_ns": 13840,
+              "instantiate_ns": 14126,
+              "step_ns": 1940.54
+            },
+            {
+              "precision": "integer",
+              "count": 4096,
+              "operation": "ising_energy",
+              "prepare_ns": 10528,
+              "instantiate_ns": 11216,
+              "step_ns": 83611.4
+            }
+          ],
+          "backend_reports": [
+            "BACKEND_BEFORE ExecutionReport { transfers: TransferReport { uploads: 0, upload_bytes: 0, downloads: 0, download_bytes: 0, cache_hits: 0, synchronization_ns: 0 }, gpu_launches: 0, mode: Mixed, cpu_capacity: 1, gpu: Some(Cuda(admitted-device)), gpu_diagnostic: None, cpu_resident_bytes: 0, gpu_resident_bytes: 0 }",
+            "BACKEND_AFTER ExecutionReport { transfers: TransferReport { uploads: 0, upload_bytes: 0, downloads: 0, download_bytes: 0, cache_hits: 0, synchronization_ns: 0 }, gpu_launches: 0, mode: Mixed, cpu_capacity: 1, gpu: Some(Cuda(admitted-device)), gpu_diagnostic: None, cpu_resident_bytes: 0, gpu_resident_bytes: 0 }"
+          ]
+        }
+      ],
+      "raw_report_sha256": "4f8e96ef7b7bedbad35d432fb90e6376ceed422440d36a89a2a9b96adee5c59a"
+    },
+    {
+      "round": 7,
+      "binary_sha256": "5c6f932f249f73597efc85781f22478f0b72633622522e1fda295cf287b9e595",
+      "compiler": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: x86_64-unknown-linux-gnu\nrelease: 1.97.0\nLLVM version: 22.1.6\n",
+      "profile": {
+        "opt_level": 3,
+        "lto": "fat",
+        "codegen_units": 1,
+        "fast_math": false
+      },
+      "affinity": [
+        0
+      ],
+      "sources": {
+        "src/lib.rs": "6b7a484d6247fe2bddbe30745519e1850ea633dd2e2cbaef329970344c534bcf",
+        "src/observable.rs": "d0f3a951dae722317cda77b706f74761bde64bdc43088d987d0508e4ae692b5f",
+        "src/native.rs": "cc4582079dbabcff76c277d68cf109d9eecd5493864b3d0d224684440289bcc0",
+        "src/law.rs": "7669f394454ea88577ebd81b9a1f2ae8cc942bfdc50e16b4c3ca49353a49a0c9",
+        "src/evolution.rs": "0a38be532ce9b6f668f4a14f8a800eb7bbada12eed8418d2d19883d47f0c09c2",
+        "src/state.rs": "3a82ed718c804d6e1a9ac8bdefee9426cb53da00689f862728c8986583d4e57a",
+        "src/interaction.rs": "d6b907ad8c6344581d10b8374d1baf7ac12d49dc1c5159ed40d79a0ac31b8752",
+        "src/prelude.rs": "0af0920e906e3eca632ef08c2570ed2d7856e8f656f424c11f00cbb5dcf3b9a2",
+        "src/model.rs": "08d5b30cd2574c95c3ebaa3d90fef664695ffb7c8d52c0fda562c56fcb34c1b7",
+        "src/native/real.rs": "08a9401313a8035b7a509ab165c2ffb22fdc960fc6f40617f2682be6a38c5fea",
+        "src/native/pair_validation.rs": "5b3ef5e8057986befdd12de2647ea011520e6bf5f76528b864ef0e0fe5bc5432",
+        "src/native/integer.rs": "d857a1f8e8e13bac6c0c399495a46390ca58dfb3e10c23474d6260bc3b44f0b3",
+        "src/native/validation.rs": "c27f9fc5fdcd04680c58a921189809bc122827d882c4e3f08b3db809ea994006",
+        "src/native/workspace.rs": "db08795bb53dbb73ccce0cbc8ab554a5e75e545105863c8cf800bca299dda9c0",
+        "src/native/values.rs": "4d3c38608ee638dcce14035f82ef675c6f6e7a80e9ef395bb0e8324a24808c72",
+        "src/law/radial.rs": "2b0345069a392fb62b7c428be5b91cb39a8d0177361a228c81aab3c33d9a40ff",
+        "src/interaction/threshold.rs": "671d018cef460f1131ce169207190ba3074a7f8909d7d453d678a74742b9e25f",
+        "src/interaction/springs.rs": "e4b2fe4c7bae87f3c282d889a2fd5d97b342cbfb63732a6311c1cbcf5a08f794",
+        "src/interaction/replacement.rs": "87d94eacc654e34d8f64f2d19796b72b51549d046c08b5b0e89cc388005dec81",
+        "src/interaction/boundary.rs": "e95fdb184a10e9295db3b515f791b7f0025e66926570917fa292845cd88635b4",
+        "src/interaction/remodeling.rs": "3df75ce6b30df9fe9318b426336dc2a84bc9dbaef753b007947e15d062451581",
+        "src/interaction/acceleration.rs": "0b6d993b63f866b15e7f1fe2263e4efdb5d1abc8205f4bc88f78d4c63ccc17c5",
+        "src/model/particles.rs": "338831ebf87d26e0b2937d176525a3d1be0666f00e50e00eb2a5060e944dbb8f",
+        "src/model/network.rs": "347544d80267af0ce7f50e75a3bf1f6743d108fe77041375058e20db8fedf576",
+        "src/evolution/clock.rs": "b72bd874a22ae15b07b596a2a6c7fa6f0baf3051f03e167938536be98d445080",
+        "src/evolution/langevin.rs": "24ce5387d6ca22aba404f7e545904f91a599c4e02abc7828ae9de29117b166d7",
+        "src/evolution/euler.rs": "1496f2b71f4b42ad9d8f78eb3eb56bf9a4deaa5abadf171c917e006f0d7a063a",
+        "src/observable/ising.rs": "8d481bb8403fc10255c7f3fd1234b624ba7b357546f93faa10d102b8bf3ab7b6",
+        "src/observable/kinetic.rs": "aa935fe986acad164158616bed484e04c0c1cb97088a14dadb3148c3dbb532cc",
+        "src/state/particles.rs": "bf1606498ebd837f461369437312b6dd2fa526a3362caec895ea477c5c04936b",
+        "src/state/categorical.rs": "02aa1b6e20bb54180f07c414e568989c0060ba568935434ca888138659ed469c",
+        "src/state/clock.rs": "1565d536f054e75842b8b001fd459f2a9e6e47fcfc217d796d7685a0b2d2c06e",
+        "Cargo.toml": "80c52eb5251e251af277949b45d635059944f08f86a6a7110b9e5c80a79714b5",
+        "Cargo.lock": "5a8b7034b87e598847dc6c01415ea336d742273ce28f7fe0a5dcf8ea1c543263",
+        "examples/performance.rs": "d2f046b1b40423748f70872522c3a020ee02811474b988c487d1863aedcb5c4a"
+      },
+      "runs": [
+        {
+          "mode": "cpu",
+          "exit_code": 0,
+          "elapsed_seconds": 0.10578268600511365,
+          "records": [
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "clear_acceleration",
+              "prepare_ns": 51451,
+              "instantiate_ns": 8939,
+              "step_ns": 488.54
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "spring_acceleration",
+              "prepare_ns": 37461,
+              "instantiate_ns": 19401,
+              "step_ns": 2369.28
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "linear_drag",
+              "prepare_ns": 17888,
+              "instantiate_ns": 3471,
+              "step_ns": 2290.12
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "explicit_euler",
+              "prepare_ns": 14346,
+              "instantiate_ns": 2679,
+              "step_ns": 1618.88
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "semi_implicit_euler",
+              "prepare_ns": 12559,
+              "instantiate_ns": 2278,
+              "step_ns": 1565.58
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "reflect",
+              "prepare_ns": 13474,
+              "instantiate_ns": 2315,
+              "step_ns": 1692.8
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "periodic",
+              "prepare_ns": 12448,
+              "instantiate_ns": 2987,
+              "step_ns": 1184.22
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "clamp",
+              "prepare_ns": 9851,
+              "instantiate_ns": 1764,
+              "step_ns": 1123.56
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "break_springs",
+              "prepare_ns": 43404,
+              "instantiate_ns": 7578,
+              "step_ns": 4296.32
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "heal_springs",
+              "prepare_ns": 40083,
+              "instantiate_ns": 7222,
+              "step_ns": 9227.2
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "langevin",
+              "prepare_ns": 17643,
+              "instantiate_ns": 10209,
+              "step_ns": 3021.18
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "kinetic_energy",
+              "prepare_ns": 11003,
+              "instantiate_ns": 1913,
+              "step_ns": 1134.44
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "kinetic_temperature",
+              "prepare_ns": 9664,
+              "instantiate_ns": 1696,
+              "step_ns": 1141.72
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "particle_transition",
+              "prepare_ns": 41463,
+              "instantiate_ns": 7991,
+              "step_ns": 5356.02
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "network_transition",
+              "prepare_ns": 16493,
+              "instantiate_ns": 8421,
+              "step_ns": 898.66
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "ordered_replacement",
+              "prepare_ns": 14178,
+              "instantiate_ns": 4213,
+              "step_ns": 2292.36
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "clear_acceleration",
+              "prepare_ns": 6044,
+              "instantiate_ns": 4142,
+              "step_ns": 8438.18
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "spring_acceleration",
+              "prepare_ns": 22834,
+              "instantiate_ns": 92207,
+              "step_ns": 53839.54
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "linear_drag",
+              "prepare_ns": 16467,
+              "instantiate_ns": 12816,
+              "step_ns": 103459.46
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "explicit_euler",
+              "prepare_ns": 14111,
+              "instantiate_ns": 12456,
+              "step_ns": 27408.06
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "semi_implicit_euler",
+              "prepare_ns": 12282,
+              "instantiate_ns": 12247,
+              "step_ns": 28620.02
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "reflect",
+              "prepare_ns": 12446,
+              "instantiate_ns": 9037,
+              "step_ns": 40199.68
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "periodic",
+              "prepare_ns": 10751,
+              "instantiate_ns": 5421,
+              "step_ns": 28093.1
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "clamp",
+              "prepare_ns": 9340,
+              "instantiate_ns": 5143,
+              "step_ns": 21483.96
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "break_springs",
+              "prepare_ns": 32020,
+              "instantiate_ns": 55659,
+              "step_ns": 72102.6
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "heal_springs",
+              "prepare_ns": 36942,
+              "instantiate_ns": 48805,
+              "step_ns": 491050.2
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "langevin",
+              "prepare_ns": 21245,
+              "instantiate_ns": 13331,
+              "step_ns": 176308.66
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "kinetic_energy",
+              "prepare_ns": 17759,
+              "instantiate_ns": 10423,
+              "step_ns": 39646.54
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "kinetic_temperature",
+              "prepare_ns": 10303,
+              "instantiate_ns": 8544,
+              "step_ns": 39491.46
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "particle_transition",
+              "prepare_ns": 38610,
+              "instantiate_ns": 77953,
+              "step_ns": 91941.52
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "network_transition",
+              "prepare_ns": 17850,
+              "instantiate_ns": 153960,
+              "step_ns": 12927.3
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "ordered_replacement",
+              "prepare_ns": 17015,
+              "instantiate_ns": 19695,
+              "step_ns": 79409.32
+            },
+            {
+              "precision": "f32",
+              "count": 1,
+              "operation": "spring_radial_force",
+              "prepare_ns": 9469,
+              "instantiate_ns": 2093,
+              "step_ns": 701.12
+            },
+            {
+              "precision": "f32",
+              "count": 1,
+              "operation": "power_law_radial_force",
+              "prepare_ns": 5813,
+              "instantiate_ns": 1338,
+              "step_ns": 705.22
+            },
+            {
+              "precision": "f32",
+              "count": 1,
+              "operation": "advance_clock",
+              "prepare_ns": 7867,
+              "instantiate_ns": 2147,
+              "step_ns": 976.92
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "clear_acceleration",
+              "prepare_ns": 6285,
+              "instantiate_ns": 2669,
+              "step_ns": 497.4
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "spring_acceleration",
+              "prepare_ns": 25043,
+              "instantiate_ns": 5879,
+              "step_ns": 2575.3
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "linear_drag",
+              "prepare_ns": 15374,
+              "instantiate_ns": 3126,
+              "step_ns": 2330.64
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "explicit_euler",
+              "prepare_ns": 12490,
+              "instantiate_ns": 2469,
+              "step_ns": 1576.66
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "semi_implicit_euler",
+              "prepare_ns": 11271,
+              "instantiate_ns": 2150,
+              "step_ns": 1586.32
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "reflect",
+              "prepare_ns": 12115,
+              "instantiate_ns": 2229,
+              "step_ns": 1725.66
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "periodic",
+              "prepare_ns": 10273,
+              "instantiate_ns": 1826,
+              "step_ns": 1236.16
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "clamp",
+              "prepare_ns": 8801,
+              "instantiate_ns": 1661,
+              "step_ns": 1147.34
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "break_springs",
+              "prepare_ns": 31315,
+              "instantiate_ns": 6607,
+              "step_ns": 4729.0
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "heal_springs",
+              "prepare_ns": 38176,
+              "instantiate_ns": 7792,
+              "step_ns": 9300.36
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "langevin",
+              "prepare_ns": 17273,
+              "instantiate_ns": 4195,
+              "step_ns": 3244.82
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "kinetic_energy",
+              "prepare_ns": 10842,
+              "instantiate_ns": 1975,
+              "step_ns": 1163.98
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "kinetic_temperature",
+              "prepare_ns": 9318,
+              "instantiate_ns": 1762,
+              "step_ns": 1331.56
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "particle_transition",
+              "prepare_ns": 35685,
+              "instantiate_ns": 7660,
+              "step_ns": 5424.78
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "network_transition",
+              "prepare_ns": 13523,
+              "instantiate_ns": 6174,
+              "step_ns": 898.1
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "ordered_replacement",
+              "prepare_ns": 13425,
+              "instantiate_ns": 2574,
+              "step_ns": 2327.24
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "clear_acceleration",
+              "prepare_ns": 5812,
+              "instantiate_ns": 4309,
+              "step_ns": 9153.76
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "spring_acceleration",
+              "prepare_ns": 22782,
+              "instantiate_ns": 95350,
+              "step_ns": 55548.56
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "linear_drag",
+              "prepare_ns": 16960,
+              "instantiate_ns": 13812,
+              "step_ns": 104622.58
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "explicit_euler",
+              "prepare_ns": 15350,
+              "instantiate_ns": 13806,
+              "step_ns": 27964.04
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "semi_implicit_euler",
+              "prepare_ns": 12546,
+              "instantiate_ns": 12994,
+              "step_ns": 29359.58
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "reflect",
+              "prepare_ns": 13209,
+              "instantiate_ns": 9703,
+              "step_ns": 41977.32
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "periodic",
+              "prepare_ns": 11548,
+              "instantiate_ns": 5690,
+              "step_ns": 29693.66
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "clamp",
+              "prepare_ns": 13628,
+              "instantiate_ns": 5763,
+              "step_ns": 21766.62
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "break_springs",
+              "prepare_ns": 32702,
+              "instantiate_ns": 38631,
+              "step_ns": 76942.8
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "heal_springs",
+              "prepare_ns": 37522,
+              "instantiate_ns": 38267,
+              "step_ns": 496700.8
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "langevin",
+              "prepare_ns": 19840,
+              "instantiate_ns": 12466,
+              "step_ns": 195145.18
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "kinetic_energy",
+              "prepare_ns": 14586,
+              "instantiate_ns": 9773,
+              "step_ns": 40191.82
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "kinetic_temperature",
+              "prepare_ns": 10244,
+              "instantiate_ns": 9021,
+              "step_ns": 40484.42
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "particle_transition",
+              "prepare_ns": 39919,
+              "instantiate_ns": 107102,
+              "step_ns": 95252.98
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "network_transition",
+              "prepare_ns": 20955,
+              "instantiate_ns": 212025,
+              "step_ns": 13921.32
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "ordered_replacement",
+              "prepare_ns": 16338,
+              "instantiate_ns": 20126,
+              "step_ns": 79857.36
+            },
+            {
+              "precision": "f64",
+              "count": 1,
+              "operation": "spring_radial_force",
+              "prepare_ns": 8758,
+              "instantiate_ns": 1713,
+              "step_ns": 706.56
+            },
+            {
+              "precision": "f64",
+              "count": 1,
+              "operation": "power_law_radial_force",
+              "prepare_ns": 6396,
+              "instantiate_ns": 1286,
+              "step_ns": 732.84
+            },
+            {
+              "precision": "f64",
+              "count": 1,
+              "operation": "advance_clock",
+              "prepare_ns": 8202,
+              "instantiate_ns": 2268,
+              "step_ns": 1078.38
+            },
+            {
+              "precision": "integer",
+              "count": 32,
+              "operation": "ising_energy",
+              "prepare_ns": 13239,
+              "instantiate_ns": 14341,
+              "step_ns": 1808.76
+            },
+            {
+              "precision": "integer",
+              "count": 4096,
+              "operation": "ising_energy",
+              "prepare_ns": 9855,
+              "instantiate_ns": 10995,
+              "step_ns": 111240.2
+            }
+          ],
+          "backend_reports": [
+            "BACKEND_BEFORE ExecutionReport { transfers: TransferReport { uploads: 0, upload_bytes: 0, downloads: 0, download_bytes: 0, cache_hits: 0, synchronization_ns: 0 }, gpu_launches: 0, mode: Cpu, cpu_capacity: 1, gpu: None, gpu_diagnostic: None, cpu_resident_bytes: 0, gpu_resident_bytes: 0 }",
+            "BACKEND_AFTER ExecutionReport { transfers: TransferReport { uploads: 0, upload_bytes: 0, downloads: 0, download_bytes: 0, cache_hits: 0, synchronization_ns: 0 }, gpu_launches: 0, mode: Cpu, cpu_capacity: 1, gpu: None, gpu_diagnostic: None, cpu_resident_bytes: 0, gpu_resident_bytes: 0 }"
+          ]
+        },
+        {
+          "mode": "mixed",
+          "exit_code": 0,
+          "elapsed_seconds": 0.24935818200174253,
+          "records": [
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "clear_acceleration",
+              "prepare_ns": 43996,
+              "instantiate_ns": 9682,
+              "step_ns": 752.04
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "spring_acceleration",
+              "prepare_ns": 31411,
+              "instantiate_ns": 18515,
+              "step_ns": 2529.28
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "linear_drag",
+              "prepare_ns": 18261,
+              "instantiate_ns": 3492,
+              "step_ns": 2628.1
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "explicit_euler",
+              "prepare_ns": 15138,
+              "instantiate_ns": 2846,
+              "step_ns": 1814.14
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "semi_implicit_euler",
+              "prepare_ns": 13149,
+              "instantiate_ns": 2310,
+              "step_ns": 1802.98
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "reflect",
+              "prepare_ns": 12903,
+              "instantiate_ns": 2550,
+              "step_ns": 2026.54
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "periodic",
+              "prepare_ns": 11118,
+              "instantiate_ns": 2042,
+              "step_ns": 1350.7
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "clamp",
+              "prepare_ns": 10361,
+              "instantiate_ns": 1932,
+              "step_ns": 1518.78
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "break_springs",
+              "prepare_ns": 32501,
+              "instantiate_ns": 7706,
+              "step_ns": 4652.26
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "heal_springs",
+              "prepare_ns": 39195,
+              "instantiate_ns": 7511,
+              "step_ns": 10313.42
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "langevin",
+              "prepare_ns": 19248,
+              "instantiate_ns": 11793,
+              "step_ns": 3223.1
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "kinetic_energy",
+              "prepare_ns": 10914,
+              "instantiate_ns": 2135,
+              "step_ns": 1285.66
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "kinetic_temperature",
+              "prepare_ns": 9436,
+              "instantiate_ns": 1706,
+              "step_ns": 1279.28
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "particle_transition",
+              "prepare_ns": 40621,
+              "instantiate_ns": 8609,
+              "step_ns": 6353.64
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "network_transition",
+              "prepare_ns": 16351,
+              "instantiate_ns": 14419,
+              "step_ns": 1071.8
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "ordered_replacement",
+              "prepare_ns": 14364,
+              "instantiate_ns": 4631,
+              "step_ns": 2380.84
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "clear_acceleration",
+              "prepare_ns": 5850,
+              "instantiate_ns": 4126,
+              "step_ns": 8384.68
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "spring_acceleration",
+              "prepare_ns": 24031,
+              "instantiate_ns": 90592,
+              "step_ns": 53526.68
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "linear_drag",
+              "prepare_ns": 17068,
+              "instantiate_ns": 13167,
+              "step_ns": 101181.32
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "explicit_euler",
+              "prepare_ns": 14307,
+              "instantiate_ns": 12539,
+              "step_ns": 27988.4
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "semi_implicit_euler",
+              "prepare_ns": 12550,
+              "instantiate_ns": 12116,
+              "step_ns": 29406.46
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "reflect",
+              "prepare_ns": 12871,
+              "instantiate_ns": 8964,
+              "step_ns": 40636.48
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "periodic",
+              "prepare_ns": 10877,
+              "instantiate_ns": 5496,
+              "step_ns": 28649.36
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "clamp",
+              "prepare_ns": 9696,
+              "instantiate_ns": 5342,
+              "step_ns": 21729.4
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "break_springs",
+              "prepare_ns": 33596,
+              "instantiate_ns": 32472,
+              "step_ns": 77256.0
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "heal_springs",
+              "prepare_ns": 38704,
+              "instantiate_ns": 29408,
+              "step_ns": 422427.4
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "langevin",
+              "prepare_ns": 25281,
+              "instantiate_ns": 13985,
+              "step_ns": 176993.84
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "kinetic_energy",
+              "prepare_ns": 14947,
+              "instantiate_ns": 9533,
+              "step_ns": 39785.46
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "kinetic_temperature",
+              "prepare_ns": 11786,
+              "instantiate_ns": 9108,
+              "step_ns": 39709.82
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "particle_transition",
+              "prepare_ns": 39887,
+              "instantiate_ns": 49405,
+              "step_ns": 93110.18
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "network_transition",
+              "prepare_ns": 18935,
+              "instantiate_ns": 155397,
+              "step_ns": 13192.38
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "ordered_replacement",
+              "prepare_ns": 17066,
+              "instantiate_ns": 19544,
+              "step_ns": 79303.46
+            },
+            {
+              "precision": "f32",
+              "count": 1,
+              "operation": "spring_radial_force",
+              "prepare_ns": 9206,
+              "instantiate_ns": 1950,
+              "step_ns": 810.06
+            },
+            {
+              "precision": "f32",
+              "count": 1,
+              "operation": "power_law_radial_force",
+              "prepare_ns": 5967,
+              "instantiate_ns": 1273,
+              "step_ns": 845.94
+            },
+            {
+              "precision": "f32",
+              "count": 1,
+              "operation": "advance_clock",
+              "prepare_ns": 10867,
+              "instantiate_ns": 2290,
+              "step_ns": 1142.32
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "clear_acceleration",
+              "prepare_ns": 6437,
+              "instantiate_ns": 2587,
+              "step_ns": 593.26
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "spring_acceleration",
+              "prepare_ns": 24353,
+              "instantiate_ns": 6085,
+              "step_ns": 2530.52
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "linear_drag",
+              "prepare_ns": 16068,
+              "instantiate_ns": 2800,
+              "step_ns": 2571.7
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "explicit_euler",
+              "prepare_ns": 13197,
+              "instantiate_ns": 2277,
+              "step_ns": 1798.14
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "semi_implicit_euler",
+              "prepare_ns": 11672,
+              "instantiate_ns": 2112,
+              "step_ns": 1813.3
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "reflect",
+              "prepare_ns": 11904,
+              "instantiate_ns": 2292,
+              "step_ns": 1936.3
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "periodic",
+              "prepare_ns": 10405,
+              "instantiate_ns": 1804,
+              "step_ns": 1370.16
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "clamp",
+              "prepare_ns": 9540,
+              "instantiate_ns": 1766,
+              "step_ns": 1460.5
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "break_springs",
+              "prepare_ns": 31673,
+              "instantiate_ns": 6759,
+              "step_ns": 4716.28
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "heal_springs",
+              "prepare_ns": 36938,
+              "instantiate_ns": 7265,
+              "step_ns": 10464.76
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "langevin",
+              "prepare_ns": 19842,
+              "instantiate_ns": 4559,
+              "step_ns": 3418.2
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "kinetic_energy",
+              "prepare_ns": 11130,
+              "instantiate_ns": 2181,
+              "step_ns": 1297.44
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "kinetic_temperature",
+              "prepare_ns": 9732,
+              "instantiate_ns": 1736,
+              "step_ns": 1278.96
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "particle_transition",
+              "prepare_ns": 37856,
+              "instantiate_ns": 8094,
+              "step_ns": 6123.72
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "network_transition",
+              "prepare_ns": 13166,
+              "instantiate_ns": 9170,
+              "step_ns": 1094.36
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "ordered_replacement",
+              "prepare_ns": 14305,
+              "instantiate_ns": 2786,
+              "step_ns": 2659.42
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "clear_acceleration",
+              "prepare_ns": 6475,
+              "instantiate_ns": 4359,
+              "step_ns": 9061.54
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "spring_acceleration",
+              "prepare_ns": 24271,
+              "instantiate_ns": 44743,
+              "step_ns": 56125.82
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "linear_drag",
+              "prepare_ns": 18481,
+              "instantiate_ns": 13697,
+              "step_ns": 105308.2
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "explicit_euler",
+              "prepare_ns": 20977,
+              "instantiate_ns": 15344,
+              "step_ns": 28322.92
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "semi_implicit_euler",
+              "prepare_ns": 14959,
+              "instantiate_ns": 13371,
+              "step_ns": 29443.16
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "reflect",
+              "prepare_ns": 12778,
+              "instantiate_ns": 9778,
+              "step_ns": 42395.9
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "periodic",
+              "prepare_ns": 11800,
+              "instantiate_ns": 5726,
+              "step_ns": 31130.74
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "clamp",
+              "prepare_ns": 11241,
+              "instantiate_ns": 5777,
+              "step_ns": 21432.76
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "break_springs",
+              "prepare_ns": 34986,
+              "instantiate_ns": 32472,
+              "step_ns": 74270.6
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "heal_springs",
+              "prepare_ns": 38817,
+              "instantiate_ns": 29848,
+              "step_ns": 427286.8
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "langevin",
+              "prepare_ns": 26606,
+              "instantiate_ns": 15074,
+              "step_ns": 195726.14
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "kinetic_energy",
+              "prepare_ns": 15235,
+              "instantiate_ns": 10054,
+              "step_ns": 40878.14
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "kinetic_temperature",
+              "prepare_ns": 10038,
+              "instantiate_ns": 9136,
+              "step_ns": 40917.38
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "particle_transition",
+              "prepare_ns": 39813,
+              "instantiate_ns": 51646,
+              "step_ns": 96453.82
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "network_transition",
+              "prepare_ns": 21244,
+              "instantiate_ns": 155678,
+              "step_ns": 14137.54
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "ordered_replacement",
+              "prepare_ns": 16949,
+              "instantiate_ns": 20612,
+              "step_ns": 80136.42
+            },
+            {
+              "precision": "f64",
+              "count": 1,
+              "operation": "spring_radial_force",
+              "prepare_ns": 8939,
+              "instantiate_ns": 1911,
+              "step_ns": 817.2
+            },
+            {
+              "precision": "f64",
+              "count": 1,
+              "operation": "power_law_radial_force",
+              "prepare_ns": 6195,
+              "instantiate_ns": 1258,
+              "step_ns": 845.54
+            },
+            {
+              "precision": "f64",
+              "count": 1,
+              "operation": "advance_clock",
+              "prepare_ns": 8064,
+              "instantiate_ns": 2296,
+              "step_ns": 1122.36
+            },
+            {
+              "precision": "integer",
+              "count": 32,
+              "operation": "ising_energy",
+              "prepare_ns": 13521,
+              "instantiate_ns": 15556,
+              "step_ns": 1870.06
+            },
+            {
+              "precision": "integer",
+              "count": 4096,
+              "operation": "ising_energy",
+              "prepare_ns": 10221,
+              "instantiate_ns": 11147,
+              "step_ns": 77554.4
+            }
+          ],
+          "backend_reports": [
+            "BACKEND_BEFORE ExecutionReport { transfers: TransferReport { uploads: 0, upload_bytes: 0, downloads: 0, download_bytes: 0, cache_hits: 0, synchronization_ns: 0 }, gpu_launches: 0, mode: Mixed, cpu_capacity: 1, gpu: Some(Cuda(admitted-device)), gpu_diagnostic: None, cpu_resident_bytes: 0, gpu_resident_bytes: 0 }",
+            "BACKEND_AFTER ExecutionReport { transfers: TransferReport { uploads: 0, upload_bytes: 0, downloads: 0, download_bytes: 0, cache_hits: 0, synchronization_ns: 0 }, gpu_launches: 0, mode: Mixed, cpu_capacity: 1, gpu: Some(Cuda(admitted-device)), gpu_diagnostic: None, cpu_resident_bytes: 0, gpu_resident_bytes: 0 }"
+          ]
+        }
+      ],
+      "raw_report_sha256": "7d891ca651ebe96906b676685603a4f9b0754c5cf63ee006d07c31e960453493"
+    },
+    {
+      "round": 8,
+      "binary_sha256": "cf227665d8982fe18423b0a8cfd33c5e1af0d3cc62d7e778428d7b6fd1d3cf35",
+      "compiler": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: x86_64-unknown-linux-gnu\nrelease: 1.97.0\nLLVM version: 22.1.6\n",
+      "profile": {
+        "opt_level": 3,
+        "lto": "fat",
+        "codegen_units": 1,
+        "fast_math": false
+      },
+      "affinity": [
+        0
+      ],
+      "sources": {
+        "src/lib.rs": "6b7a484d6247fe2bddbe30745519e1850ea633dd2e2cbaef329970344c534bcf",
+        "src/observable.rs": "d0f3a951dae722317cda77b706f74761bde64bdc43088d987d0508e4ae692b5f",
+        "src/native.rs": "cc4582079dbabcff76c277d68cf109d9eecd5493864b3d0d224684440289bcc0",
+        "src/law.rs": "7669f394454ea88577ebd81b9a1f2ae8cc942bfdc50e16b4c3ca49353a49a0c9",
+        "src/evolution.rs": "0a38be532ce9b6f668f4a14f8a800eb7bbada12eed8418d2d19883d47f0c09c2",
+        "src/state.rs": "3a82ed718c804d6e1a9ac8bdefee9426cb53da00689f862728c8986583d4e57a",
+        "src/interaction.rs": "d6b907ad8c6344581d10b8374d1baf7ac12d49dc1c5159ed40d79a0ac31b8752",
+        "src/prelude.rs": "0af0920e906e3eca632ef08c2570ed2d7856e8f656f424c11f00cbb5dcf3b9a2",
+        "src/model.rs": "08d5b30cd2574c95c3ebaa3d90fef664695ffb7c8d52c0fda562c56fcb34c1b7",
+        "src/native/real.rs": "08a9401313a8035b7a509ab165c2ffb22fdc960fc6f40617f2682be6a38c5fea",
+        "src/native/pair_validation.rs": "5b3ef5e8057986befdd12de2647ea011520e6bf5f76528b864ef0e0fe5bc5432",
+        "src/native/integer.rs": "d857a1f8e8e13bac6c0c399495a46390ca58dfb3e10c23474d6260bc3b44f0b3",
+        "src/native/validation.rs": "c27f9fc5fdcd04680c58a921189809bc122827d882c4e3f08b3db809ea994006",
+        "src/native/workspace.rs": "db08795bb53dbb73ccce0cbc8ab554a5e75e545105863c8cf800bca299dda9c0",
+        "src/native/values.rs": "4d3c38608ee638dcce14035f82ef675c6f6e7a80e9ef395bb0e8324a24808c72",
+        "src/law/radial.rs": "2b0345069a392fb62b7c428be5b91cb39a8d0177361a228c81aab3c33d9a40ff",
+        "src/interaction/threshold.rs": "671d018cef460f1131ce169207190ba3074a7f8909d7d453d678a74742b9e25f",
+        "src/interaction/springs.rs": "e4b2fe4c7bae87f3c282d889a2fd5d97b342cbfb63732a6311c1cbcf5a08f794",
+        "src/interaction/replacement.rs": "87d94eacc654e34d8f64f2d19796b72b51549d046c08b5b0e89cc388005dec81",
+        "src/interaction/boundary.rs": "e95fdb184a10e9295db3b515f791b7f0025e66926570917fa292845cd88635b4",
+        "src/interaction/remodeling.rs": "3df75ce6b30df9fe9318b426336dc2a84bc9dbaef753b007947e15d062451581",
+        "src/interaction/acceleration.rs": "fbd66569d45f626e4ec80e1d51a5cc7e29396b686324a663ee0866433391c988",
+        "src/model/particles.rs": "338831ebf87d26e0b2937d176525a3d1be0666f00e50e00eb2a5060e944dbb8f",
+        "src/model/network.rs": "347544d80267af0ce7f50e75a3bf1f6743d108fe77041375058e20db8fedf576",
+        "src/evolution/clock.rs": "b72bd874a22ae15b07b596a2a6c7fa6f0baf3051f03e167938536be98d445080",
+        "src/evolution/langevin.rs": "740bc322e689ce98d72d3538d9af5be6ffbef996324767e95c30be9354301a80",
+        "src/evolution/euler.rs": "1496f2b71f4b42ad9d8f78eb3eb56bf9a4deaa5abadf171c917e006f0d7a063a",
+        "src/observable/ising.rs": "8d481bb8403fc10255c7f3fd1234b624ba7b357546f93faa10d102b8bf3ab7b6",
+        "src/observable/kinetic.rs": "aa935fe986acad164158616bed484e04c0c1cb97088a14dadb3148c3dbb532cc",
+        "src/state/particles.rs": "bf1606498ebd837f461369437312b6dd2fa526a3362caec895ea477c5c04936b",
+        "src/state/categorical.rs": "02aa1b6e20bb54180f07c414e568989c0060ba568935434ca888138659ed469c",
+        "src/state/clock.rs": "1565d536f054e75842b8b001fd459f2a9e6e47fcfc217d796d7685a0b2d2c06e",
+        "Cargo.toml": "80c52eb5251e251af277949b45d635059944f08f86a6a7110b9e5c80a79714b5",
+        "Cargo.lock": "5a8b7034b87e598847dc6c01415ea336d742273ce28f7fe0a5dcf8ea1c543263",
+        "examples/performance.rs": "d2f046b1b40423748f70872522c3a020ee02811474b988c487d1863aedcb5c4a"
+      },
+      "runs": [
+        {
+          "mode": "cpu",
+          "exit_code": 0,
+          "elapsed_seconds": 0.09388019500329392,
+          "records": [
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "clear_acceleration",
+              "prepare_ns": 54211,
+              "instantiate_ns": 8926,
+              "step_ns": 521.66
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "spring_acceleration",
+              "prepare_ns": 44138,
+              "instantiate_ns": 18225,
+              "step_ns": 2233.96
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "linear_drag",
+              "prepare_ns": 17496,
+              "instantiate_ns": 3205,
+              "step_ns": 1682.16
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "explicit_euler",
+              "prepare_ns": 14727,
+              "instantiate_ns": 2803,
+              "step_ns": 1632.14
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "semi_implicit_euler",
+              "prepare_ns": 12815,
+              "instantiate_ns": 2203,
+              "step_ns": 1560.02
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "reflect",
+              "prepare_ns": 13704,
+              "instantiate_ns": 2536,
+              "step_ns": 1697.14
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "periodic",
+              "prepare_ns": 12062,
+              "instantiate_ns": 2683,
+              "step_ns": 1213.58
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "clamp",
+              "prepare_ns": 9687,
+              "instantiate_ns": 1680,
+              "step_ns": 1118.16
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "break_springs",
+              "prepare_ns": 41896,
+              "instantiate_ns": 7671,
+              "step_ns": 4499.88
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "heal_springs",
+              "prepare_ns": 41290,
+              "instantiate_ns": 7387,
+              "step_ns": 9286.72
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "langevin",
+              "prepare_ns": 17683,
+              "instantiate_ns": 10802,
+              "step_ns": 2752.14
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "kinetic_energy",
+              "prepare_ns": 10217,
+              "instantiate_ns": 2057,
+              "step_ns": 1329.46
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "kinetic_temperature",
+              "prepare_ns": 9601,
+              "instantiate_ns": 1751,
+              "step_ns": 1136.7
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "particle_transition",
+              "prepare_ns": 41444,
+              "instantiate_ns": 8216,
+              "step_ns": 5326.46
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "network_transition",
+              "prepare_ns": 16113,
+              "instantiate_ns": 8407,
+              "step_ns": 920.86
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "ordered_replacement",
+              "prepare_ns": 14638,
+              "instantiate_ns": 4009,
+              "step_ns": 2271.54
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "clear_acceleration",
+              "prepare_ns": 5953,
+              "instantiate_ns": 4130,
+              "step_ns": 8627.42
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "spring_acceleration",
+              "prepare_ns": 24583,
+              "instantiate_ns": 96536,
+              "step_ns": 53991.5
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "linear_drag",
+              "prepare_ns": 16421,
+              "instantiate_ns": 13261,
+              "step_ns": 28922.2
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "explicit_euler",
+              "prepare_ns": 12739,
+              "instantiate_ns": 12263,
+              "step_ns": 26888.18
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "semi_implicit_euler",
+              "prepare_ns": 11779,
+              "instantiate_ns": 12057,
+              "step_ns": 28786.36
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "reflect",
+              "prepare_ns": 12577,
+              "instantiate_ns": 8815,
+              "step_ns": 40071.24
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "periodic",
+              "prepare_ns": 10759,
+              "instantiate_ns": 5432,
+              "step_ns": 28092.4
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "clamp",
+              "prepare_ns": 9740,
+              "instantiate_ns": 5255,
+              "step_ns": 21445.64
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "break_springs",
+              "prepare_ns": 31361,
+              "instantiate_ns": 55398,
+              "step_ns": 71985.2
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "heal_springs",
+              "prepare_ns": 38025,
+              "instantiate_ns": 50124,
+              "step_ns": 488395.4
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "langevin",
+              "prepare_ns": 20513,
+              "instantiate_ns": 13174,
+              "step_ns": 137592.44
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "kinetic_energy",
+              "prepare_ns": 16458,
+              "instantiate_ns": 9334,
+              "step_ns": 39619.58
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "kinetic_temperature",
+              "prepare_ns": 10062,
+              "instantiate_ns": 8558,
+              "step_ns": 39384.56
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "particle_transition",
+              "prepare_ns": 36692,
+              "instantiate_ns": 77149,
+              "step_ns": 92560.56
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "network_transition",
+              "prepare_ns": 16971,
+              "instantiate_ns": 190553,
+              "step_ns": 12965.68
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "ordered_replacement",
+              "prepare_ns": 16744,
+              "instantiate_ns": 19851,
+              "step_ns": 79302.88
+            },
+            {
+              "precision": "f32",
+              "count": 1,
+              "operation": "spring_radial_force",
+              "prepare_ns": 8704,
+              "instantiate_ns": 1809,
+              "step_ns": 720.78
+            },
+            {
+              "precision": "f32",
+              "count": 1,
+              "operation": "power_law_radial_force",
+              "prepare_ns": 5980,
+              "instantiate_ns": 1269,
+              "step_ns": 718.94
+            },
+            {
+              "precision": "f32",
+              "count": 1,
+              "operation": "advance_clock",
+              "prepare_ns": 8015,
+              "instantiate_ns": 2015,
+              "step_ns": 992.16
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "clear_acceleration",
+              "prepare_ns": 7641,
+              "instantiate_ns": 6747,
+              "step_ns": 502.14
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "spring_acceleration",
+              "prepare_ns": 23992,
+              "instantiate_ns": 6540,
+              "step_ns": 2365.62
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "linear_drag",
+              "prepare_ns": 15071,
+              "instantiate_ns": 2962,
+              "step_ns": 1724.22
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "explicit_euler",
+              "prepare_ns": 13203,
+              "instantiate_ns": 2439,
+              "step_ns": 1603.82
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "semi_implicit_euler",
+              "prepare_ns": 12182,
+              "instantiate_ns": 2101,
+              "step_ns": 1595.16
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "reflect",
+              "prepare_ns": 11837,
+              "instantiate_ns": 2383,
+              "step_ns": 1736.34
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "periodic",
+              "prepare_ns": 10307,
+              "instantiate_ns": 1938,
+              "step_ns": 1233.46
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "clamp",
+              "prepare_ns": 9413,
+              "instantiate_ns": 1732,
+              "step_ns": 1153.84
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "break_springs",
+              "prepare_ns": 30316,
+              "instantiate_ns": 6511,
+              "step_ns": 4463.74
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "heal_springs",
+              "prepare_ns": 37387,
+              "instantiate_ns": 8082,
+              "step_ns": 9292.7
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "langevin",
+              "prepare_ns": 17542,
+              "instantiate_ns": 4799,
+              "step_ns": 2994.04
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "kinetic_energy",
+              "prepare_ns": 10646,
+              "instantiate_ns": 1979,
+              "step_ns": 1296.68
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "kinetic_temperature",
+              "prepare_ns": 8811,
+              "instantiate_ns": 1830,
+              "step_ns": 1178.32
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "particle_transition",
+              "prepare_ns": 36159,
+              "instantiate_ns": 7645,
+              "step_ns": 5456.88
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "network_transition",
+              "prepare_ns": 13886,
+              "instantiate_ns": 7020,
+              "step_ns": 897.96
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "ordered_replacement",
+              "prepare_ns": 13977,
+              "instantiate_ns": 2465,
+              "step_ns": 2263.7
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "clear_acceleration",
+              "prepare_ns": 5817,
+              "instantiate_ns": 4263,
+              "step_ns": 9128.26
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "spring_acceleration",
+              "prepare_ns": 22049,
+              "instantiate_ns": 91357,
+              "step_ns": 56492.16
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "linear_drag",
+              "prepare_ns": 17198,
+              "instantiate_ns": 13783,
+              "step_ns": 29464.02
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "explicit_euler",
+              "prepare_ns": 16682,
+              "instantiate_ns": 12961,
+              "step_ns": 28214.84
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "semi_implicit_euler",
+              "prepare_ns": 12246,
+              "instantiate_ns": 12674,
+              "step_ns": 29483.48
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "reflect",
+              "prepare_ns": 12703,
+              "instantiate_ns": 9705,
+              "step_ns": 41973.98
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "periodic",
+              "prepare_ns": 10671,
+              "instantiate_ns": 5521,
+              "step_ns": 30098.64
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "clamp",
+              "prepare_ns": 10316,
+              "instantiate_ns": 5636,
+              "step_ns": 21355.52
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "break_springs",
+              "prepare_ns": 30904,
+              "instantiate_ns": 43526,
+              "step_ns": 82830.8
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "heal_springs",
+              "prepare_ns": 38284,
+              "instantiate_ns": 41830,
+              "step_ns": 500940.0
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "langevin",
+              "prepare_ns": 34175,
+              "instantiate_ns": 16485,
+              "step_ns": 164819.9
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "kinetic_energy",
+              "prepare_ns": 14165,
+              "instantiate_ns": 10206,
+              "step_ns": 40626.78
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "kinetic_temperature",
+              "prepare_ns": 10137,
+              "instantiate_ns": 9075,
+              "step_ns": 40279.2
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "particle_transition",
+              "prepare_ns": 38289,
+              "instantiate_ns": 115236,
+              "step_ns": 96290.4
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "network_transition",
+              "prepare_ns": 20098,
+              "instantiate_ns": 191123,
+              "step_ns": 13772.22
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "ordered_replacement",
+              "prepare_ns": 17424,
+              "instantiate_ns": 20098,
+              "step_ns": 79751.9
+            },
+            {
+              "precision": "f64",
+              "count": 1,
+              "operation": "spring_radial_force",
+              "prepare_ns": 10621,
+              "instantiate_ns": 2087,
+              "step_ns": 711.84
+            },
+            {
+              "precision": "f64",
+              "count": 1,
+              "operation": "power_law_radial_force",
+              "prepare_ns": 5940,
+              "instantiate_ns": 1302,
+              "step_ns": 717.04
+            },
+            {
+              "precision": "f64",
+              "count": 1,
+              "operation": "advance_clock",
+              "prepare_ns": 8391,
+              "instantiate_ns": 2357,
+              "step_ns": 985.68
+            },
+            {
+              "precision": "integer",
+              "count": 32,
+              "operation": "ising_energy",
+              "prepare_ns": 13000,
+              "instantiate_ns": 15463,
+              "step_ns": 1747.7
+            },
+            {
+              "precision": "integer",
+              "count": 4096,
+              "operation": "ising_energy",
+              "prepare_ns": 9926,
+              "instantiate_ns": 11178,
+              "step_ns": 92592.8
+            }
+          ],
+          "backend_reports": [
+            "BACKEND_BEFORE ExecutionReport { transfers: TransferReport { uploads: 0, upload_bytes: 0, downloads: 0, download_bytes: 0, cache_hits: 0, synchronization_ns: 0 }, gpu_launches: 0, mode: Cpu, cpu_capacity: 1, gpu: None, gpu_diagnostic: None, cpu_resident_bytes: 0, gpu_resident_bytes: 0 }",
+            "BACKEND_AFTER ExecutionReport { transfers: TransferReport { uploads: 0, upload_bytes: 0, downloads: 0, download_bytes: 0, cache_hits: 0, synchronization_ns: 0 }, gpu_launches: 0, mode: Cpu, cpu_capacity: 1, gpu: None, gpu_diagnostic: None, cpu_resident_bytes: 0, gpu_resident_bytes: 0 }"
+          ]
+        },
+        {
+          "mode": "mixed",
+          "exit_code": 0,
+          "elapsed_seconds": 0.24055137899995316,
+          "records": [
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "clear_acceleration",
+              "prepare_ns": 43580,
+              "instantiate_ns": 10154,
+              "step_ns": 589.92
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "spring_acceleration",
+              "prepare_ns": 28126,
+              "instantiate_ns": 21689,
+              "step_ns": 2527.78
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "linear_drag",
+              "prepare_ns": 17519,
+              "instantiate_ns": 3316,
+              "step_ns": 1920.06
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "explicit_euler",
+              "prepare_ns": 14432,
+              "instantiate_ns": 2903,
+              "step_ns": 1805.62
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "semi_implicit_euler",
+              "prepare_ns": 12860,
+              "instantiate_ns": 2236,
+              "step_ns": 1799.86
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "reflect",
+              "prepare_ns": 12823,
+              "instantiate_ns": 2453,
+              "step_ns": 2226.74
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "periodic",
+              "prepare_ns": 11473,
+              "instantiate_ns": 2036,
+              "step_ns": 1359.74
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "clamp",
+              "prepare_ns": 9803,
+              "instantiate_ns": 1734,
+              "step_ns": 1251.62
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "break_springs",
+              "prepare_ns": 32867,
+              "instantiate_ns": 9464,
+              "step_ns": 4657.54
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "heal_springs",
+              "prepare_ns": 38652,
+              "instantiate_ns": 7453,
+              "step_ns": 10550.5
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "langevin",
+              "prepare_ns": 18455,
+              "instantiate_ns": 12103,
+              "step_ns": 2915.54
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "kinetic_energy",
+              "prepare_ns": 10203,
+              "instantiate_ns": 2018,
+              "step_ns": 1264.48
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "kinetic_temperature",
+              "prepare_ns": 9017,
+              "instantiate_ns": 1776,
+              "step_ns": 1269.04
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "particle_transition",
+              "prepare_ns": 40869,
+              "instantiate_ns": 8646,
+              "step_ns": 6232.38
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "network_transition",
+              "prepare_ns": 17222,
+              "instantiate_ns": 14948,
+              "step_ns": 1087.96
+            },
+            {
+              "precision": "f32",
+              "count": 32,
+              "operation": "ordered_replacement",
+              "prepare_ns": 14694,
+              "instantiate_ns": 4296,
+              "step_ns": 2380.82
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "clear_acceleration",
+              "prepare_ns": 6078,
+              "instantiate_ns": 4243,
+              "step_ns": 8437.82
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "spring_acceleration",
+              "prepare_ns": 24691,
+              "instantiate_ns": 86327,
+              "step_ns": 54498.12
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "linear_drag",
+              "prepare_ns": 16988,
+              "instantiate_ns": 13290,
+              "step_ns": 29045.9
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "explicit_euler",
+              "prepare_ns": 13399,
+              "instantiate_ns": 12389,
+              "step_ns": 27782.64
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "semi_implicit_euler",
+              "prepare_ns": 12010,
+              "instantiate_ns": 12238,
+              "step_ns": 28761.1
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "reflect",
+              "prepare_ns": 12547,
+              "instantiate_ns": 9116,
+              "step_ns": 40032.12
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "periodic",
+              "prepare_ns": 10825,
+              "instantiate_ns": 5567,
+              "step_ns": 28684.64
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "clamp",
+              "prepare_ns": 10147,
+              "instantiate_ns": 5357,
+              "step_ns": 21497.08
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "break_springs",
+              "prepare_ns": 32337,
+              "instantiate_ns": 32137,
+              "step_ns": 73055.8
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "heal_springs",
+              "prepare_ns": 39374,
+              "instantiate_ns": 29292,
+              "step_ns": 427301.4
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "langevin",
+              "prepare_ns": 20502,
+              "instantiate_ns": 12594,
+              "step_ns": 138419.52
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "kinetic_energy",
+              "prepare_ns": 13521,
+              "instantiate_ns": 9276,
+              "step_ns": 39766.94
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "kinetic_temperature",
+              "prepare_ns": 9743,
+              "instantiate_ns": 8436,
+              "step_ns": 39727.8
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "particle_transition",
+              "prepare_ns": 39184,
+              "instantiate_ns": 50142,
+              "step_ns": 93001.36
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "network_transition",
+              "prepare_ns": 16861,
+              "instantiate_ns": 155082,
+              "step_ns": 12962.24
+            },
+            {
+              "precision": "f32",
+              "count": 4096,
+              "operation": "ordered_replacement",
+              "prepare_ns": 16075,
+              "instantiate_ns": 19680,
+              "step_ns": 79548.7
+            },
+            {
+              "precision": "f32",
+              "count": 1,
+              "operation": "spring_radial_force",
+              "prepare_ns": 9148,
+              "instantiate_ns": 2094,
+              "step_ns": 868.86
+            },
+            {
+              "precision": "f32",
+              "count": 1,
+              "operation": "power_law_radial_force",
+              "prepare_ns": 6252,
+              "instantiate_ns": 1312,
+              "step_ns": 807.3
+            },
+            {
+              "precision": "f32",
+              "count": 1,
+              "operation": "advance_clock",
+              "prepare_ns": 8226,
+              "instantiate_ns": 2119,
+              "step_ns": 1137.44
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "clear_acceleration",
+              "prepare_ns": 6184,
+              "instantiate_ns": 2666,
+              "step_ns": 608.18
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "spring_acceleration",
+              "prepare_ns": 25250,
+              "instantiate_ns": 6292,
+              "step_ns": 2587.3
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "linear_drag",
+              "prepare_ns": 15913,
+              "instantiate_ns": 3000,
+              "step_ns": 1944.0
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "explicit_euler",
+              "prepare_ns": 13420,
+              "instantiate_ns": 2470,
+              "step_ns": 1814.54
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "semi_implicit_euler",
+              "prepare_ns": 11947,
+              "instantiate_ns": 2163,
+              "step_ns": 1958.06
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "reflect",
+              "prepare_ns": 12143,
+              "instantiate_ns": 2134,
+              "step_ns": 1931.68
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "periodic",
+              "prepare_ns": 10558,
+              "instantiate_ns": 1870,
+              "step_ns": 1368.58
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "clamp",
+              "prepare_ns": 9285,
+              "instantiate_ns": 1708,
+              "step_ns": 1287.76
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "break_springs",
+              "prepare_ns": 32526,
+              "instantiate_ns": 7109,
+              "step_ns": 4692.54
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "heal_springs",
+              "prepare_ns": 36416,
+              "instantiate_ns": 7188,
+              "step_ns": 10542.38
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "langevin",
+              "prepare_ns": 16551,
+              "instantiate_ns": 4086,
+              "step_ns": 3200.16
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "kinetic_energy",
+              "prepare_ns": 10387,
+              "instantiate_ns": 2077,
+              "step_ns": 1285.06
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "kinetic_temperature",
+              "prepare_ns": 9477,
+              "instantiate_ns": 1806,
+              "step_ns": 1268.74
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "particle_transition",
+              "prepare_ns": 37881,
+              "instantiate_ns": 7664,
+              "step_ns": 6391.56
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "network_transition",
+              "prepare_ns": 13876,
+              "instantiate_ns": 9376,
+              "step_ns": 1108.64
+            },
+            {
+              "precision": "f64",
+              "count": 32,
+              "operation": "ordered_replacement",
+              "prepare_ns": 14016,
+              "instantiate_ns": 2719,
+              "step_ns": 2417.64
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "clear_acceleration",
+              "prepare_ns": 5799,
+              "instantiate_ns": 4270,
+              "step_ns": 9067.58
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "spring_acceleration",
+              "prepare_ns": 23155,
+              "instantiate_ns": 45062,
+              "step_ns": 57084.66
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "linear_drag",
+              "prepare_ns": 18801,
+              "instantiate_ns": 14092,
+              "step_ns": 30174.22
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "explicit_euler",
+              "prepare_ns": 13865,
+              "instantiate_ns": 13159,
+              "step_ns": 28570.9
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "semi_implicit_euler",
+              "prepare_ns": 12476,
+              "instantiate_ns": 13028,
+              "step_ns": 29449.72
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "reflect",
+              "prepare_ns": 12474,
+              "instantiate_ns": 9486,
+              "step_ns": 42519.4
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "periodic",
+              "prepare_ns": 10288,
+              "instantiate_ns": 5548,
+              "step_ns": 31474.82
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "clamp",
+              "prepare_ns": 9694,
+              "instantiate_ns": 5485,
+              "step_ns": 21469.34
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "break_springs",
+              "prepare_ns": 36365,
+              "instantiate_ns": 31190,
+              "step_ns": 74227.4
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "heal_springs",
+              "prepare_ns": 37848,
+              "instantiate_ns": 29775,
+              "step_ns": 426773.8
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "langevin",
+              "prepare_ns": 29070,
+              "instantiate_ns": 15481,
+              "step_ns": 165457.2
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "kinetic_energy",
+              "prepare_ns": 16082,
+              "instantiate_ns": 10555,
+              "step_ns": 40239.06
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "kinetic_temperature",
+              "prepare_ns": 11573,
+              "instantiate_ns": 9151,
+              "step_ns": 40785.4
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "particle_transition",
+              "prepare_ns": 40118,
+              "instantiate_ns": 52378,
+              "step_ns": 96553.3
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "network_transition",
+              "prepare_ns": 21580,
+              "instantiate_ns": 158491,
+              "step_ns": 14025.96
+            },
+            {
+              "precision": "f64",
+              "count": 4096,
+              "operation": "ordered_replacement",
+              "prepare_ns": 21486,
+              "instantiate_ns": 25490,
+              "step_ns": 79793.28
+            },
+            {
+              "precision": "f64",
+              "count": 1,
+              "operation": "spring_radial_force",
+              "prepare_ns": 10468,
+              "instantiate_ns": 2206,
+              "step_ns": 877.94
+            },
+            {
+              "precision": "f64",
+              "count": 1,
+              "operation": "power_law_radial_force",
+              "prepare_ns": 6236,
+              "instantiate_ns": 1349,
+              "step_ns": 850.88
+            },
+            {
+              "precision": "f64",
+              "count": 1,
+              "operation": "advance_clock",
+              "prepare_ns": 8774,
+              "instantiate_ns": 2502,
+              "step_ns": 1101.88
+            },
+            {
+              "precision": "integer",
+              "count": 32,
+              "operation": "ising_energy",
+              "prepare_ns": 13562,
+              "instantiate_ns": 16593,
+              "step_ns": 1959.56
+            },
+            {
+              "precision": "integer",
+              "count": 4096,
+              "operation": "ising_energy",
+              "prepare_ns": 10397,
+              "instantiate_ns": 11097,
+              "step_ns": 82801.4
+            }
+          ],
+          "backend_reports": [
+            "BACKEND_BEFORE ExecutionReport { transfers: TransferReport { uploads: 0, upload_bytes: 0, downloads: 0, download_bytes: 0, cache_hits: 0, synchronization_ns: 0 }, gpu_launches: 0, mode: Mixed, cpu_capacity: 1, gpu: Some(Cuda(admitted-device)), gpu_diagnostic: None, cpu_resident_bytes: 0, gpu_resident_bytes: 0 }",
+            "BACKEND_AFTER ExecutionReport { transfers: TransferReport { uploads: 0, upload_bytes: 0, downloads: 0, download_bytes: 0, cache_hits: 0, synchronization_ns: 0 }, gpu_launches: 0, mode: Mixed, cpu_capacity: 1, gpu: Some(Cuda(admitted-device)), gpu_diagnostic: None, cpu_resident_bytes: 0, gpu_resident_bytes: 0 }"
+          ]
+        }
+      ],
+      "raw_report_sha256": "48d0ed2ebd1b39378d4f63aaedb08df29241690fb83d91637d331a3a16831754"
     }
   ],
   "interpretation": "Mixed physical cases execute on CPU. Correctness is qualified separately by final-kernels.json. Native project parity is a separate workload gate."

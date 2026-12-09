@@ -81,11 +81,18 @@ is still pending; neither mixed fallback nor CUDA compilation proves GPU executi
 
 All 22 focused commands and an additional strict all-feature/all-target Clippy
 check pass against published staged-math 0.2.0. The combined suite now contains
-32 focused tests. New regressions cover identical dense/sparse edge folds in both
+34 focused tests. New regressions cover identical dense/sparse edge folds in both
 precisions, invalid duplicate input before breaking, disjoint simultaneous law
 edits, and positional boundaries without unrelated initializers or velocity writes.
 The saved 100-step particle and both-precision Fandong fixtures still match exactly.
 [Commands, hashes and resource evidence](verification/final-kernels.json) identify
-the checked source. Five bounded CPU/mixed operation sweeps pass; all mixed physical
+the checked source. Eight bounded CPU/mixed operation sweeps pass; all mixed physical
 cases used CPU with zero device launches/transfers. Final full downstream workload
 performance is recorded separately and must pass before declaring that gate closed.
+
+Additional regressions revalidate cached topology after endpoint edits or new
+activations and reject an invalid current rest length after a cache hit. Dense and
+sparse drag/thermal-noise outputs match bit for bit in both precisions, including
+rigid velocities and random-counter advancement. Moving-neighbor restore runs
+through both dense and sparse source paths. Search-bound attachment now updates
+the existing declaration, with no new public method.

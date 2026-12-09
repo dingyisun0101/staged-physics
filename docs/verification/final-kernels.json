@@ -1,6 +1,6 @@
 {
-  "scope": "Narrow effect destinations, shared native/logical kernel algorithms and staged-math 0.2.0 registry dependency",
-  "focused_test_count": 32,
+  "scope": "Per-run endpoint validation, shared dense/logical remodeling, drag and thermal noise, and in-place search-bound attachment; registry math 0.2.0",
+  "focused_test_count": 34,
   "commands": [
     {
       "index": 1,
@@ -10,7 +10,7 @@
         "--check"
       ],
       "exit_code": 0,
-      "elapsed_seconds": 0.06668457399791805
+      "elapsed_seconds": 0.06849616399995284
     },
     {
       "index": 2,
@@ -19,7 +19,7 @@
         "tools/check_boundaries.py"
       ],
       "exit_code": 0,
-      "elapsed_seconds": 0.02527665800153045
+      "elapsed_seconds": 0.0253281310069724
     },
     {
       "index": 3,
@@ -28,7 +28,7 @@
         "tools/check_baselines.py"
       ],
       "exit_code": 0,
-      "elapsed_seconds": 0.018735618999926373
+      "elapsed_seconds": 0.01867522599786753
     },
     {
       "index": 4,
@@ -40,7 +40,7 @@
         "--no-default-features"
       ],
       "exit_code": 0,
-      "elapsed_seconds": 0.8980726610025158
+      "elapsed_seconds": 0.265567023998301
     },
     {
       "index": 5,
@@ -54,7 +54,7 @@
         "particles"
       ],
       "exit_code": 0,
-      "elapsed_seconds": 2.2513855540018994
+      "elapsed_seconds": 0.3580532179985312
     },
     {
       "index": 6,
@@ -68,7 +68,7 @@
         "categorical"
       ],
       "exit_code": 0,
-      "elapsed_seconds": 2.539962636998098
+      "elapsed_seconds": 0.16816602200560737
     },
     {
       "index": 7,
@@ -82,7 +82,7 @@
         "networks"
       ],
       "exit_code": 0,
-      "elapsed_seconds": 0.14665320099447854
+      "elapsed_seconds": 0.0746134759974666
     },
     {
       "index": 8,
@@ -96,7 +96,7 @@
         "stochastic"
       ],
       "exit_code": 0,
-      "elapsed_seconds": 0.114843278999615
+      "elapsed_seconds": 0.07146387999819126
     },
     {
       "index": 9,
@@ -110,7 +110,7 @@
         "serde"
       ],
       "exit_code": 0,
-      "elapsed_seconds": 1.202897542003484
+      "elapsed_seconds": 0.17181151600379962
     },
     {
       "index": 10,
@@ -124,7 +124,7 @@
         "sparse"
       ],
       "exit_code": 0,
-      "elapsed_seconds": 1.9374763700034237
+      "elapsed_seconds": 0.0720746080041863
     },
     {
       "index": 11,
@@ -142,7 +142,7 @@
         "--test-threads=1"
       ],
       "exit_code": 0,
-      "elapsed_seconds": 6.859007165003277
+      "elapsed_seconds": 0.2511123240037705
     },
     {
       "index": 12,
@@ -158,7 +158,7 @@
         "--test-threads=1"
       ],
       "exit_code": 0,
-      "elapsed_seconds": 76.37191809999786
+      "elapsed_seconds": 26.340840596996713
     },
     {
       "index": 13,
@@ -175,7 +175,7 @@
         "warnings"
       ],
       "exit_code": 0,
-      "elapsed_seconds": 20.584403172004386
+      "elapsed_seconds": 2.1196313079999527
     },
     {
       "index": 14,
@@ -189,7 +189,7 @@
         "--no-deps"
       ],
       "exit_code": 0,
-      "elapsed_seconds": 1.4412096599990036
+      "elapsed_seconds": 1.7561821320050512
     },
     {
       "index": 15,
@@ -203,7 +203,7 @@
         "--doc"
       ],
       "exit_code": 0,
-      "elapsed_seconds": 0.25213313000131166
+      "elapsed_seconds": 0.21887560300092446
     },
     {
       "index": 16,
@@ -217,7 +217,7 @@
         "cpu,particles,categorical,networks,stochastic,serde,sparse"
       ],
       "exit_code": 0,
-      "elapsed_seconds": 0.3945173110041651
+      "elapsed_seconds": 0.4156042289978359
     },
     {
       "index": 17,
@@ -229,7 +229,7 @@
         "--all-features"
       ],
       "exit_code": 0,
-      "elapsed_seconds": 21.699930326001777
+      "elapsed_seconds": 0.41668475099868374
     },
     {
       "index": 18,
@@ -242,7 +242,7 @@
         "--no-deps"
       ],
       "exit_code": 0,
-      "elapsed_seconds": 1.4694261680051568
+      "elapsed_seconds": 1.6770458149985643
     },
     {
       "index": 19,
@@ -257,7 +257,7 @@
         "law"
       ],
       "exit_code": 0,
-      "elapsed_seconds": 0.7803360229954706
+      "elapsed_seconds": 0.8307054239994613
     },
     {
       "index": 20,
@@ -272,7 +272,7 @@
         "particles"
       ],
       "exit_code": 0,
-      "elapsed_seconds": 0.7995425749977585
+      "elapsed_seconds": 0.8593696160023683
     },
     {
       "index": 21,
@@ -287,7 +287,7 @@
         "categorical"
       ],
       "exit_code": 0,
-      "elapsed_seconds": 0.8158620059984969
+      "elapsed_seconds": 0.8707616249957937
     },
     {
       "index": 22,
@@ -302,18 +302,10 @@
         "network"
       ],
       "exit_code": 0,
-      "elapsed_seconds": 0.8054765089982538
+      "elapsed_seconds": 0.8703853169936338
     }
   ],
   "extra_commands": [
-    {
-      "command": [
-        "python3",
-        "tools/qualify.py"
-      ],
-      "exit_code": 0,
-      "elapsed_seconds": 141.49862135500007
-    },
     {
       "command": [
         "cargo",
@@ -328,22 +320,7 @@
         "warnings"
       ],
       "exit_code": 0,
-      "elapsed_seconds": 1.5567427019996103
-    },
-    {
-      "command": [
-        "cargo",
-        "+1.97.0",
-        "build",
-        "--release",
-        "--locked",
-        "--offline",
-        "--all-features",
-        "--example",
-        "performance"
-      ],
-      "exit_code": 0,
-      "elapsed_seconds": 585.5546519349955
+      "elapsed_seconds": 1.6513487139964127
     }
   ],
   "limits": {
@@ -357,7 +334,7 @@
       "CARGO_PROFILE_DEV_DEBUG=0",
       "CARGO_PROFILE_TEST_DEBUG=0",
       "python3",
-      "/tmp/physics-final-kernel-checks.py"
+      "/tmp/physics-in-place-bounds-checks.py"
     ],
     "visible_cpu_count": 32,
     "physical_memory_bytes": 32881106944,
@@ -380,13 +357,13 @@
         100000
       ],
       "memory.max": 8589934592,
-      "cgroup": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/staged-verification-20261209T103050879027Z.scope"
+      "cgroup": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/staged-verification-20261209T120940006774Z.scope"
     },
     "exit_code": 0,
     "usage": {
-      "cpu.stat": "usage_usec 729148722\nuser_usec 705532500\nsystem_usec 23616221\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 7290\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0",
-      "memory.peak": "7516454912",
-      "memory.events": "low 0\nhigh 638\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+      "cpu.stat": "usage_usec 43060677\nuser_usec 36538395\nsystem_usec 6522281\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 396\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0",
+      "memory.peak": "2555146240",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
     }
   },
   "source_hashes": {
@@ -400,13 +377,13 @@
     "src/evolution.rs": "0a38be532ce9b6f668f4a14f8a800eb7bbada12eed8418d2d19883d47f0c09c2",
     "src/evolution/clock.rs": "b72bd874a22ae15b07b596a2a6c7fa6f0baf3051f03e167938536be98d445080",
     "src/evolution/euler.rs": "1496f2b71f4b42ad9d8f78eb3eb56bf9a4deaa5abadf171c917e006f0d7a063a",
-    "src/evolution/langevin.rs": "24ce5387d6ca22aba404f7e545904f91a599c4e02abc7828ae9de29117b166d7",
+    "src/evolution/langevin.rs": "740bc322e689ce98d72d3538d9af5be6ffbef996324767e95c30be9354301a80",
     "src/interaction.rs": "d6b907ad8c6344581d10b8374d1baf7ac12d49dc1c5159ed40d79a0ac31b8752",
-    "src/interaction/acceleration.rs": "0b6d993b63f866b15e7f1fe2263e4efdb5d1abc8205f4bc88f78d4c63ccc17c5",
+    "src/interaction/acceleration.rs": "fbd66569d45f626e4ec80e1d51a5cc7e29396b686324a663ee0866433391c988",
     "src/interaction/boundary.rs": "e95fdb184a10e9295db3b515f791b7f0025e66926570917fa292845cd88635b4",
-    "src/interaction/remodeling.rs": "7117a8732d539fe1f76259c7ac157f46e842df3e6b34c95a20a9c44d2a62a332",
+    "src/interaction/remodeling.rs": "11cd1fdde7a39e9cfc89778f0b95f8d70b6a523a27dd5a0101ac2e8eeb00effb",
     "src/interaction/replacement.rs": "87d94eacc654e34d8f64f2d19796b72b51549d046c08b5b0e89cc388005dec81",
-    "src/interaction/springs.rs": "756730bac878d03a173f3b9cc697d305ea9d0f366969a91c9e7c7bf5c2ebc0c2",
+    "src/interaction/springs.rs": "e4b2fe4c7bae87f3c282d889a2fd5d97b342cbfb63732a6311c1cbcf5a08f794",
     "src/interaction/threshold.rs": "671d018cef460f1131ce169207190ba3074a7f8909d7d453d678a74742b9e25f",
     "src/law.rs": "7669f394454ea88577ebd81b9a1f2ae8cc942bfdc50e16b4c3ca49353a49a0c9",
     "src/law/radial.rs": "2b0345069a392fb62b7c428be5b91cb39a8d0177361a228c81aab3c33d9a40ff",
@@ -414,11 +391,12 @@
     "src/model.rs": "08d5b30cd2574c95c3ebaa3d90fef664695ffb7c8d52c0fda562c56fcb34c1b7",
     "src/model/network.rs": "347544d80267af0ce7f50e75a3bf1f6743d108fe77041375058e20db8fedf576",
     "src/model/particles.rs": "338831ebf87d26e0b2937d176525a3d1be0666f00e50e00eb2a5060e944dbb8f",
-    "src/native.rs": "ec6328d13db44affea37e7b66a6944ebd6f7105efd891f44ce79d500011e3d3d",
+    "src/native.rs": "cc4582079dbabcff76c277d68cf109d9eecd5493864b3d0d224684440289bcc0",
     "src/native/integer.rs": "d857a1f8e8e13bac6c0c399495a46390ca58dfb3e10c23474d6260bc3b44f0b3",
-    "src/native/real.rs": "d05a48de5fae91cb4507f9a72c6984fd187cdb07b739b042ab72cbf5a7853e37",
+    "src/native/pair_validation.rs": "5b3ef5e8057986befdd12de2647ea011520e6bf5f76528b864ef0e0fe5bc5432",
+    "src/native/real.rs": "08a9401313a8035b7a509ab165c2ffb22fdc960fc6f40617f2682be6a38c5fea",
     "src/native/validation.rs": "c27f9fc5fdcd04680c58a921189809bc122827d882c4e3f08b3db809ea994006",
-    "src/native/values.rs": "c9935b7d5d67db4329985f374f7e3c03ab4f96e8fafe9c517a8cef10592a32b3",
+    "src/native/values.rs": "4d3c38608ee638dcce14035f82ef675c6f6e7a80e9ef395bb0e8324a24808c72",
     "src/native/workspace.rs": "db08795bb53dbb73ccce0cbc8ab554a5e75e545105863c8cf800bca299dda9c0",
     "src/observable.rs": "d0f3a951dae722317cda77b706f74761bde64bdc43088d987d0508e4ae692b5f",
     "src/observable/ising.rs": "8d481bb8403fc10255c7f3fd1234b624ba7b357546f93faa10d102b8bf3ab7b6",
@@ -436,7 +414,7 @@
     "tests/fixtures/fandong-f64.tsv": "2095033a35be4610799f650cf09203a8a0d619626691f0339bf85cf99801b483",
     "tests/fixtures/particle-trajectory.tsv": "597815e81021fc3be8fda4f0ec9e97ac19f1f39a87c55f8d3bf1556c09644a32",
     "tests/laws.rs": "699ae6085c4f282a2f02d35d42b4860ba91edd48e812ec58a4a79cbc9ea008ee",
-    "tests/particles.rs": "b5413a3cdba69f82dbac5872cdaffe6eccc19eee390a560ca2a2561cc0096592"
+    "tests/particles.rs": "c749dd3178c7a66e650d600d38c049c25f3f739c3b2403cfe9d63a7fe3c83b77"
   },
-  "status": "Focused correctness, features, strict docs/Clippy and release operation sweep pass; full final downstream comparison is separate"
+  "status": "All 22 focused commands and strict all-feature/all-target Clippy passed. New project measurements remain separate."
 }
