@@ -24,6 +24,8 @@ fallback. Ordinary users import no backend implementation crates.
 
 The math dependency is pinned to registry release 0.2.1. This crate is not yet
 published. Build with the committed lockfile to retain qualified dependency versions.
+Repository development uses Rust 1.100.1, pinned in `rust-toolchain.toml`;
+the minimum supported Rust version remains 1.97.
 The prepared execution pattern passes the rough performance gate; the preserved
 legacy adapter's per-step host projection cost is documented separately.
 

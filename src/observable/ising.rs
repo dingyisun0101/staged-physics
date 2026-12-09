@@ -76,7 +76,7 @@ impl<'state> IsingEnergy<'state> {
                 let bytes=couplings.len().checked_mul(std::mem::size_of::<[usize;2]>()).ok_or_else(||domain_error("Ising topology workspace exceeds native addressing"))?;
                 let mut topology=inputs.context().allocate_host(bytes,||Ok(Vec::<[usize;2]>::with_capacity(couplings.len()))).map_err(execution_error)?;
                 let topology=inputs.context().host_mut(&mut topology).map_err(execution_error)?;
-                for pair in endpoints.chunks_exact(2) {
+                for pair in endpoints.as_chunks::<2>().0 {
                     let a=usize::try_from(pair[0]).map_err(|_|domain_error("Ising endpoint cannot address a native node"))?;
                     let b=usize::try_from(pair[1]).map_err(|_|domain_error("Ising endpoint cannot address a native node"))?;
                     if a>=b||b>=spins.len(){return Err(domain_error("Ising edges must be canonical non-self pairs within the node domain"));}

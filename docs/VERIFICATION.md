@@ -7,6 +7,12 @@ or scientific validation of an application's model.
 
 `tools/limited_run.py` enforces the user's 30% physical CPU/RAM ceiling with verified
 Linux cgroup limits and affinity, one heavy job at a time. Use the committed lockfile.
+Development is pinned to Rust 1.100.1. The runner separately checks the declared
+minimum Rust version, 1.97.0; install that toolchain as well. Historical receipts
+and benchmark commands retain their original compiler and are not rewritten.
+The historical downstream comparison runner retains its Rust 1.97.0 default to
+match the saved performance environment; select `--toolchain 1.100.1` explicitly
+when checking it with the current development compiler.
 `tools/check_boundaries.py` audits module direction, internal/public separation, thin
 facades and the two approved direct dependencies. `tools/check_baselines.py` verifies
 saved reference bytes without rebuilding any old implementation.
@@ -22,6 +28,22 @@ command results and resource measurements are recorded after qualification.
 The math kernel port and compute backend were qualified independently by their
 owners. This crate does not relabel that earlier evidence as new GPU/performance
 measurements. A mixed-mode CPU fallback remains CPU execution.
+
+## Rust 1.100.1 qualification
+
+On 9 December 2026, all 22 qualification commands passed with the development pin
+at Rust 1.100.1 and the separate Rust 1.97.0 minimum-version build. All 40 combined
+CPU consumer tests, the independent law-only tests, feature isolation, strict CPU
+Clippy and rustdoc, optional CUDA compilation/documentation and all four runnable
+examples passed under the 30% CPU/RAM cap. All 19 immutable baseline assets retain
+their original checksums; no old producer was executed.
+
+Fixed-size array chunks replace equivalent exact-chunk iterators in Ising topology
+validation and a thermostat reference test. Traversal and arithmetic order,
+representations and expected values are unchanged. Dependency versions are retained.
+No new performance or real-device measurements were made. The
+[compiler receipt](verification/rust-1.100.1.json) records commands, source hashes
+and verified resource limits independently of the historical measurements below.
 
 ## Completed phase 1–2 qualification
 

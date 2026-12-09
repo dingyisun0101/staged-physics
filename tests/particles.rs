@@ -1093,7 +1093,7 @@ fn scoped_thermal_rows_preserve_indexed_draws_and_restore() -> Result<()> {
                         run.execute()?;
                         restored.execute()?;
                     }
-                    for (particle, row) in expected.chunks_exact_mut(2).enumerate() {
+                    for (particle, row) in expected.as_chunks_mut::<2>().0.iter_mut().enumerate() {
                         if !alive[particle] || rigid[particle] {
                             continue;
                         }
