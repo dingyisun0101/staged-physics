@@ -79,7 +79,7 @@ macro_rules! with_integer {
         }
     };
 }
-#[cfg(any(feature = "particles", feature = "categorical", feature = "networks"))]
+#[cfg(any(feature = "particles", feature = "categorical"))]
 pub(crate) use with_integer;
 /// Rejects noninteger arguments instead of reinterpreting or casting them.
 pub(crate) fn integer_kind(argument: &KernelArgument) -> Result<IntegerKind> {

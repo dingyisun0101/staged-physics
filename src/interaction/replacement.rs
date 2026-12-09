@@ -28,6 +28,8 @@ impl OrderedReplacement {
     /// Describes one ordered batch. Endpoints are explicit zero-based native site
     /// ordinals, shaped `[event, endpoint]`. Draws are `[event]` in `[0,1)`; probabilities
     /// are `[source category, target category]` in `[0,1]`. Later events see earlier changes.
+    ///
+    /// Returns a deferred effect. Numerical state changes only when the composed run executes.
     pub fn apply(
         &self,
         state: &mut CategoricalState,

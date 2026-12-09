@@ -10,6 +10,8 @@ use staged_math::{
     scalar::Scalar,
 };
 /// Describes one acceleration reset. Call once before composing force contributions.
+///
+/// Returns a deferred effect. Numerical state changes only when the composed run executes.
 pub fn clear_acceleration(particles: &mut Particles) -> Result<Update> {
     particles.validate_schema()?;
     let mut kernel = KernelUpdate::declare("clear particle acceleration")?;
@@ -33,6 +35,8 @@ impl RealOperation for Clear {
 /// Accumulates -resistance * old_velocity * inverse_mass, then scales old velocity
 /// by damping. These are separate effects from integration, so subsequent spring
 /// impulses are not accidentally damped. Matches OmniFluid's archived discrete law.
+///
+/// Returns a deferred effect. Numerical state changes only when the composed run executes.
 pub fn linear_drag(
     particles: &mut Particles,
     resistance: &Scalar,

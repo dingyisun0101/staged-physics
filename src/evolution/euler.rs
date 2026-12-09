@@ -28,6 +28,8 @@ impl Euler {
     }
     /// Describes a coupled position/velocity update. Dead or rigid particles are
     /// unchanged. Acceleration is read without being cleared. Time is advanced separately.
+    ///
+    /// Returns a deferred effect. Numerical state changes only when the composed run executes.
     pub fn advance(&self, particles: &mut Particles, time_step: &Scalar) -> Result<Update> {
         particles.validate_schema()?;
         same_axes(particles.positions().axes(), particles.velocities().axes())?;

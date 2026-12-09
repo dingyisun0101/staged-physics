@@ -70,3 +70,7 @@ for compile-time numeric bounds. There is no new runtime or worker pool.
 The initial Cargo.lock retains math's qualification versions, including already
 locked yanked releases. Fresh resolution requires coordinated upstream release
 work; no pinned dependency was silently upgraded to evade that issue.
+
+The [ergonomics contract](ERGONOMICS.md) applies composition and explicit effect
+ownership to every review round. Declaration edits, deferred effects, independent
+results, observations and in-place execution have distinct documented meanings.

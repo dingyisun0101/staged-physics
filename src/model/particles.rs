@@ -16,6 +16,8 @@ impl ParticleDynamics {
         Self { scheme }
     }
     /// Composes lower-layer public operations, returning an ordinary math plan.
+    ///
+    /// Returns a deferred effect. Numerical state changes only when the composed run executes.
     pub fn transition(
         &self,
         particles: &mut Particles,

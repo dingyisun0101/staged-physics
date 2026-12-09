@@ -22,6 +22,8 @@ impl IsingEnergy {
     /// Describes exact energy. Endpoints are explicit zero-based native ordinals.
     /// Edge lists are canonical non-self pairs, with each interaction counted once.
     /// Inputs and destination require ordinary math lifetime bounds or explicit ABIs.
+    ///
+    /// Returns a deferred effect. Numerical state changes only when the composed run executes.
     pub fn evaluate(
         &self,
         spins: &Tensor,

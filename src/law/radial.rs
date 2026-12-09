@@ -98,6 +98,8 @@ pub struct RadialEvaluation {
 impl RadialEvaluation {
     /// Produces a retained update to an existing scalar. All law parameters are
     /// revalidated on execution, including after externally authored math updates.
+    ///
+    /// Returns a deferred effect. Numerical state changes only when the composed run executes.
     pub fn write_result_to(self, destination: &mut Scalar) -> Result<Update> {
         let mut kernel = KernelUpdate::declare(if self.spring {
             "Hooke radial force"

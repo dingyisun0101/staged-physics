@@ -37,6 +37,8 @@ impl<'state> KineticObservable<'state> {
         }
     }
     /// Describes a scalar observation update, with no requirement to construct evolution.
+    ///
+    /// Returns a deferred effect. Numerical state changes only when the composed run executes.
     pub fn write_result_to(self, destination: &mut Scalar) -> Result<Update> {
         self.particles.validate_schema()?;
         let mut kernel = KernelUpdate::declare("particle kinetic observable")?;

@@ -85,6 +85,8 @@ impl SpringRemodeling {
     /// Breaks nonstructural edges beyond the breaking distance or at distances <=
     /// native epsilon, then heals eligible pairs in deterministic spatial-cell order.
     /// Rebuilds derived cells from current positions on every call, including restore.
+    ///
+    /// Returns a deferred effect. Numerical state changes only when the composed run executes.
     pub fn apply(&self, particles: &Particles, springs: &mut SpringNetwork) -> Result<Update> {
         particles.validate_schema()?;
         springs.validate_schema()?;

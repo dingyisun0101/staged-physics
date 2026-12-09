@@ -52,6 +52,8 @@ impl BoxBoundary {
         &mut self.maximum
     }
     /// Describes boundary enforcement for alive, nonrigid particles.
+    ///
+    /// Returns a deferred effect. Numerical state changes only when the composed run executes.
     pub fn enforce(&self, particles: &mut Particles) -> Result<Update> {
         particles.validate_schema()?;
         same_axes(

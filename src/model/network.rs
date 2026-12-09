@@ -7,6 +7,8 @@ use staged_math::{
 /// Describes one synchronous total-degree-normalized threshold transition.
 /// Isolated nodes have influence zero; equality remains inactive. Node indices,
 /// edge order and prefix rounding are owned by the mathematical graph provider.
+///
+/// Returns a deferred effect. Numerical state changes only when the composed run executes.
 pub fn network_transition(
     graph: &NeighborGraph,
     thresholds: &Tensor,

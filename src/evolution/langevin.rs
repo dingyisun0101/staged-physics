@@ -62,6 +62,8 @@ impl LangevinThermostat {
         &mut self.counter
     }
     /// Describes one velocity/counter update. Dead and rigid particles retain velocity.
+    ///
+    /// Returns a deferred effect. Numerical state changes only when the composed run executes.
     pub fn thermalize(&mut self, particles: &mut Particles, time_step: &Scalar) -> Result<Update> {
         particles.validate_schema()?;
         let mut kernel = KernelUpdate::declare("Langevin Ornstein-Uhlenbeck thermostat")?;

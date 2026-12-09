@@ -2,6 +2,8 @@
 
 ## Unreleased — physical foundation
 
+- Document composition-first ergonomics and deferred versus in-place effects on every
+  physical effect builder; qualify the isolated network feature without import warnings.
 - Establish independent MIT repository and enforced state/law/interaction/evolution/
   observable/model boundaries.
 - Reuse staged mathematical declarations, initialization, immutable representation

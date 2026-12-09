@@ -124,6 +124,8 @@ impl SpringNetwork {
     /// Accumulates forces into existing acceleration in stable edge-slot order.
     /// Rigid endpoints exert forces but receive no acceleration increment. Tiny
     /// squared distances <= native epsilon have zero contribution, preserving PiP.
+    ///
+    /// Returns a deferred effect. Numerical state changes only when the composed run executes.
     pub fn accumulate_acceleration(
         &self,
         particles: &mut Particles,

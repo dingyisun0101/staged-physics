@@ -15,6 +15,8 @@ impl ThresholdDynamics {
     }
     /// Describes a same-start Boolean field update, with exact strict comparison.
     /// Influence normalization and isolated-node policy belong to the supplying model.
+    ///
+    /// Returns a deferred effect. Numerical state changes only when the composed run executes.
     pub fn advance(
         &self,
         influence: &Tensor,

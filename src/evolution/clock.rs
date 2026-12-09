@@ -14,6 +14,8 @@ use staged_math::{
 };
 /// Describes one positive time increment and exact transition-count increment.
 /// Append after the physical operations in an ordered plan. It is not a scheduler.
+///
+/// Returns a deferred effect. Numerical state changes only when the composed run executes.
 pub fn advance_clock(clock: &mut Clock, time_step: &Scalar) -> Result<Update> {
     let mut kernel = KernelUpdate::declare("advance physical clock")?;
     let time = kernel.read(clock.time());

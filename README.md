@@ -18,6 +18,7 @@ fallback. Ordinary users import no backend implementation crates.
 - [Layer, ownership and lifecycle contract](docs/CONTRACT.md)
 - [Equations, conventions and scientific correspondence](docs/MODEL.md)
 - [User API and direct/composed examples](docs/TUTORIAL.md)
+- [Composition and effect ownership](docs/ERGONOMICS.md)
 - [Coverage and qualification](docs/VERIFICATION.md)
 
 The math dependency is pinned to its checked resident-kernel revision. This crate

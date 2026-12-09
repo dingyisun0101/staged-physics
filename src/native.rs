@@ -7,7 +7,7 @@ mod validation;
     any(feature = "particles", feature = "categorical", feature = "networks")
 ))]
 mod workspace;
-#[cfg(any(feature = "particles", feature = "categorical", feature = "networks"))]
+#[cfg(any(feature = "particles", feature = "categorical"))]
 pub(crate) use integer::with_integer;
 pub(crate) use integer::{IntegerKind, integer_kind, read_counter, write_counter};
 #[cfg(feature = "networks")]
