@@ -153,3 +153,19 @@ It now mutates the existing declaration and returns only validation success, lik
 initializer attachment. This attaches existing mathematical dependencies and
 creates no independent numerical owner. Declarations, preparation, independent
 launches and observations still return distinct values when ownership requires it.
+
+The later performance sweeps follow the same rule. DSES composes independent
+indexed pair generation through the existing admitted CPU scope, then applies
+events in their original order. Mathematical graph reductions use that scope for
+independent rows while retaining each row's edge order. Neither needs a project
+pool, a parallel-operation entry point, or another execution method.
+
+The thermostat follows the same pattern for independent particle rows. Its
+existing `thermalize` effect includes velocity and counter writes. Internal scoped
+work does not change the declaration grammar, add a parallel variant, or ask the
+user to manage random stream partitions.
+
+Inside math, publishing a consumed private result may move its allocation into
+the existing canonical owner. Borrowed assignments still preserve their source,
+and independent observations remain independent. This is an implementation of
+the existing ownership contract; users do not choose another publication API.

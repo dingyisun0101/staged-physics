@@ -96,3 +96,14 @@ sparse drag/thermal-noise outputs match bit for bit in both precisions, includin
 rigid velocities and random-counter advancement. Moving-neighbor restore runs
 through both dense and sparse source paths. Search-bound attachment now updates
 the existing declaration, with no new public method.
+
+The [scoped thermostat qualification](verification/scoped-thermal-kernels.json)
+adds three focused regressions, bringing the combined suite to 37. Large dense and
+sparse rows match a serial indexed reference bit for bit in both precisions,
+including checkpoint continuation. Independent failures report the lowest particle
+chunk and poison the run without publishing its private results. The scoped cases
+pass with actual one/four-CPU affinity. A separate force regression rejects
+accumulation overflow before publication; addition-only partials cannot recover
+from a nonfinite value, so the closed result check remains sufficient. All 22
+commands and strict all-feature/all-target Clippy pass. These checks precede the
+fresh complete-project timing gate and do not establish physical GPU execution.

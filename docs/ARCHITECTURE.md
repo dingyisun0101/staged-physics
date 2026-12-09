@@ -40,6 +40,12 @@ checked effect boundary per complete algorithm, not one graph node per particle 
 event. The same-start/coupled-write and ordered/simultaneous semantics come from math.
 No parallel historical implementation is hidden inside a composed model.
 
+Independent thermostat particle rows borrow math's admitted CPU scope for large
+outputs. They keep their global indexed random coordinates and publish only after
+every row succeeds; the lowest failing row chunk determines the error. This is
+internal algorithm execution, not a physical worker pool or another user API.
+Ordered force folds and ecological events retain their original ordering.
+
 Current spatial caches are reconstructed from current positions each call. Optional
 `SpringRemodeling::with_search_bounds` reuses existing mathematical box bounds to
 preserve a model's cell partition and deterministic candidate order. Without them,

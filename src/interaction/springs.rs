@@ -443,8 +443,17 @@ impl SpringUpdate {
                 Ok(None)
             }
         })?;
-        for edge in 0..active.logical_len() {
-            if active.get(edge)? {
+        outputs.write(&self.result, |result: &mut [R]| {
+            for (entry, out) in result.iter_mut().enumerate() {
+                *out = acceleration.get(entry)?;
+            }
+            for edge in 0..active.logical_len() {
+                if !active.get(edge)? {
+                    continue;
+                }
+                // These domain checks precede any public write: this entire
+                // fold builds one private result. Keep them before selection so
+                // invalid active laws are rejected even on dead/rigid endpoints.
                 if rest_length.get(edge)? < R::zero() {
                     return Err(domain_error("spring rest length must be nonnegative"));
                 }
@@ -454,16 +463,6 @@ impl SpringUpdate {
                     return Err(domain_error(
                         "spring distance window must satisfy 0 <= minimum <= maximum",
                     ));
-                }
-            }
-        }
-        outputs.write(&self.result, |result: &mut [R]| {
-            for (entry, out) in result.iter_mut().enumerate() {
-                *out = acceleration.get(entry)?;
-            }
-            for edge in 0..active.logical_len() {
-                if !active.get(edge)? {
-                    continue;
                 }
                 let first = endpoint(edge, 0)?;
                 let second = endpoint(edge, 1)?;
@@ -486,18 +485,27 @@ impl SpringUpdate {
                     }
                 }
                 let scale = hooke_scale(squared, stiffness.get(edge)?, rest_length.get(edge)?)?;
+                let first_rigid = rigid.get(first)?;
+                let second_rigid = rigid.get(second)?;
+                let first_mass = inverse_mass.get(first)?;
+                let second_mass = inverse_mass.get(second)?;
                 for component in 0..self.dimension {
                     let a = first * self.dimension + component;
                     let b = second * self.dimension + component;
                     let force = (position.get(a)? - position.get(b)?) * scale;
-                    force.validate()?;
-                    if !rigid.get(first)? {
-                        result[a] = result[a] + force * inverse_mass.get(first)?;
-                        result[a].validate()?;
+                    if first_rigid && second_rigid {
+                        // No destination would expose an invalid unused force.
+                        force.validate()?;
                     }
-                    if !rigid.get(second)? {
-                        result[b] = result[b] - force * inverse_mass.get(second)?;
-                        result[b].validate()?;
+                    // These destinations are only updated by addition/subtraction.
+                    // A nonfinite partial value cannot become finite later; the
+                    // closed producer validates the complete result before any
+                    // publication. An infinite force times zero is NaN as well.
+                    if !first_rigid {
+                        result[a] = result[a] + force * first_mass;
+                    }
+                    if !second_rigid {
+                        result[b] = result[b] - force * second_mass;
                     }
                 }
             }

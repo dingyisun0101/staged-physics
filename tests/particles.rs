@@ -901,3 +901,151 @@ fn dense_and_sparse_drag_and_thermal_noise_keep_identical_bits() -> Result<()> {
     check!(f64);
     Ok(())
 }
+
+#[test]
+fn spring_accumulation_overflow_fails_before_publication() -> Result<()> {
+    let mut state = particles(vec![0.0, 1.0], vec![0.0; 2], 1)?;
+    let mut acceleration = Tensor::declare(state.accelerations().axes().to_vec())?;
+    acceleration.with_initializer(vec![f64::MAX * 0.75, 0.0])?;
+    *state.accelerations_mut() = acceleration;
+    let mut springs = spring(&state)?;
+    let mut stiffness = Vector::declare(springs.stiffness().axes()[0].clone())?;
+    stiffness.with_initializer(vec![f64::MAX / 2.0])?;
+    *springs.stiffness_mut() = stiffness;
+    let mut rest = Vector::declare(springs.rest_length().axes()[0].clone())?;
+    rest.with_initializer(zeros())?;
+    *springs.rest_length_mut() = rest;
+    let mut run = UpdatePlan::ordered((
+        springs.accumulate_acceleration(&mut state, ParticleSelection::Alive)?,
+    ))
+    .prepare(&ExecutionContext::cpu()?)?
+    .instantiate()?;
+    let before = run.observe(state.accelerations())?;
+    let error = run
+        .execute()
+        .expect_err("a finite force can overflow acceleration");
+    assert!(error.to_string().contains("finite"), "{error}");
+    assert_eq!(before.native_values::<f64>()?, &[f64::MAX * 0.75, 0.0]);
+    assert_eq!(run.completed_steps(), 0);
+    assert!(run.is_failed());
+    Ok(())
+}
+
+#[cfg(feature = "stochastic")]
+#[test]
+fn scoped_thermal_rows_preserve_indexed_draws_and_restore() -> Result<()> {
+    macro_rules! check {
+        ($native:ty) => {{
+            const COUNT: usize = 4099;
+            let random = IndexedRng::new(ResolvedRng::new(29, RngMethod::IndexedSplitMix64))
+                .map_err(|error| Error::new(ErrorKind::Domain, error.to_string()))?;
+            let domain = random::domain("scoped thermal reference");
+            let alive: Vec<_> = (0..COUNT).map(|particle| particle % 11 != 0).collect();
+            let rigid: Vec<_> = (0..COUNT).map(|particle| particle % 13 == 0).collect();
+            for storage in [Storage::Dense, Storage::Sparse] {
+                let mut state =
+                    Particles::declare(Axis::with_length(COUNT)?, Axis::with_length(2)?)?
+                        .with_representation::<$native>()?;
+                *state.velocities_mut() = state.velocities().clone().with_storage(storage)?;
+                state.velocities_mut().with_initializer(ones())?;
+                state.inverse_masses_mut().with_initializer(ones())?;
+                state.alive_mut().with_initializer(alive.clone())?;
+                state.rigid_mut().with_initializer(rigid.clone())?;
+                let mut step = Scalar::declare()?;
+                step.with_initializer(real!(0.01))?;
+                let mut bath = LangevinThermostat::declare(random, domain)?;
+                bath.friction_mut().with_initializer(real!(0.1))?;
+                bath.thermal_energy_mut().with_initializer(real!(0.5))?;
+                bath.counter_mut().with_initializer(integer!(2))?;
+                let prepared = UpdatePlan::ordered((bath.thermalize(&mut state, &step)?,))
+                    .prepare(&ExecutionContext::cpu()?)?;
+                let mut run = prepared.instantiate()?;
+                let mut expected = vec![1.0 as $native; COUNT * 2];
+                let decay = (-(0.1 as $native) * (0.01 as $native)).exp();
+                let variance = ((1.0 as $native) - decay * decay).max(0.0 as $native);
+                let amplitude = ((0.5 as $native) * (1.0 as $native) * variance).sqrt();
+                run.execute()?;
+                let checkpoint = run.checkpoint("scoped-thermal:v1")?;
+                let mut restored =
+                    prepared.instantiate_from_checkpoint(&checkpoint, "scoped-thermal:v1")?;
+                for counter in 2..5 {
+                    if counter > 2 {
+                        run.execute()?;
+                        restored.execute()?;
+                    }
+                    for (particle, row) in expected.chunks_exact_mut(2).enumerate() {
+                        if !alive[particle] || rigid[particle] {
+                            continue;
+                        }
+                        for (component, value) in row.iter_mut().enumerate() {
+                            *value = decay * *value
+                                + amplitude
+                                    * random.standard_normal_as::<$native>(
+                                        counter,
+                                        domain,
+                                        particle as u64,
+                                        component as u64,
+                                    );
+                        }
+                    }
+                }
+                let actual = run.observe(state.velocities())?;
+                let restored = restored.observe(state.velocities())?;
+                for ((&actual, &restored), &expected) in actual
+                    .native_values::<$native>()?
+                    .iter()
+                    .zip(restored.native_values::<$native>()?)
+                    .zip(&expected)
+                {
+                    assert_eq!(actual.to_bits(), expected.to_bits());
+                    assert_eq!(restored.to_bits(), expected.to_bits());
+                }
+                assert_eq!(run.observe(bath.counter())?.native_value::<u64>()?, 5);
+            }
+        }};
+    }
+    check!(f32);
+    check!(f64);
+    Ok(())
+}
+
+#[cfg(feature = "stochastic")]
+#[test]
+fn scoped_thermal_failure_reports_the_first_particle_and_does_not_commit() -> Result<()> {
+    let mut state = Particles::declare(Axis::with_length(4099)?, Axis::with_length(1)?)?
+        .with_representation::<f32>()?;
+    state.velocities_mut().with_initializer(ones())?;
+    let mut inverse_masses = vec![1_f32; 4099];
+    inverse_masses[1500] = 0.0;
+    inverse_masses[3500] = 0.0;
+    state
+        .inverse_masses_mut()
+        .with_initializer(inverse_masses)?;
+    state.alive_mut().with_initializer(constant(true))?;
+    state.rigid_mut().with_initializer(constant(false))?;
+    let mut step = Scalar::declare()?;
+    step.with_initializer(real!(0.01))?;
+    let random = IndexedRng::new(ResolvedRng::new(29, RngMethod::IndexedSplitMix64))
+        .map_err(|error| Error::new(ErrorKind::Domain, error.to_string()))?;
+    let mut bath = LangevinThermostat::declare(random, random::domain("scoped thermal failure"))?;
+    bath.friction_mut().with_initializer(real!(0.1))?;
+    bath.thermal_energy_mut().with_initializer(real!(0.5))?;
+    bath.counter_mut().with_initializer(integer!(0))?;
+    let mut run = UpdatePlan::ordered((bath.thermalize(&mut state, &step)?,))
+        .prepare(&ExecutionContext::cpu()?)?
+        .instantiate()?;
+    let previous = run.observe(state.velocities())?;
+    let error = run
+        .execute()
+        .expect_err("invalid masses in distinct chunks must fail");
+    assert!(error.to_string().contains("1500"), "{error}");
+    assert!(
+        previous
+            .native_values::<f32>()?
+            .iter()
+            .all(|&value| value == 1.0)
+    );
+    assert_eq!(run.completed_steps(), 0);
+    assert!(run.is_failed());
+    Ok(())
+}

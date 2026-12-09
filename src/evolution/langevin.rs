@@ -165,6 +165,7 @@ impl RealOperation for ThermostatUpdate {
             rigid.contiguous_values(),
         ) {
             self.thermalize::<R, _, _>(
+                inputs,
                 outputs,
                 ThermalReads {
                     velocity,
@@ -176,6 +177,7 @@ impl RealOperation for ThermostatUpdate {
             )?;
         } else {
             self.thermalize::<R, _, _>(
+                inputs,
                 outputs,
                 ThermalReads {
                     velocity: &velocity,
@@ -191,8 +193,9 @@ impl RealOperation for ThermostatUpdate {
 }
 impl ThermostatUpdate {
     /// One indexed random/arithmetic mapping for all supported input layouts.
-    fn thermalize<R: Real, V: Values<R>, B: Values<bool>>(
+    fn thermalize<R: Real, V: Values<R> + Sync, B: Values<bool> + Sync>(
         &self,
+        inputs: &KernelInputs<'_>,
         outputs: &mut KernelOutputs<'_>,
         reads: ThermalReads<V, B>,
         parameters: ThermalParameters<R>,
@@ -209,23 +212,29 @@ impl ThermostatUpdate {
             thermal,
             counter,
         } = parameters;
-        outputs.write(&self.next_velocity, |result: &mut [R]| {
-            for (ordinal, out) in result.iter_mut().enumerate() {
-                let particle = ordinal / self.dimension;
-                let component = ordinal % self.dimension;
-                let old = velocity.get(ordinal)?;
-                *out = if !alive.get(particle)? || rigid.get(particle)? {
-                    old
-                } else {
-                    let mass = inverse_mass.get(particle)?;
-                    if mass <= R::zero() {
-                        return Err(domain_error(format!(
-                            "Langevin particle {particle} requires positive inverse mass"
-                        )));
+        let fill = |first_particle: usize, result: &mut [R]| -> Result<()> {
+            for (offset, row) in result.chunks_exact_mut(self.dimension).enumerate() {
+                let particle = first_particle + offset;
+                let first = particle * self.dimension;
+                if !alive.get(particle)? || rigid.get(particle)? {
+                    for (component, out) in row.iter_mut().enumerate() {
+                        *out = velocity.get(first + component)?;
                     }
-                    let amplitude = (thermal * mass * variance).sqrt();
-                    amplitude.validate()?;
-                    decay * old
+                    continue;
+                }
+                let mass = inverse_mass.get(particle)?;
+                if mass <= R::zero() {
+                    return Err(domain_error(format!(
+                        "Langevin particle {particle} requires positive inverse mass"
+                    )));
+                }
+                // Every component has the same bath amplitude. Reusing this
+                // identical rounded value changes neither arithmetic nor draws.
+                let amplitude = (thermal * mass * variance).sqrt();
+                amplitude.validate()?;
+                for (component, out) in row.iter_mut().enumerate() {
+                    let old = velocity.get(first + component)?;
+                    *out = decay * old
                         + amplitude
                             * R::normal(
                                 self.random,
@@ -233,10 +242,51 @@ impl ThermostatUpdate {
                                 self.domain,
                                 particle as u64,
                                 component as u64,
-                            )
-                };
+                            );
+                }
             }
             Ok(())
+        };
+        outputs.write(&self.next_velocity, |result: &mut [R]| {
+            #[cfg(feature = "cpu")]
+            if result.len() / self.dimension >= 4096 {
+                // Particle streams are independent indexed draws. Borrow the
+                // existing admitted scope and retain global particle coordinates.
+                // All outputs remain private until every chunk has succeeded.
+                let failed = std::sync::Mutex::new(None::<(usize, staged_math::Error)>);
+                inputs
+                    .context()
+                    .cpu_scope(|scope| {
+                        let grain = (result.len() / self.dimension)
+                            .div_ceil(scope.capacity())
+                            .max(1024);
+                        let fill = &fill;
+                        for (chunk, rows) in result.chunks_mut(grain * self.dimension).enumerate() {
+                            let failed = &failed;
+                            scope.spawn(move || {
+                                if let Err(error) = fill(chunk * grain, rows) {
+                                    let mut first = failed
+                                        .lock()
+                                        .unwrap_or_else(std::sync::PoisonError::into_inner);
+                                    if first.as_ref().is_none_or(|(earlier, _)| chunk < *earlier) {
+                                        *first = Some((chunk, error));
+                                    }
+                                }
+                            });
+                        }
+                    })
+                    .map_err(crate::native::execution_error)?;
+                return match failed
+                    .into_inner()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                {
+                    Some((_, error)) => Err(error),
+                    None => Ok(()),
+                };
+            }
+            #[cfg(not(feature = "cpu"))]
+            let _ = inputs;
+            fill(0, result)
         })
     }
 }
