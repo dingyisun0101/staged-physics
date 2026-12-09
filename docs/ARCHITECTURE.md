@@ -1,0 +1,55 @@
+# Independently usable physical layers
+
+An arrow means the higher component consumes the lower capability. It does not
+require users to construct every intermediate component.
+
+```mermaid
+flowchart BT
+    compute[staged-compute] --> math[staged-math]
+    math --> state[Physical state]
+    state --> law[Physical laws]
+    state --> interaction[Interactions]
+    law --> interaction
+    state --> evolution[Evolution]
+    interaction --> evolution
+    state --> observable[Observables]
+    law --> observable
+    evolution --> model[Composed models]
+    interaction --> model
+    observable --> model
+    model --> project[Project-specific science]
+```
+
+| Module | Owns | Independent use |
+| --- | --- | --- |
+| state | Physical schemas, fixed role axes, clocks, particle roles, category populations | Declare and initialize physical data, without laws/integration |
+| law | Hooke and power-law scalar relations and admissibility | Evaluate a physical force with no particles or model |
+| interaction | Ordered force assembly, physical box constraints, spring topology changes, categorical events, strict thresholds | Apply one interaction without an integrator |
+| evolution | Euler variants, Langevin substeps and physical clock advancement | Advance compatible state without any prescribed force network |
+| observable | Kinetic quantities and exact integral Hamiltonian | Measure state without running evolution |
+| model | Optional explicit compositions of public lower operations | Assemble a small physical system with the same lower algorithms |
+
+Native specialization and workspace adaptation are private glue to public math
+capabilities. They own no numerical representation, scheduler or pool. Rust visibility
+restricts fields and implementation modules. A source dependency audit supplements
+visibility because Rust does not enforce sibling import direction automatically.
+
+All numeric state is held in mathematical owners. Preparation selects f32/f64 and
+independent exact integer widths before loops. The physical CPU kernels are one
+checked effect boundary per complete algorithm, not one graph node per particle or
+event. The same-start/coupled-write and ordered/simultaneous semantics come from math.
+No parallel historical implementation is hidden inside a composed model.
+
+Current spatial caches are reconstructed from current positions each call. Optional
+`SpringRemodeling::with_search_bounds` reuses existing mathematical box bounds to
+preserve a model's cell partition and deterministic candidate order. Without them,
+the box follows the current position extent. Distance tests remain explicit;
+structural edges are protected, dead/rigid particles do not heal, and exhaustion of
+fixed declared edge capacity is an error. No dynamic dtype/shape rebinding occurs.
+
+The initial algorithms prioritize faithful equations and errors. Topology lookup and
+Ising duplicate validation have quadratic worst cases; categorical batches use
+admitted count/index workspaces. These are explicit targets for phase 4 measurement,
+not claims of completed performance qualification. Continuous periodic minimum-image
+interactions, physical units algebra and arbitrary callback-to-CUDA translation are
+not implemented. Projects retain model-specific policies and experiment scheduling.

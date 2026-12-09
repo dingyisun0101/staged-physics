@@ -1,0 +1,18 @@
+{
+  "f32": {
+    "source_asset": "fandong-f32-trace.json.gz",
+    "source_sha256": "c64f0b8eae7edb63707741aecc67fdf877ed924e701bfeb299a80fe870b36a1a",
+    "extracted_sha256": "2095033a35be4610799f650cf09203a8a0d619626691f0339bf85cf99801b483",
+    "states": 771,
+    "configuration": "9x9 unit grid, radius 1.01, nearest-neighbor edge probability 1, amplitude .3/.7/.9, exponent 2, cap 1; threshold (i%7)/9, initial i%3==0",
+    "producer": "Physics-in-Parallel/tests/migration/downstream-fandong.rs"
+  },
+  "f64": {
+    "source_asset": "fandong-f64-trace.json.gz",
+    "source_sha256": "7c6031df12f6918a52ca0b632c38679fbf21447801688f165589be9de850db24",
+    "extracted_sha256": "2095033a35be4610799f650cf09203a8a0d619626691f0339bf85cf99801b483",
+    "states": 771,
+    "configuration": "9x9 unit grid, radius 1.01, nearest-neighbor edge probability 1, amplitude .3/.7/.9, exponent 2, cap 1; threshold (i%7)/9, initial i%3==0",
+    "producer": "Physics-in-Parallel/tests/migration/downstream-fandong.rs"
+  }
+}

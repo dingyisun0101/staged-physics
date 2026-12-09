@@ -1,0 +1,430 @@
+{
+  "commands": [
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "elapsed_seconds": 0.053514902996539604,
+      "exit_code": 0,
+      "index": 1
+    },
+    {
+      "command": [
+        "/home/acht/micromamba/bin/python3",
+        "tools/check_boundaries.py"
+      ],
+      "elapsed_seconds": 0.022117819004051853,
+      "exit_code": 0,
+      "index": 2
+    },
+    {
+      "command": [
+        "/home/acht/micromamba/bin/python3",
+        "tools/check_baselines.py"
+      ],
+      "elapsed_seconds": 0.018509198001993354,
+      "exit_code": 0,
+      "index": 3
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "--offline",
+        "--no-default-features"
+      ],
+      "elapsed_seconds": 0.3350909660002799,
+      "exit_code": 0,
+      "index": 4
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "--offline",
+        "--no-default-features",
+        "--features",
+        "particles"
+      ],
+      "elapsed_seconds": 0.2683564339968143,
+      "exit_code": 0,
+      "index": 5
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "--offline",
+        "--no-default-features",
+        "--features",
+        "categorical"
+      ],
+      "elapsed_seconds": 0.24446348900528392,
+      "exit_code": 0,
+      "index": 6
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "--offline",
+        "--no-default-features",
+        "--features",
+        "networks"
+      ],
+      "elapsed_seconds": 0.12517129700427176,
+      "exit_code": 0,
+      "index": 7
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "--offline",
+        "--no-default-features",
+        "--features",
+        "stochastic"
+      ],
+      "elapsed_seconds": 0.0947335419987212,
+      "exit_code": 0,
+      "index": 8
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "--offline",
+        "--no-default-features",
+        "--features",
+        "serde"
+      ],
+      "elapsed_seconds": 0.20100498700048774,
+      "exit_code": 0,
+      "index": 9
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "--offline",
+        "--no-default-features",
+        "--features",
+        "sparse"
+      ],
+      "elapsed_seconds": 0.09178115800023079,
+      "exit_code": 0,
+      "index": 10
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "--no-default-features",
+        "--features",
+        "cpu",
+        "--test",
+        "laws",
+        "--",
+        "--test-threads=1"
+      ],
+      "elapsed_seconds": 0.9213995099999011,
+      "exit_code": 0,
+      "index": 11
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "--features",
+        "cpu,particles,categorical,networks,stochastic,serde,sparse",
+        "--tests",
+        "--",
+        "--test-threads=1"
+      ],
+      "elapsed_seconds": 13.26499799999874,
+      "exit_code": 0,
+      "index": 12
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "--offline",
+        "--features",
+        "cpu,particles,categorical,networks,stochastic,serde,sparse",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "elapsed_seconds": 1.5807948100045905,
+      "exit_code": 0,
+      "index": 13
+    },
+    {
+      "command": [
+        "cargo",
+        "doc",
+        "--locked",
+        "--offline",
+        "--features",
+        "cpu,particles,categorical,networks,stochastic,serde,sparse",
+        "--no-deps"
+      ],
+      "elapsed_seconds": 0.4167518590038526,
+      "exit_code": 0,
+      "index": 14
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "--features",
+        "cpu,particles,categorical,networks,stochastic,serde,sparse",
+        "--doc"
+      ],
+      "elapsed_seconds": 0.20630510400224011,
+      "exit_code": 0,
+      "index": 15
+    },
+    {
+      "command": [
+        "cargo",
+        "+1.97.0",
+        "check",
+        "--locked",
+        "--offline",
+        "--features",
+        "cpu,particles,categorical,networks,stochastic,serde,sparse"
+      ],
+      "elapsed_seconds": 23.774141686000803,
+      "exit_code": 0,
+      "index": 16
+    },
+    {
+      "command": [
+        "cargo",
+        "check",
+        "--locked",
+        "--offline",
+        "--all-features"
+      ],
+      "elapsed_seconds": 28.543413754996436,
+      "exit_code": 0,
+      "index": 17
+    },
+    {
+      "command": [
+        "cargo",
+        "doc",
+        "--locked",
+        "--offline",
+        "--all-features",
+        "--no-deps"
+      ],
+      "elapsed_seconds": 0.4262801959994249,
+      "exit_code": 0,
+      "index": 18
+    },
+    {
+      "command": [
+        "cargo",
+        "run",
+        "--locked",
+        "--offline",
+        "--features",
+        "cpu,particles,categorical,networks,stochastic,serde,sparse",
+        "--example",
+        "law"
+      ],
+      "elapsed_seconds": 0.6968249390047276,
+      "exit_code": 0,
+      "index": 19
+    },
+    {
+      "command": [
+        "cargo",
+        "run",
+        "--locked",
+        "--offline",
+        "--features",
+        "cpu,particles,categorical,networks,stochastic,serde,sparse",
+        "--example",
+        "particles"
+      ],
+      "elapsed_seconds": 0.6756791380030336,
+      "exit_code": 0,
+      "index": 20
+    },
+    {
+      "command": [
+        "cargo",
+        "run",
+        "--locked",
+        "--offline",
+        "--features",
+        "cpu,particles,categorical,networks,stochastic,serde,sparse",
+        "--example",
+        "categorical"
+      ],
+      "elapsed_seconds": 0.7010172900045291,
+      "exit_code": 0,
+      "index": 21
+    },
+    {
+      "command": [
+        "cargo",
+        "run",
+        "--locked",
+        "--offline",
+        "--features",
+        "cpu,particles,categorical,networks,stochastic,serde,sparse",
+        "--example",
+        "network"
+      ],
+      "elapsed_seconds": 0.6850439970003208,
+      "exit_code": 0,
+      "index": 22
+    }
+  ],
+  "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "frozen_comparisons": {
+    "baseline_producers_executed": false,
+    "fandong": {
+      "comparison": "all Boolean node states, 3 cases x 257 states x 2 precisions",
+      "precisions": [
+        "f32",
+        "f64"
+      ],
+      "states": 1542
+    },
+    "original_baseline_assets_verified": 19,
+    "pip_particle_trajectory": {
+      "comparison": "positions and velocities, exact IEEE-754 bits",
+      "precision": "f64",
+      "steps": 100
+    }
+  },
+  "limits": [
+    "Focused public consumers only; no production downstream migration",
+    "No performance or stress campaign",
+    "CUDA feature compilation/documentation only; physical native kernels execute on CPU",
+    "Registry publication disabled until math resident-kernel revision is released"
+  ],
+  "math_revision": "e288f2d517aaf8a20b61608b67f9d961569a563c",
+  "minimum_rust_compilation": "1.97.0 CPU with all physical families",
+  "recorded_utc": "2026-12-09T06:07:35.244344+00:00",
+  "resources": {
+    "allowed_cpus": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "command": [
+      "env",
+      "CARGO_HOME=/home/acht/Documents/dev/ChatGPT/Science-tools/Physics-in-Parallel/target/staged-cargo-home",
+      "CARGO_TARGET_DIR=/home/acht/Documents/dev/ChatGPT/Science-tools/Physics-in-Parallel/target/staged-build",
+      "CARGO_INCREMENTAL=0",
+      "CARGO_PROFILE_DEV_DEBUG=0",
+      "CARGO_PROFILE_TEST_DEBUG=0",
+      "STAGED_VERIFICATION_DIR=/tmp/staged-physics-qualification",
+      "python3",
+      "tools/qualify.py"
+    ],
+    "cpu_equivalents": 9,
+    "exit_code": 0,
+    "memory_limit_bytes": 8589934592,
+    "physical_memory_bytes": 32881106944,
+    "policy": "one active task job; verified physical CPU/RAM ceiling; record actual mixed placement",
+    "resource_fraction": 0.3,
+    "usage": {
+      "cpu.stat": "usage_usec 75388024\nuser_usec 66987907\nsystem_usec 8400116\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 734\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "memory.peak": "3091075072"
+    },
+    "verified": {
+      "cgroup": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/staged-verification-20261209T060445731928Z.scope",
+      "cpu.max": [
+        900000,
+        100000
+      ],
+      "memory.max": 8589934592
+    },
+    "visible_cpu_count": 32
+  },
+  "source_hashes": {
+    "Cargo.lock": "1ac6bd41976216987a411117e0ce5f8f7be1a84c452e6f1e6fdcaa40c431817b",
+    "Cargo.toml": "c1f548f7185306aed85b3d804df18b46b34857779f0d18b8919346de0853246e",
+    "examples/categorical.rs": "9a0f86da7c29b94077fc91ab3cd4a585eaf6b5389e9fcf07bdaac2cc3c35d87b",
+    "examples/law.rs": "8098905ec2bbc47ed6cf103ac90e204e9e560fad3300d97ad2a575339c8a2893",
+    "examples/network.rs": "60f604da95274cbf5c387105dbaa059b4a2641a325f933639c14ee2bad4b3a1e",
+    "examples/particles.rs": "274849aeb3b944d08f52e7d014340178d010ee51910be70e0a38f004ae331da8",
+    "src/evolution.rs": "0a38be532ce9b6f668f4a14f8a800eb7bbada12eed8418d2d19883d47f0c09c2",
+    "src/evolution/clock.rs": "b291627334f204daf2a1a866782b8b5d8e061a7c0f23926ebc83ec31726c6d80",
+    "src/evolution/euler.rs": "65cd80a2dd31f9b55c14ae299006b4e0e8417e9712248fbca4164da899353771",
+    "src/evolution/langevin.rs": "81ceb402f19c3c342d6898d3178a97b7865d1dc407f4a7cecf5a5454ef860fb2",
+    "src/interaction.rs": "d6b907ad8c6344581d10b8374d1baf7ac12d49dc1c5159ed40d79a0ac31b8752",
+    "src/interaction/acceleration.rs": "a4222f66b2441e6f4cd63ed7f4e6c3d823020c1306c4161cea6d13b3b4804443",
+    "src/interaction/boundary.rs": "f7459c4847e96b6e8feceb2ca1da1b09c8f9bf0c7215b2dbfa4483cc286ac50e",
+    "src/interaction/remodeling.rs": "36a907a20baffaed33bf255b0614d88429481dbff05bfbad8f5bcad6c556dc14",
+    "src/interaction/replacement.rs": "4bf1947d90e6e0c3bbfa77e2f21ef9bf3a1694c77131777c075a564cc18d8b44",
+    "src/interaction/springs.rs": "392a617de347ae03dea7d183e1cccf8f82ff0e536a48cdba96dbcceabe2543b4",
+    "src/interaction/threshold.rs": "0bebbd711a7c4e9b1bd794f9d304fe89a33d9aa723aeab8f1137365985d1da7e",
+    "src/law.rs": "7669f394454ea88577ebd81b9a1f2ae8cc942bfdc50e16b4c3ca49353a49a0c9",
+    "src/law/radial.rs": "110d094b228b2eecf439b640a19c1965cf1c06f40a21ff745ce75c4dd31b39fd",
+    "src/lib.rs": "6b7a484d6247fe2bddbe30745519e1850ea633dd2e2cbaef329970344c534bcf",
+    "src/model.rs": "08d5b30cd2574c95c3ebaa3d90fef664695ffb7c8d52c0fda562c56fcb34c1b7",
+    "src/model/network.rs": "a650f77905791ede678cbb6b2a82c09c6014a9d88ab0e7a88be5cdbc33efcc49",
+    "src/model/particles.rs": "0259ad69ae90869617577f92e737976316ce603e1751bc0f65cf327f19380717",
+    "src/native.rs": "4d6bad188a2bf62ff86b4a9eb7b7dcac64ae92e4d833e25a82d53bc97a4e4fa0",
+    "src/native/integer.rs": "14d00b4c21cd4372741e532ce16db99344c752dedce8f7e620ed3c7254ce2dae",
+    "src/native/real.rs": "d05a48de5fae91cb4507f9a72c6984fd187cdb07b739b042ab72cbf5a7853e37",
+    "src/native/validation.rs": "c27f9fc5fdcd04680c58a921189809bc122827d882c4e3f08b3db809ea994006",
+    "src/native/workspace.rs": "db08795bb53dbb73ccce0cbc8ab554a5e75e545105863c8cf800bca299dda9c0",
+    "src/observable.rs": "d0f3a951dae722317cda77b706f74761bde64bdc43088d987d0508e4ae692b5f",
+    "src/observable/ising.rs": "915bc1a326c0898db8dfb892e24040f520c32c012147442792b5fa0488100207",
+    "src/observable/kinetic.rs": "d04a69358c0f0ca82366d1287d9daca34078fda04da13d2e02b61d7daf62898d",
+    "src/prelude.rs": "0af0920e906e3eca632ef08c2570ed2d7856e8f656f424c11f00cbb5dcf3b9a2",
+    "src/state.rs": "3a82ed718c804d6e1a9ac8bdefee9426cb53da00689f862728c8986583d4e57a",
+    "src/state/categorical.rs": "02aa1b6e20bb54180f07c414e568989c0060ba568935434ca888138659ed469c",
+    "src/state/clock.rs": "1565d536f054e75842b8b001fd459f2a9e6e47fcfc217d796d7685a0b2d2c06e",
+    "src/state/particles.rs": "bf1606498ebd837f461369437312b6dd2fa526a3362caec895ea477c5c04936b",
+    "tests/discrete.rs": "3a85d7451cf8b91118b7fab7b5649a1131deba62caf63da7e5b86d67e6aa815c",
+    "tests/fandong_baseline.rs": "dbae5bbe0605a0fc046af1a9244deeea81fb518205f9eb39a8f595216bb075b2",
+    "tests/fixtures/FANDONG-PROVENANCE.json": "5bf275d7e546f79d366ce849e3965124caa7f4b34243ba428c30a9e78752f070",
+    "tests/fixtures/PROVENANCE.json": "4865182435b5b477f215ca2d8a99619acb0f98847276357feb00e9df485ea4df",
+    "tests/fixtures/fandong-f32.tsv": "2095033a35be4610799f650cf09203a8a0d619626691f0339bf85cf99801b483",
+    "tests/fixtures/fandong-f64.tsv": "2095033a35be4610799f650cf09203a8a0d619626691f0339bf85cf99801b483",
+    "tests/fixtures/particle-trajectory.tsv": "597815e81021fc3be8fda4f0ec9e97ac19f1f39a87c55f8d3bf1556c09644a32",
+    "tests/laws.rs": "699ae6085c4f282a2f02d35d42b4860ba91edd48e812ec58a4a79cbc9ea008ee",
+    "tests/particles.rs": "d1bcfcd6f25a329cddd0188c8e923f299bf557f9eac86b6d462be61adc7a07de"
+  },
+  "status": {
+    "phase_1": "complete",
+    "phase_2": "complete",
+    "phase_3": "not_started",
+    "phase_4": "not_started"
+  }
+}

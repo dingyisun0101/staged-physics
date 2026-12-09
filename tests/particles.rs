@@ -1,0 +1,485 @@
+//! Public consumers for particle equations, ordering, baseline replay and restore.
+#![cfg(all(feature = "cpu", feature = "particles"))]
+use staged_physics::prelude::*;
+
+fn particles(positions: Vec<f64>, velocities: Vec<f64>, components: usize) -> Result<Particles> {
+    let count = positions.len() / components;
+    let mut state = Particles::declare(
+        Axis::with_length(count)?.with_name("particle")?,
+        Axis::with_length(components)?.with_name("component")?,
+    )?
+    .with_representation::<f64>()?;
+    state.positions_mut().with_initializer(positions)?;
+    state.velocities_mut().with_initializer(velocities)?;
+    state.accelerations_mut().with_initializer(zeros())?;
+    state.inverse_masses_mut().with_initializer(ones())?;
+    state.alive_mut().with_initializer(constant(true))?;
+    state.rigid_mut().with_initializer(constant(false))?;
+    Ok(state)
+}
+fn scalar(value: f64) -> Result<Scalar> {
+    let mut value_object = Scalar::declare()?;
+    value_object.with_initializer(value)?;
+    Ok(value_object)
+}
+fn spring(state: &Particles) -> Result<SpringNetwork> {
+    let mut springs = SpringNetwork::declare(state.particle_axis().clone(), Axis::with_length(1)?)?;
+    springs
+        .endpoint_ordinals_mut()
+        .with_initializer(vec![0_u8, 1])?;
+    springs.stiffness_mut().with_initializer(real!([1]))?;
+    springs.rest_length_mut().with_initializer(real!([0.4]))?;
+    initialize_spring_flags(&mut springs)?;
+    Ok(springs)
+}
+
+fn initialize_spring_flags(springs: &mut SpringNetwork) -> Result<()> {
+    springs.active_mut().with_initializer(constant(true))?;
+    springs.structural_mut().with_initializer(constant(false))?;
+    springs.window_mut().with_initializer(constant(false))?;
+    springs.minimum_mut().with_initializer(zeros())?;
+    springs.maximum_mut().with_initializer(zeros())?;
+    Ok(())
+}
+
+#[test]
+fn euler_variants_preserve_old_and_new_velocity_meanings() -> Result<()> {
+    for (scheme, expected) in [
+        (EulerScheme::Explicit, 2.75),
+        (EulerScheme::SemiImplicit, 2.625),
+    ] {
+        let mut state = particles(vec![2.0], vec![3.0], 1)?;
+        // Replace the declaration before attaching the acceleration source.
+        let mut acceleration = Tensor::declare(state.accelerations().axes().to_vec())?;
+        acceleration.with_initializer(vec![-2_f64])?;
+        *state.accelerations_mut() = acceleration;
+        let step = scalar(0.25)?;
+        let mut program =
+            UpdatePlan::ordered((Euler::declare(scheme).advance(&mut state, &step)?,));
+        program.materialize(&ExecutionContext::cpu()?)?;
+        program.execute()?;
+        assert_eq!(
+            state.positions().observe()?.native_values::<f64>()?,
+            &[expected]
+        );
+        assert_eq!(
+            state.velocities().observe()?.native_values::<f64>()?,
+            &[2.5]
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn composed_particle_model_matches_manual_composition_and_restores() -> Result<()> {
+    let context = ExecutionContext::cpu()?;
+    let mut state = particles(vec![0.25, 0.75], vec![0.0; 2], 1)?;
+    let springs = spring(&state)?;
+    let step = scalar(0.01)?;
+    let mut clock = Clock::declare()?;
+    clock.time_mut().with_initializer(real!(0))?;
+    clock.transitions_mut().with_initializer(integer!(0))?;
+    let program = ParticleDynamics::declare(EulerScheme::SemiImplicit)
+        .transition(&mut state, &springs, None, &mut clock, &step)?;
+    let prepared = program.prepare(&context)?;
+    let mut first = prepared.instantiate()?;
+    first.execute()?;
+    assert_eq!(
+        first.observe(state.positions())?.native_values::<f64>()?,
+        &[0.25001, 0.74999]
+    );
+    let saved = first.checkpoint("spring-pair:v1")?;
+    let mut restored = prepared.instantiate_from_checkpoint(&saved, "spring-pair:v1")?;
+    first.execute()?;
+    restored.execute()?;
+    assert_eq!(
+        first.observe(state.positions())?.native_values::<f64>()?,
+        restored
+            .observe(state.positions())?
+            .native_values::<f64>()?
+    );
+    assert_eq!(
+        restored
+            .observe(clock.transitions())?
+            .native_value::<u64>()?,
+        2
+    );
+    Ok(())
+}
+
+#[test]
+fn boundary_modes_and_exact_wall_landing_conventions() -> Result<()> {
+    for (condition, position, velocity) in [
+        (BoundaryCondition::Reflect, 0.0, -1.0),
+        (BoundaryCondition::Periodic, 0.0, 1.0),
+        (BoundaryCondition::Clamp, 1.0, 1.0),
+    ] {
+        let mut state = particles(vec![2.0], vec![1.0], 1)?;
+        let mut boundary = BoxBoundary::declare(state.component_axis().clone(), condition)?;
+        boundary.minimum_mut().with_initializer(real!([0]))?;
+        boundary.maximum_mut().with_initializer(real!([1]))?;
+        let mut program = UpdatePlan::ordered((boundary.enforce(&mut state)?,));
+        program.materialize(&ExecutionContext::cpu()?)?;
+        program.execute()?;
+        assert_eq!(
+            state.positions().observe()?.native_values::<f64>()?,
+            &[position]
+        );
+        assert_eq!(
+            state.velocities().observe()?.native_values::<f64>()?,
+            &[velocity]
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn kinetic_observable_is_independent_of_evolution() -> Result<()> {
+    let state = particles(vec![0.0, 0.0], vec![3.0, 4.0], 2)?;
+    let mut energy = scalar(0.0)?;
+    let mut thermal = scalar(0.0)?;
+    let mut program = UpdatePlan::ordered((
+        KineticObservable::declare(&state, ParticleSelection::Alive, KineticQuantity::Energy)
+            .write_result_to(&mut energy)?,
+        KineticObservable::declare(
+            &state,
+            ParticleSelection::Alive,
+            KineticQuantity::ThermalEnergy,
+        )
+        .write_result_to(&mut thermal)?,
+    ));
+    program.materialize(&ExecutionContext::cpu()?)?;
+    program.execute()?;
+    assert_eq!(energy.observe()?.native_value::<f64>()?, 12.5);
+    assert_eq!(thermal.observe()?.native_value::<f64>()?, 12.5);
+    Ok(())
+}
+
+#[test]
+fn resistance_reads_old_velocity_without_damping_spring_impulse() -> Result<()> {
+    let mut state = particles(vec![0.0], vec![3.0], 1)?;
+    let resistance = scalar(2.0)?;
+    let damping = scalar(0.5)?;
+    let step = scalar(0.25)?;
+    let mut program = UpdatePlan::ordered((
+        linear_drag(&mut state, &resistance, &damping)?,
+        Euler::declare(EulerScheme::Explicit).advance(&mut state, &step)?,
+    ));
+    program.materialize(&ExecutionContext::cpu()?)?;
+    program.execute()?;
+    assert_eq!(
+        state.accelerations().observe()?.native_values::<f64>()?,
+        &[-6.0]
+    );
+    assert_eq!(
+        state.velocities().observe()?.native_values::<f64>()?,
+        &[0.0]
+    );
+    Ok(())
+}
+
+#[test]
+fn remodeling_uses_current_positions_and_preserves_capacity() -> Result<()> {
+    let mut state = particles(vec![0.0, 0.5, 3.0], vec![0.0, 0.0, -2.5], 1)?;
+    let mut springs = SpringNetwork::declare(state.particle_axis().clone(), Axis::with_length(3)?)?;
+    springs
+        .endpoint_ordinals_mut()
+        .with_initializer(vec![0_u8, 1, 0, 2, 1, 2])?;
+    springs.stiffness_mut().with_initializer(real!([1, 1, 1]))?;
+    springs
+        .rest_length_mut()
+        .with_initializer(real!([0.5, 3, 2.5]))?;
+    initialize_spring_flags(&mut springs)?;
+    let mut remodeling = SpringRemodeling::declare()?;
+    remodeling.break_distance_mut().with_initializer(real!(1))?;
+    remodeling
+        .healing_radius_mut()
+        .with_initializer(real!(0.75))?;
+    remodeling
+        .healing_stiffness_mut()
+        .with_initializer(real!(2))?;
+    remodeling
+        .rest_length_scale_mut()
+        .with_initializer(real!(0.8))?;
+    let mut minimum = Vector::declare(state.component_axis().clone())?;
+    minimum.with_initializer(real!([0]))?;
+    let mut maximum = Vector::declare(state.component_axis().clone())?;
+    maximum.with_initializer(real!([4]))?;
+    let remodeling = remodeling.with_search_bounds(&minimum, &maximum)?;
+    let step = scalar(0.5)?;
+    let program = UpdatePlan::ordered((
+        remodeling.apply(&state, &mut springs)?,
+        Euler::declare(EulerScheme::Explicit).advance(&mut state, &step)?,
+    ));
+    let prepared = program.prepare(&ExecutionContext::cpu()?)?;
+    let mut first = prepared.instantiate()?;
+    first.execute()?;
+    assert_eq!(
+        first.observe(springs.active())?.native_values::<bool>()?,
+        &[true, false, false]
+    );
+    let saved = first.checkpoint("moving-neighbors:v1")?;
+    let mut restored = prepared.instantiate_from_checkpoint(&saved, "moving-neighbors:v1")?;
+    first.execute()?;
+    restored.execute()?;
+    assert_eq!(
+        first.observe(springs.active())?.native_values::<bool>()?,
+        restored
+            .observe(springs.active())?
+            .native_values::<bool>()?
+    );
+    first.execute()?;
+    restored.execute()?;
+    assert!(
+        first
+            .observe(springs.active())?
+            .native_values::<bool>()?
+            .iter()
+            .filter(|&&x| x)
+            .count()
+            > 1
+    );
+    assert_eq!(
+        first
+            .observe(springs.endpoint_ordinals())?
+            .native_values::<u8>()?,
+        restored
+            .observe(springs.endpoint_ordinals())?
+            .native_values::<u8>()?
+    );
+    Ok(())
+}
+
+#[cfg(feature = "stochastic")]
+#[test]
+fn frozen_pip_particle_trajectory_matches_all_100_steps_exactly() -> Result<()> {
+    let mut state = particles(vec![0.25, 0.5, 0.75, 0.5], vec![0.0; 4], 2)?;
+    let mut masses = Vector::declare(state.particle_axis().clone())?;
+    masses.with_initializer(vec![0.5_f64, 1.0])?;
+    *state.inverse_masses_mut() = masses;
+    let springs = spring(&state)?;
+    let step = scalar(0.01)?;
+    let mut boundary =
+        BoxBoundary::declare(state.component_axis().clone(), BoundaryCondition::Reflect)?;
+    boundary.minimum_mut().with_initializer(zeros())?;
+    boundary.maximum_mut().with_initializer(ones())?;
+    let random = IndexedRng::new(ResolvedRng::new(17, RngMethod::IndexedSplitMix64))
+        .map_err(|error| Error::new(ErrorKind::Domain, error.to_string()))?;
+    // Original PiP's published Langevin purpose, retained as fixture provenance.
+    let mut bath = LangevinThermostat::declare(random, 0xc7c7_d252_9b53_6071)?;
+    bath.counter_mut().with_initializer(integer!(0))?;
+    bath.friction_mut().with_initializer(real!(0.1))?;
+    bath.thermal_energy_mut().with_initializer(real!(0.01))?;
+    let program = UpdatePlan::ordered((
+        clear_acceleration(&mut state)?,
+        springs.accumulate_acceleration(&mut state, ParticleSelection::Alive)?,
+        Euler::declare(EulerScheme::SemiImplicit).advance(&mut state, &step)?,
+        boundary.enforce(&mut state)?,
+        bath.thermalize(&mut state, &step)?,
+    ));
+    let prepared = program.prepare(&ExecutionContext::cpu()?)?;
+    let mut run = prepared.instantiate()?;
+    for (line, expected) in include_str!("fixtures/particle-trajectory.tsv")
+        .lines()
+        .enumerate()
+    {
+        run.execute()?;
+        let expected: Vec<u64> = expected
+            .split_whitespace()
+            .map(|value| value.parse().expect("frozen integer bits"))
+            .collect();
+        let position = run.observe(state.positions())?;
+        let velocity = run.observe(state.velocities())?;
+        let actual: Vec<u64> = position
+            .native_values::<f64>()?
+            .iter()
+            .chain(velocity.native_values::<f64>()?)
+            .map(|value| value.to_bits())
+            .collect();
+        assert_eq!(actual, expected, "frozen step {}", line + 1);
+    }
+    assert_eq!(run.observe(bath.counter())?.native_value::<u64>()?, 100);
+    Ok(())
+}
+
+#[cfg(feature = "sparse")]
+#[test]
+fn f32_sparse_particle_state_uses_the_same_physical_equations() -> Result<()> {
+    let mut state = Particles::declare(Axis::with_length(2)?, Axis::with_length(1)?)?;
+    let sparse_positions = state.positions().clone().with_storage(Storage::Sparse)?;
+    *state.positions_mut() = sparse_positions;
+    let sparse_velocities = state.velocities().clone().with_storage(Storage::Sparse)?;
+    *state.velocities_mut() = sparse_velocities;
+    state
+        .positions_mut()
+        .with_initializer(real!([[0.25], [0.75]]))?;
+    state.velocities_mut().with_initializer(zeros())?;
+    state.accelerations_mut().with_initializer(zeros())?;
+    state.inverse_masses_mut().with_initializer(ones())?;
+    state.alive_mut().with_initializer(constant(true))?;
+    state.rigid_mut().with_initializer(constant(false))?;
+    let springs = spring(&state)?;
+    let mut step = Scalar::declare()?;
+    step.with_initializer(real!(0.125))?;
+    let mut program = UpdatePlan::ordered((
+        springs.accumulate_acceleration(&mut state, ParticleSelection::Alive)?,
+        Euler::declare(EulerScheme::SemiImplicit).advance(&mut state, &step)?,
+    ));
+    program.materialize(&ExecutionContext::cpu()?)?;
+    program.execute()?;
+    assert_eq!(state.positions().observe()?.storage(), Storage::Sparse);
+    assert_eq!(
+        state.velocities().observe()?.native_values::<f32>()?,
+        &[0.012499999, -0.012499999]
+    );
+    Ok(())
+}
+
+#[test]
+fn dead_and_rigid_particles_are_frozen_and_bad_masses_error() -> Result<()> {
+    let mut state = Particles::declare(Axis::with_length(3)?, Axis::with_length(1)?)?;
+    state
+        .positions_mut()
+        .with_initializer(real!([[0], [1], [2]]))?;
+    state
+        .velocities_mut()
+        .with_initializer(real!([[1], [1], [1]]))?;
+    state
+        .accelerations_mut()
+        .with_initializer(real!([[1], [1], [1]]))?;
+    state.inverse_masses_mut().with_initializer(ones())?;
+    state
+        .alive_mut()
+        .with_initializer(vec![true, false, true])?;
+    state
+        .rigid_mut()
+        .with_initializer(vec![false, false, true])?;
+    let mut step = Scalar::declare()?;
+    step.with_initializer(real!(0.5))?;
+    let mut program =
+        UpdatePlan::ordered((Euler::declare(EulerScheme::Explicit).advance(&mut state, &step)?,));
+    program.materialize(&ExecutionContext::cpu()?)?;
+    program.execute()?;
+    assert_eq!(
+        state.positions().observe()?.native_values::<f32>()?,
+        &[0.5, 1.0, 2.0]
+    );
+    assert_eq!(
+        state.velocities().observe()?.native_values::<f32>()?,
+        &[1.5, 1.0, 1.0]
+    );
+    let mut bad = particles(vec![0.0], vec![1.0], 1)?;
+    let mut mass = Vector::declare(bad.particle_axis().clone())?;
+    mass.with_initializer(vec![-1_f64])?;
+    *bad.inverse_masses_mut() = mass;
+    let mut result = scalar(0.0)?;
+    let mut run = UpdatePlan::ordered((KineticObservable::declare(
+        &bad,
+        ParticleSelection::Alive,
+        KineticQuantity::Energy,
+    )
+    .write_result_to(&mut result)?,))
+    .prepare(&ExecutionContext::cpu()?)?
+    .instantiate()?;
+    assert!(
+        run.execute()
+            .unwrap_err()
+            .to_string()
+            .contains("positive inverse mass")
+    );
+    Ok(())
+}
+
+#[cfg(feature = "stochastic")]
+#[test]
+fn thermostat_f32_checkpoint_continues_the_same_random_coordinates() -> Result<()> {
+    let mut state = Particles::declare(Axis::with_length(2)?, Axis::with_length(1)?)?;
+    state.positions_mut().with_initializer(zeros())?;
+    state.velocities_mut().with_initializer(zeros())?;
+    state.accelerations_mut().with_initializer(zeros())?;
+    state.inverse_masses_mut().with_initializer(ones())?;
+    state.alive_mut().with_initializer(constant(true))?;
+    state.rigid_mut().with_initializer(constant(false))?;
+    let random = IndexedRng::new(ResolvedRng::new(71, RngMethod::IndexedSplitMix64))
+        .map_err(|error| Error::new(ErrorKind::Domain, error.to_string()))?;
+    let mut bath = LangevinThermostat::declare(random, random::domain("checkpoint::bath"))?;
+    bath.friction_mut().with_initializer(real!(0.2))?;
+    bath.thermal_energy_mut().with_initializer(real!(1))?;
+    bath.counter_mut().with_initializer(integer!(0))?;
+    let mut step = Scalar::declare()?;
+    step.with_initializer(real!(0.01))?;
+    let program = UpdatePlan::ordered((bath.thermalize(&mut state, &step)?,));
+    let prepared = program.prepare(&ExecutionContext::cpu()?)?;
+    let mut run = prepared.instantiate()?;
+    run.execute()?;
+    let saved = run.checkpoint("bath:v1")?;
+    let mut restored = prepared.instantiate_from_checkpoint(&saved, "bath:v1")?;
+    run.execute()?;
+    restored.execute()?;
+    assert_eq!(
+        run.observe(state.velocities())?.native_values::<f32>()?,
+        restored
+            .observe(state.velocities())?
+            .native_values::<f32>()?
+    );
+    assert_eq!(restored.observe(bath.counter())?.native_value::<u64>()?, 2);
+    Ok(())
+}
+
+#[test]
+fn remodeling_capacity_exhaustion_and_schema_changes_are_reported() -> Result<()> {
+    let state = particles(vec![0.0, 0.5], vec![0.0, 0.0], 1)?;
+    let mut springs = SpringNetwork::declare(state.particle_axis().clone(), Axis::with_length(0)?)?;
+    springs
+        .endpoint_ordinals_mut()
+        .with_initializer(Vec::<u8>::new())?;
+    springs.stiffness_mut().with_initializer(zeros())?;
+    springs.rest_length_mut().with_initializer(zeros())?;
+    initialize_spring_flags(&mut springs)?;
+    let mut remodeling = SpringRemodeling::declare()?;
+    remodeling.break_distance_mut().with_initializer(real!(1))?;
+    remodeling.healing_radius_mut().with_initializer(real!(1))?;
+    remodeling
+        .healing_stiffness_mut()
+        .with_initializer(real!(1))?;
+    remodeling
+        .rest_length_scale_mut()
+        .with_initializer(real!(1))?;
+    let mut run = UpdatePlan::ordered((remodeling.apply(&state, &mut springs)?,))
+        .prepare(&ExecutionContext::cpu()?)?
+        .instantiate()?;
+    assert!(run.execute().unwrap_err().to_string().contains("capacity"));
+    assert_eq!(run.completed_steps(), 0);
+    let mut changed = particles(vec![0.0], vec![0.0], 1)?;
+    *changed.positions_mut() = Tensor::declare([Axis::with_length(9)?])?;
+    let step = scalar(0.1)?;
+    assert!(
+        Euler::declare(EulerScheme::Explicit)
+            .advance(&mut changed, &step)
+            .is_err()
+    );
+    // Immutable physical axes remain valid even after an invalid mathematical edit.
+    assert_eq!(changed.component_axis().len(), 1);
+    Ok(())
+}
+
+#[test]
+fn empty_kinetic_temperature_errors_instead_of_fabricating_zero() -> Result<()> {
+    let state = particles(Vec::new(), Vec::new(), 1)?;
+    let mut result = scalar(0.0)?;
+    let mut run = UpdatePlan::ordered((KineticObservable::declare(
+        &state,
+        ParticleSelection::Alive,
+        KineticQuantity::ThermalEnergy,
+    )
+    .write_result_to(&mut result)?,))
+    .prepare(&ExecutionContext::cpu()?)?
+    .instantiate()?;
+    assert!(
+        run.execute()
+            .unwrap_err()
+            .to_string()
+            .contains("empty selection")
+    );
+    Ok(())
+}

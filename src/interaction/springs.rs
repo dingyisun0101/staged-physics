@@ -1,0 +1,372 @@
+//! Ordered spring slots, with authoritative topology stored as mathematical objects.
+#[cfg(not(feature = "cpu"))]
+use crate::native::HostWorkspace;
+use crate::{
+    law::hooke_scale,
+    native::{
+        IntegerKind, Real, RealOperation, domain_error, integer_kind, lower_real, require,
+        same_axes, with_integer,
+    },
+    state::{ParticleSelection, Particles},
+};
+use num_traits::PrimInt;
+use staged_math::{
+    Result,
+    domain::{Axis, Boolean, Integer, Real as RealDomain},
+    execution::Update,
+    kernel::{KernelBinding, KernelInputs, KernelOutputs, KernelPort, KernelUpdate},
+    scalar::IntegerBounds,
+    tensor::{Tensor, Vector},
+};
+/// Fixed-capacity physical spring slots. Endpoint ordinals are explicit native
+/// interoperability coordinates; particle and edge axes keep mathematical labels.
+/// Active endpoints must be canonical (first < second), unique, and in range.
+pub struct SpringNetwork {
+    particles: Axis,
+    endpoints: Tensor,
+    stiffness: Vector,
+    rest_length: Vector,
+    active: Tensor,
+    structural: Tensor,
+    minimum: Vector,
+    maximum: Vector,
+    window: Tensor,
+}
+/// Read and edit accessors preserve the underlying math lifecycle without new setters.
+macro_rules! role {
+    ($field:ident,$edit:ident,$kind:ty,$doc:literal) => {
+        #[doc=$doc]
+        pub fn $field(&self) -> &$kind {
+            &self.$field
+        }
+        #[doc=concat!("Initializer or explicit mathematical edit access to ",$doc)]
+        pub fn $edit(&mut self) -> &mut $kind {
+            &mut self.$field
+        }
+    };
+}
+impl SpringNetwork {
+    /// Declares finite edge capacity without attaching numerical initializers.
+    /// Initialize endpoint/law/flag roles immediately or in a late batch.
+    /// Force operations do not require the structural flags used only by remodeling.
+    pub fn declare(particles: Axis, edges: Axis) -> Result<Self> {
+        let endpoints = Tensor::declare([edges.clone(), Axis::with_length(2)?])?
+            .with_domain::<Integer>()?
+            .with_integer_bounds(IntegerBounds::inclusive(
+                0_u128..=particles.len().saturating_sub(1) as u128,
+            )?)?;
+        let active = Tensor::declare([edges.clone()])?.with_domain::<Boolean>()?;
+        let structural = Tensor::declare([edges.clone()])?.with_domain::<Boolean>()?;
+        let window = Tensor::declare([edges.clone()])?.with_domain::<Boolean>()?;
+        let minimum = Vector::declare(edges.clone())?.with_domain::<RealDomain>()?;
+        let maximum = Vector::declare(edges.clone())?.with_domain::<RealDomain>()?;
+        Ok(Self {
+            particles,
+            endpoints,
+            stiffness: Vector::declare(edges.clone())?.with_domain::<RealDomain>()?,
+            rest_length: Vector::declare(edges)?.with_domain::<RealDomain>()?,
+            active,
+            structural,
+            minimum,
+            maximum,
+            window,
+        })
+    }
+    /// The physical particle index set addressed by native endpoint ordinals.
+    pub fn particle_axis(&self) -> &Axis {
+        &self.particles
+    }
+    /// Zero-based native endpoint pairs on [edge, endpoint] axes, exactly represented.
+    pub fn endpoint_ordinals(&self) -> &Tensor {
+        &self.endpoints
+    }
+    /// Initialization/edit access to explicitly zero-based native endpoint pairs.
+    pub fn endpoint_ordinals_mut(&mut self) -> &mut Tensor {
+        &mut self.endpoints
+    }
+    role!(
+        stiffness,
+        stiffness_mut,
+        Vector,
+        "signed spring stiffness per edge."
+    );
+    role!(
+        rest_length,
+        rest_length_mut,
+        Vector,
+        "nonnegative unstretched length per edge."
+    );
+    role!(active, active_mut, Tensor, "Boolean active-slot flags.");
+    role!(
+        structural,
+        structural_mut,
+        Tensor,
+        "Boolean structural-slot flags, protected from breaking."
+    );
+    role!(
+        minimum,
+        minimum_mut,
+        Vector,
+        "inclusive minimum active distance per edge."
+    );
+    role!(
+        maximum,
+        maximum_mut,
+        Vector,
+        "inclusive maximum active distance per edge."
+    );
+    role!(
+        window,
+        window_mut,
+        Tensor,
+        "Boolean flags enabling each edge's distance window."
+    );
+    /// Accumulates forces into existing acceleration in stable edge-slot order.
+    /// Rigid endpoints exert forces but receive no acceleration increment. Tiny
+    /// squared distances <= native epsilon have zero contribution, preserving PiP.
+    pub fn accumulate_acceleration(
+        &self,
+        particles: &mut Particles,
+        selection: ParticleSelection,
+    ) -> Result<Update> {
+        particles.validate_schema()?;
+        same_axes(
+            std::slice::from_ref(&self.particles),
+            std::slice::from_ref(particles.particle_axis()),
+        )?;
+        self.validate_schema()?;
+        let mut kernel = KernelUpdate::declare("ordered Hooke spring acceleration")?;
+        let position = kernel.read(particles.positions());
+        let acceleration = kernel.read(particles.accelerations());
+        let inverse_mass = kernel.read(particles.inverse_masses());
+        let alive = kernel.read(particles.alive());
+        let rigid = kernel.read(particles.rigid());
+        let endpoints = kernel.read(&self.endpoints);
+        let stiffness = kernel.read(&self.stiffness);
+        let rest_length = kernel.read(&self.rest_length);
+        let active = kernel.read(&self.active);
+        let minimum = kernel.read(&self.minimum);
+        let maximum = kernel.read(&self.maximum);
+        let window = kernel.read(&self.window);
+        let result = kernel.write_result_to(particles.accelerations_mut());
+        require(
+            &mut kernel,
+            &position,
+            &[
+                &acceleration,
+                &inverse_mass,
+                &stiffness,
+                &rest_length,
+                &minimum,
+                &maximum,
+                &result,
+            ],
+        )?;
+        lower_real(
+            kernel,
+            position.clone(),
+            SpringUpdate {
+                position,
+                acceleration,
+                inverse_mass,
+                alive,
+                rigid,
+                endpoints,
+                stiffness,
+                rest_length,
+                active,
+                minimum,
+                maximum,
+                window,
+                result,
+                dimension: particles.component_axis().len(),
+                selection,
+                kind: IntegerKind::Usize,
+            },
+        )
+    }
+    /// Rejects malformed raw math edits before a physical operation is declared.
+    pub(super) fn validate_schema(&self) -> Result<()> {
+        let axes = self.endpoints.axes();
+        if axes.len() != 2 || axes[1].len() != 2 {
+            return Err(domain_error(
+                "spring endpoints require [edge, endpoint] axes with two endpoints",
+            ));
+        }
+        for other in [
+            self.stiffness.axes(),
+            self.rest_length.axes(),
+            self.active.axes(),
+            self.structural.axes(),
+            self.minimum.axes(),
+            self.maximum.axes(),
+            self.window.axes(),
+        ] {
+            same_axes(&axes[..1], other)?;
+        }
+        Ok(())
+    }
+}
+/// Complete represented spring accumulation.
+#[derive(Clone)]
+struct SpringUpdate {
+    position: KernelPort,
+    acceleration: KernelPort,
+    inverse_mass: KernelPort,
+    alive: KernelPort,
+    rigid: KernelPort,
+    endpoints: KernelPort,
+    stiffness: KernelPort,
+    rest_length: KernelPort,
+    active: KernelPort,
+    minimum: KernelPort,
+    maximum: KernelPort,
+    window: KernelPort,
+    result: KernelPort,
+    dimension: usize,
+    selection: ParticleSelection,
+    kind: IntegerKind,
+}
+impl RealOperation for SpringUpdate {
+    fn bind(&mut self, binding: &KernelBinding) -> Result<()> {
+        self.kind = integer_kind(binding.argument(&self.endpoints)?)?;
+        Ok(())
+    }
+    fn apply<R: Real>(
+        &self,
+        inputs: &KernelInputs<'_>,
+        outputs: &mut KernelOutputs<'_>,
+    ) -> Result<()> {
+        with_integer!(self.kind, Endpoint, {
+            self.typed::<R, Endpoint>(inputs, outputs)
+        })
+    }
+}
+impl SpringUpdate {
+    /// Dispatch-free edge traversal, retaining full-width endpoint integers until validation.
+    fn typed<R: Real, E: PrimInt + staged_math::scalar::Representation>(
+        &self,
+        inputs: &KernelInputs<'_>,
+        outputs: &mut KernelOutputs<'_>,
+    ) -> Result<()> {
+        let position = inputs.read::<R>(&self.position)?;
+        let acceleration = inputs.read::<R>(&self.acceleration)?;
+        let inverse_mass = inputs.read::<R>(&self.inverse_mass)?;
+        let alive = inputs.read::<bool>(&self.alive)?;
+        let rigid = inputs.read::<bool>(&self.rigid)?;
+        let endpoints = inputs.read::<E>(&self.endpoints)?;
+        let stiffness = inputs.read::<R>(&self.stiffness)?;
+        let rest_length = inputs.read::<R>(&self.rest_length)?;
+        let active = inputs.read::<bool>(&self.active)?;
+        let minimum = inputs.read::<R>(&self.minimum)?;
+        let maximum = inputs.read::<R>(&self.maximum)?;
+        let window = inputs.read::<bool>(&self.window)?;
+        for mass in inverse_mass.iter() {
+            if mass < R::zero() {
+                return Err(domain_error(
+                    "spring acceleration requires nonnegative inverse masses",
+                ));
+            }
+        }
+        // Topology is validated before using any endpoint, even for inactive slots.
+        let endpoint = |edge: usize, side: usize| -> Result<usize> {
+            endpoints
+                .get(edge * 2 + side)?
+                .to_usize()
+                .filter(|&x| x < inverse_mass.len())
+                .ok_or_else(|| {
+                    domain_error(format!(
+                        "spring edge {edge} endpoint is outside its particle domain"
+                    ))
+                })
+        };
+        let mut duplicate_workspace = inputs
+            .context()
+            .allocate_host(
+                active
+                    .len()
+                    .checked_mul(std::mem::size_of::<[usize; 2]>())
+                    .ok_or_else(|| domain_error("spring topology workspace overflow"))?,
+                || Ok(vec![[0_usize; 2]; active.len()]),
+            )
+            .map_err(crate::native::execution_error)?;
+        let previous = inputs
+            .context()
+            .host_mut(&mut duplicate_workspace)
+            .map_err(crate::native::execution_error)?;
+        let mut used = 0_usize;
+        for edge in 0..active.len() {
+            if active.get(edge)? {
+                let first = endpoint(edge, 0)?;
+                let second = endpoint(edge, 1)?;
+                if first >= second {
+                    return Err(domain_error(
+                        "active spring edges must be canonical, unique, non-self pairs",
+                    ));
+                }
+                previous[used] = [first, second];
+                used += 1;
+                if rest_length.get(edge)? < R::zero() {
+                    return Err(domain_error("spring rest length must be nonnegative"));
+                }
+                if window.get(edge)?
+                    && (minimum.get(edge)? < R::zero() || maximum.get(edge)? < minimum.get(edge)?)
+                {
+                    return Err(domain_error(
+                        "spring distance window must satisfy 0 <= minimum <= maximum",
+                    ));
+                }
+            }
+        }
+        previous[..used].sort_unstable();
+        if previous[..used].windows(2).any(|pair| pair[0] == pair[1]) {
+            return Err(domain_error("duplicate active spring connection"));
+        }
+        outputs.write(&self.result, |result: &mut [R]| {
+            for (out, value) in result.iter_mut().zip(acceleration.iter()) {
+                *out = value;
+            }
+            for edge in 0..active.len() {
+                if !active.get(edge)? {
+                    continue;
+                }
+                let first = endpoint(edge, 0)?;
+                let second = endpoint(edge, 1)?;
+                if self.selection == ParticleSelection::Alive
+                    && (!alive.get(first)? || !alive.get(second)?)
+                {
+                    continue;
+                }
+                let mut squared = R::zero();
+                for component in 0..self.dimension {
+                    let delta = position.get(first * self.dimension + component)?
+                        - position.get(second * self.dimension + component)?;
+                    squared = squared + delta * delta;
+                }
+                squared.validate()?;
+                let distance = squared.sqrt();
+                if window.get(edge)?
+                    && (distance < minimum.get(edge)? || distance > maximum.get(edge)?)
+                {
+                    continue;
+                }
+                let scale = hooke_scale(squared, stiffness.get(edge)?, rest_length.get(edge)?)?;
+                for component in 0..self.dimension {
+                    let a = first * self.dimension + component;
+                    let b = second * self.dimension + component;
+                    let force = (position.get(a)? - position.get(b)?) * scale;
+                    force.validate()?;
+                    if !rigid.get(first)? {
+                        result[a] = result[a] + force * inverse_mass.get(first)?;
+                        result[a].validate()?;
+                    }
+                    if !rigid.get(second)? {
+                        result[b] = result[b] - force * inverse_mass.get(second)?;
+                        result[b].validate()?;
+                    }
+                }
+            }
+            Ok(())
+        })
+    }
+}

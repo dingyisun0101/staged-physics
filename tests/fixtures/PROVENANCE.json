@@ -1,0 +1,9 @@
+{
+  "core_asset": "../Physics-in-Parallel/tests/migration/baselines/core.json.gz",
+  "core_asset_sha256": "7b9f8f3acf44d1b47cb60c3b16069053b2024fc7339d5dabe6b08965983d666b",
+  "record": "particle-trajectory",
+  "steps": 100,
+  "extraction": "unchanged uint64 IEEE-754 patterns, positions then velocities; no reference execution",
+  "source_specification": "Physics-in-Parallel/tests/migration/probe.rs at bbf9763cdaa66dad1c229a9aee2708d19423269a",
+  "extracted_sha256": "597815e81021fc3be8fda4f0ec9e97ac19f1f39a87c55f8d3bf1556c09644a32"
+}
