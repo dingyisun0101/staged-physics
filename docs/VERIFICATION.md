@@ -54,3 +54,24 @@ claim of exhaustive scientific validity or representative throughput.
 The verified limit was 9 CPU equivalents and 8 GiB RAM, below the user's 30% ceiling.
 Exact peak memory and cgroup statistics are recorded in the receipt. Lower-layer
 math/compute tests are not recounted as new physics tests.
+
+
+## Downstream numerical cores and ergonomics
+
+The [frozen migration receipt](verification/downstream-core-migration.json) records
+all 24 exact trajectory/replay checks: three projects, two precisions, one/four
+workers and two replays. The 19 original baseline assets remain unchanged and no
+old producer was rerun. This receipt predates the later performance changes and
+must not be used as evidence for an unmeasured final candidate.
+
+Subsequent focused downstream tests pass: OmniFluid 40 passed with one pre-existing
+ignored long check, DSES 26 library plus six ensemble tests, and Fandong 33 core tests.
+The OmniFluid additions check fresh mathematical restore in both precisions with
+vacant spring slots and an advanced thermostat counter. Workflow now records the
+canonical mathematical checkpoint at requested boundaries; actual external Workflow
+restart ingestion remains unqualified.
+
+All 22 [composed-effect qualification commands](verification/composed-effects.json)
+pass, including the independent remodeling actions, LIFO checkpoint continuation
+and the revised Ising observable grammar. Backend/device performance qualification
+is still pending; neither mixed fallback nor CUDA compilation proves GPU execution.

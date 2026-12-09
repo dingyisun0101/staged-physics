@@ -208,7 +208,8 @@ fn remodeling_uses_current_positions_and_preserves_capacity() -> Result<()> {
     let remodeling = remodeling.with_search_bounds(&minimum, &maximum)?;
     let step = scalar(0.5)?;
     let program = UpdatePlan::ordered((
-        remodeling.apply(&state, &mut springs)?,
+        remodeling.break_springs(&state, &mut springs)?,
+        remodeling.heal_springs(&state, &mut springs)?,
         Euler::declare(EulerScheme::Explicit).advance(&mut state, &step)?,
     ));
     let prepared = program.prepare(&ExecutionContext::cpu()?)?;
@@ -445,9 +446,12 @@ fn remodeling_capacity_exhaustion_and_schema_changes_are_reported() -> Result<()
     remodeling
         .rest_length_scale_mut()
         .with_initializer(real!(1))?;
-    let mut run = UpdatePlan::ordered((remodeling.apply(&state, &mut springs)?,))
-        .prepare(&ExecutionContext::cpu()?)?
-        .instantiate()?;
+    let mut run = UpdatePlan::ordered((
+        remodeling.break_springs(&state, &mut springs)?,
+        remodeling.heal_springs(&state, &mut springs)?,
+    ))
+    .prepare(&ExecutionContext::cpu()?)?
+    .instantiate()?;
     assert!(run.execute().unwrap_err().to_string().contains("capacity"));
     assert_eq!(run.completed_steps(), 0);
     let mut changed = particles(vec![0.0], vec![0.0], 1)?;
@@ -480,6 +484,125 @@ fn empty_kinetic_temperature_errors_instead_of_fabricating_zero() -> Result<()> 
             .unwrap_err()
             .to_string()
             .contains("empty selection")
+    );
+    Ok(())
+}
+
+#[test]
+fn breaking_and_healing_are_independent_composable_effects() -> Result<()> {
+    let state = particles(vec![0.0, 1.0], vec![0.0, 0.0], 1)?;
+    let mut springs = spring(&state)?;
+    let mut breaking = SpringRemodeling::declare()?;
+    breaking.break_distance_mut().with_initializer(real!(0.5))?;
+    // Healing parameters deliberately have no initializer.
+    let mut program = UpdatePlan::ordered((breaking.break_springs(&state, &mut springs)?,));
+    program.materialize(&ExecutionContext::cpu()?)?;
+    program.execute()?;
+    assert_eq!(
+        springs.active().observe()?.native_values::<bool>()?,
+        &[false]
+    );
+
+    let state = particles(vec![0.0, 0.5], vec![0.0, 0.0], 1)?;
+    let mut springs = SpringNetwork::declare(state.particle_axis().clone(), Axis::with_length(1)?)?;
+    springs
+        .endpoint_ordinals_mut()
+        .with_initializer(vec![0_u8, 0])?;
+    springs.stiffness_mut().with_initializer(zeros())?;
+    springs.rest_length_mut().with_initializer(zeros())?;
+    springs.active_mut().with_initializer(constant(false))?;
+    springs.structural_mut().with_initializer(constant(false))?;
+    springs.window_mut().with_initializer(constant(false))?;
+    springs.minimum_mut().with_initializer(zeros())?;
+    springs.maximum_mut().with_initializer(zeros())?;
+    let mut healing = SpringRemodeling::declare()?;
+    healing.healing_radius_mut().with_initializer(real!(1))?;
+    healing.healing_stiffness_mut().with_initializer(real!(2))?;
+    healing
+        .rest_length_scale_mut()
+        .with_initializer(real!(0.5))?;
+    // The breaking parameter deliberately has no initializer.
+    let mut program = UpdatePlan::ordered((healing.heal_springs(&state, &mut springs)?,));
+    program.materialize(&ExecutionContext::cpu()?)?;
+    program.execute()?;
+    assert_eq!(
+        springs.active().observe()?.native_values::<bool>()?,
+        &[true]
+    );
+    assert_eq!(
+        springs.stiffness().observe()?.native_values::<f64>()?,
+        &[2.0]
+    );
+    assert_eq!(
+        springs.rest_length().observe()?.native_values::<f64>()?,
+        &[0.25]
+    );
+    Ok(())
+}
+
+#[test]
+fn vacant_slot_order_survives_checkpoint_continuation() -> Result<()> {
+    let mut state = particles(vec![0.0, 1.0, 10.0, 11.0], vec![0.0, -0.9, 0.0, -0.9], 1)?;
+    let mut springs = SpringNetwork::declare(state.particle_axis().clone(), Axis::with_length(2)?)?;
+    springs
+        .endpoint_ordinals_mut()
+        .with_initializer(vec![0_u8, 1, 2, 3])?;
+    springs.stiffness_mut().with_initializer(ones())?;
+    springs.rest_length_mut().with_initializer(ones())?;
+    initialize_spring_flags(&mut springs)?;
+    let mut remodeling = SpringRemodeling::declare()?;
+    remodeling
+        .break_distance_mut()
+        .with_initializer(real!(0.5))?;
+    remodeling
+        .healing_radius_mut()
+        .with_initializer(real!(0.2))?;
+    remodeling
+        .healing_stiffness_mut()
+        .with_initializer(real!(1))?;
+    remodeling
+        .rest_length_scale_mut()
+        .with_initializer(real!(1))?;
+    let step = scalar(1.0)?;
+    let program = UpdatePlan::ordered((
+        remodeling.break_springs(&state, &mut springs)?,
+        remodeling.heal_springs(&state, &mut springs)?,
+        Euler::declare(EulerScheme::Explicit).advance(&mut state, &step)?,
+    ));
+    let prepared = program.prepare(&ExecutionContext::cpu()?)?;
+    let mut uninterrupted = prepared.instantiate()?;
+    uninterrupted.execute()?;
+    assert_eq!(
+        uninterrupted
+            .observe(springs.active())?
+            .native_values::<bool>()?,
+        &[false, false]
+    );
+    let checkpoint = uninterrupted.checkpoint("vacancy-order:v1")?;
+    let mut restored = prepared.instantiate_from_checkpoint(&checkpoint, "vacancy-order:v1")?;
+    uninterrupted.execute()?;
+    restored.execute()?;
+    assert_eq!(
+        restored
+            .observe(springs.endpoint_ordinals())?
+            .native_values::<u8>()?,
+        &[2, 3, 0, 1]
+    );
+    assert_eq!(
+        uninterrupted
+            .observe(springs.endpoint_ordinals())?
+            .native_values::<u8>()?,
+        restored
+            .observe(springs.endpoint_ordinals())?
+            .native_values::<u8>()?
+    );
+    assert_eq!(
+        uninterrupted
+            .observe(state.positions())?
+            .native_values::<f64>()?,
+        restored
+            .observe(state.positions())?
+            .native_values::<f64>()?
     );
     Ok(())
 }

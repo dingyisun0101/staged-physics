@@ -5,7 +5,7 @@ use crate::{
     interaction::SpringNetwork,
     native::{
         IntegerKind, Real, RealOperation, domain_error, execution_error, integer_kind, lower_real,
-        require, same_axes, with_integer,
+        read_counter, read_integer_vector, require, same_axes, with_integer, write_counter,
     },
     state::Particles,
 };
@@ -82,19 +82,44 @@ impl SpringRemodeling {
         rest_length_scale_mut,
         "nonnegative scale multiplying the current separation for a new rest length."
     );
-    /// Breaks nonstructural edges beyond the breaking distance or at distances <=
-    /// native epsilon, then heals eligible pairs in deterministic spatial-cell order.
-    /// Rebuilds derived cells from current positions on every call, including restore.
-    ///
-    /// Returns a deferred effect. Numerical state changes only when the composed run executes.
-    pub fn apply(&self, particles: &Particles, springs: &mut SpringNetwork) -> Result<Update> {
+    /// Describes removal of stretched or coincident nonstructural connections.
+    /// Only the breaking-distance parameter is required; no healing search runs.
+    /// Returns a deferred effect; numerical values change when the run executes.
+    pub fn break_springs(
+        &self,
+        particles: &Particles,
+        springs: &mut SpringNetwork,
+    ) -> Result<Update> {
+        self.update(particles, springs, false)
+    }
+    /// Describes formation of eligible connections in deterministic spatial-cell order.
+    /// Only the three healing parameters are required. Existing connections persist.
+    /// Returns a deferred effect; numerical values change when the run executes.
+    pub fn heal_springs(
+        &self,
+        particles: &Particles,
+        springs: &mut SpringNetwork,
+    ) -> Result<Update> {
+        self.update(particles, springs, true)
+    }
+    /// Builds one independent topology action; callers explicitly compose its order.
+    fn update(
+        &self,
+        particles: &Particles,
+        springs: &mut SpringNetwork,
+        healing: bool,
+    ) -> Result<Update> {
         particles.validate_schema()?;
         springs.validate_schema()?;
         same_axes(
             std::slice::from_ref(particles.particle_axis()),
             std::slice::from_ref(springs.particle_axis()),
         )?;
-        let mut kernel = KernelUpdate::declare("spring breaking and neighbor healing")?;
+        let mut kernel = KernelUpdate::declare(if healing {
+            "neighbor spring healing"
+        } else {
+            "distance-based spring breaking"
+        })?;
         let position = kernel.read(particles.positions());
         let alive = kernel.read(particles.alive());
         let rigid = kernel.read(particles.rigid());
@@ -104,41 +129,52 @@ impl SpringRemodeling {
         let active = kernel.read(springs.active());
         let structural = kernel.read(springs.structural());
         let window = kernel.read(springs.window());
-        let break_distance = kernel.read(&self.break_distance);
-        let healing_radius = kernel.read(&self.healing_radius);
-        let healing_stiffness = kernel.read(&self.healing_stiffness);
-        let rest_length_scale = kernel.read(&self.rest_length_scale);
-        let search_bounds = if let Some((minimum, maximum)) = &self.search_bounds {
-            same_axes(
-                minimum.axes(),
-                std::slice::from_ref(particles.component_axis()),
-            )?;
-            let minimum = kernel.read(minimum);
-            let maximum = kernel.read(maximum);
-            require(&mut kernel, &position, &[&minimum, &maximum])?;
-            Some((minimum, maximum))
-        } else {
-            None
-        };
+        let vacancies = kernel.read(&springs.vacancies);
+        let vacancy_count = kernel.read(&springs.vacancy_count);
+        let occupied_slots = kernel.read(&springs.occupied_slots);
+        let initialized = kernel.read(&springs.topology_initialized);
+        let break_distance = (!healing).then(|| kernel.read(&self.break_distance));
+        let healing_radius = healing.then(|| kernel.read(&self.healing_radius));
+        let healing_stiffness = healing.then(|| kernel.read(&self.healing_stiffness));
+        let rest_length_scale = healing.then(|| kernel.read(&self.rest_length_scale));
+        let search_bounds =
+            if let Some((minimum, maximum)) = self.search_bounds.as_ref().filter(|_| healing) {
+                same_axes(
+                    minimum.axes(),
+                    std::slice::from_ref(particles.component_axis()),
+                )?;
+                let minimum = kernel.read(minimum);
+                let maximum = kernel.read(maximum);
+                require(&mut kernel, &position, &[&minimum, &maximum])?;
+                Some((minimum, maximum))
+            } else {
+                None
+            };
         let next_endpoints = kernel.write_result_to(springs.endpoint_ordinals_mut());
         let next_stiffness = kernel.write_result_to(springs.stiffness_mut());
         let next_rest_length = kernel.write_result_to(springs.rest_length_mut());
         let next_active = kernel.write_result_to(springs.active_mut());
         let next_window = kernel.write_result_to(springs.window_mut());
+        let next_vacancies = kernel.write_result_to(&mut springs.vacancies);
+        let next_vacancy_count = kernel.write_result_to(&mut springs.vacancy_count);
+        let next_occupied_slots = kernel.write_result_to(&mut springs.occupied_slots);
+        let next_initialized = kernel.write_result_to(&mut springs.topology_initialized);
         require(
             &mut kernel,
             &position,
-            &[
-                &stiffness,
-                &rest_length,
-                &break_distance,
-                &healing_radius,
-                &healing_stiffness,
-                &rest_length_scale,
-                &next_stiffness,
-                &next_rest_length,
-            ],
+            &[&stiffness, &rest_length, &next_stiffness, &next_rest_length],
         )?;
+        for parameter in [
+            &break_distance,
+            &healing_radius,
+            &healing_stiffness,
+            &rest_length_scale,
+        ]
+        .into_iter()
+        .flatten()
+        {
+            require(&mut kernel, &position, &[parameter])?;
+        }
         kernel.require_same_representation(&endpoints, &next_endpoints)?;
         lower_real(
             kernel,
@@ -163,6 +199,16 @@ impl SpringRemodeling {
                 next_active,
                 next_window,
                 search_bounds,
+                vacancies,
+                vacancy_count,
+                occupied_slots,
+                initialized,
+                next_vacancies,
+                next_vacancy_count,
+                next_occupied_slots,
+                next_initialized,
+                vacancy_kind: IntegerKind::Usize,
+                count_kind: IntegerKind::Usize,
                 dimension: particles.component_axis().len(),
                 kind: IntegerKind::Usize,
             },
@@ -181,10 +227,10 @@ struct Remodel {
     active: KernelPort,
     structural: KernelPort,
     window: KernelPort,
-    break_distance: KernelPort,
-    healing_radius: KernelPort,
-    healing_stiffness: KernelPort,
-    rest_length_scale: KernelPort,
+    break_distance: Option<KernelPort>,
+    healing_radius: Option<KernelPort>,
+    healing_stiffness: Option<KernelPort>,
+    rest_length_scale: Option<KernelPort>,
     next_endpoints: KernelPort,
     next_stiffness: KernelPort,
     next_rest_length: KernelPort,
@@ -193,10 +239,22 @@ struct Remodel {
     search_bounds: Option<(KernelPort, KernelPort)>,
     dimension: usize,
     kind: IntegerKind,
+    vacancies: KernelPort,
+    vacancy_count: KernelPort,
+    occupied_slots: KernelPort,
+    initialized: KernelPort,
+    next_vacancies: KernelPort,
+    next_vacancy_count: KernelPort,
+    next_occupied_slots: KernelPort,
+    next_initialized: KernelPort,
+    vacancy_kind: IntegerKind,
+    count_kind: IntegerKind,
 }
 impl RealOperation for Remodel {
     fn bind(&mut self, binding: &KernelBinding) -> Result<()> {
         self.kind = integer_kind(binding.argument(&self.endpoints)?)?;
+        self.vacancy_kind = integer_kind(binding.argument(&self.vacancies)?)?;
+        self.count_kind = integer_kind(binding.argument(&self.vacancy_count)?)?;
         Ok(())
     }
     fn apply<R: Real>(
@@ -225,11 +283,19 @@ impl Remodel {
         let active = inputs.read::<bool>(&self.active)?;
         let structural = inputs.read::<bool>(&self.structural)?;
         let window = inputs.read::<bool>(&self.window)?;
-        let breaking = inputs.read::<R>(&self.break_distance)?.get(0)?;
-        let radius = inputs.read::<R>(&self.healing_radius)?.get(0)?;
-        let new_stiffness = inputs.read::<R>(&self.healing_stiffness)?.get(0)?;
-        let rest_scale = inputs.read::<R>(&self.rest_length_scale)?.get(0)?;
-        if breaking <= R::zero() || radius <= R::zero() || rest_scale < R::zero() {
+        let read_parameter = |port: &Option<KernelPort>| {
+            port.as_ref()
+                .map(|port| inputs.read::<R>(port)?.get(0))
+                .transpose()
+        };
+        let breaking = read_parameter(&self.break_distance)?;
+        let radius = read_parameter(&self.healing_radius)?;
+        let new_stiffness = read_parameter(&self.healing_stiffness)?.unwrap_or_else(R::zero);
+        let rest_scale = read_parameter(&self.rest_length_scale)?.unwrap_or_else(R::zero);
+        if breaking.is_some_and(|value| value <= R::zero())
+            || radius.is_some_and(|value| value <= R::zero())
+            || rest_scale < R::zero()
+        {
             return Err(domain_error(
                 "breaking/healing distances must be positive and rest-length scale nonnegative",
             ));
@@ -239,7 +305,8 @@ impl Remodel {
             .checked_mul(
                 2 * std::mem::size_of::<E>()
                     + 2 * std::mem::size_of::<R>()
-                    + 2 * std::mem::size_of::<bool>(),
+                    + 3 * std::mem::size_of::<bool>()
+                    + std::mem::size_of::<usize>(),
             )
             .and_then(|n| n.checked_add(position.len().checked_mul(std::mem::size_of::<R>())?))
             .ok_or_else(|| domain_error("spring remodeling workspace overflow"))?;
@@ -253,13 +320,16 @@ impl Remodel {
                     vec![false; edges],
                     vec![false; edges],
                     vec![R::zero(); position.len()],
+                    Vec::<usize>::with_capacity(edges),
+                    vec![false; edges],
                 ))
             })
             .map_err(execution_error)?;
-        let (new_endpoints, stiffnesses, rests, flags, windows, positions) = inputs
-            .context()
-            .host_mut(&mut workspace)
-            .map_err(execution_error)?;
+        let (new_endpoints, stiffnesses, rests, flags, windows, positions, free_slots, seen) =
+            inputs
+                .context()
+                .host_mut(&mut workspace)
+                .map_err(execution_error)?;
         for (out, value) in new_endpoints.iter_mut().zip(endpoints.iter()) {
             *out = value;
         }
@@ -277,6 +347,64 @@ impl Remodel {
         }
         for (out, value) in positions.iter_mut().zip(position.iter()) {
             *out = value;
+        }
+        let initialized = inputs.read::<bool>(&self.initialized)?.get(0)?;
+        let mut occupied = if initialized {
+            usize::try_from(read_counter(inputs, &self.occupied_slots, self.count_kind)?)
+                .map_err(|_| domain_error("spring occupied range exceeds native addressing"))?
+        } else {
+            0
+        };
+        let old_count = if initialized {
+            usize::try_from(read_counter(inputs, &self.vacancy_count, self.count_kind)?)
+                .map_err(|_| domain_error("spring vacancy count exceeds native addressing"))?
+        } else {
+            0
+        };
+        if occupied > edges || old_count > occupied {
+            return Err(domain_error(
+                "spring vacancy history exceeds declared capacity",
+            ));
+        }
+        if initialized {
+            let history = read_integer_vector(inputs, &self.vacancies, self.vacancy_kind)?;
+            for &entry in inputs
+                .context()
+                .host(&history)
+                .map_err(execution_error)?
+                .iter()
+                .take(old_count)
+            {
+                let slot = usize::try_from(entry)
+                    .map_err(|_| domain_error("invalid spring vacancy ordinal"))?;
+                if slot >= occupied || seen[slot] {
+                    return Err(domain_error("invalid or repeated spring vacancy ordinal"));
+                }
+                seen[slot] = true;
+                if !flags[slot] && !structural.get(slot)? {
+                    free_slots.push(slot);
+                }
+            }
+        }
+        // Raw mathematical flag edits are reconciled in increasing slot order.
+        // Existing LIFO history is retained for every untouched vacant slot.
+        for (slot, &active) in flags.iter().enumerate() {
+            if active || structural.get(slot)? {
+                occupied = occupied.max(slot + 1);
+            }
+        }
+        if !initialized {
+            for slot in (0..occupied).rev() {
+                if !flags[slot] && !structural.get(slot)? {
+                    free_slots.push(slot);
+                }
+            }
+        } else {
+            for slot in 0..occupied {
+                if !flags[slot] && !structural.get(slot)? && !seen[slot] {
+                    free_slots.push(slot);
+                }
+            }
         }
         let endpoint = |value: E| {
             value
@@ -319,10 +447,13 @@ impl Remodel {
                     "active spring rest length must be nonnegative",
                 ));
             }
-            if !structural.get(edge)? {
+            if let Some(breaking) = breaking
+                && !structural.get(edge)?
+            {
                 let length = distance(a, b)?;
                 if length <= R::epsilon() || length > breaking {
                     flags[edge] = false;
+                    free_slots.push(edge);
                 }
             }
         }
@@ -336,48 +467,56 @@ impl Remodel {
         let search_bounds = search_bounds
             .as_ref()
             .map(|(minimum, maximum)| (minimum, maximum));
-        R::visit_candidates(
-            inputs,
-            positions,
-            self.dimension,
-            radius,
-            search_bounds,
-            |a, b| {
-                if !alive.get(a)? || !alive.get(b)? || rigid.get(a)? || rigid.get(b)? {
-                    return Ok(());
-                }
-                let length = distance(a, b)?;
-                if length <= R::epsilon() || length > radius {
-                    return Ok(());
-                }
-                let first = E::from(a).ok_or_else(|| {
-                    domain_error("healing endpoint exceeds its fixed representation")
-                })?;
-                let second = E::from(b).ok_or_else(|| {
-                    domain_error("healing endpoint exceeds its fixed representation")
-                })?;
-                if (0..edges).any(|edge| {
-                    flags[edge]
-                        && new_endpoints[edge * 2] == first
-                        && new_endpoints[edge * 2 + 1] == second
-                }) {
-                    return Ok(());
-                }
-                let free = (0..edges)
-                    .find(|&edge| !flags[edge] && !structural.get(edge).unwrap_or(true))
-                    .ok_or_else(|| {
-                        domain_error("spring healing exceeded the declared edge capacity")
+        if let Some(radius) = radius {
+            R::visit_candidates(
+                inputs,
+                positions,
+                self.dimension,
+                radius,
+                search_bounds,
+                |a, b| {
+                    if !alive.get(a)? || !alive.get(b)? || rigid.get(a)? || rigid.get(b)? {
+                        return Ok(());
+                    }
+                    let length = distance(a, b)?;
+                    if length <= R::epsilon() || length > radius {
+                        return Ok(());
+                    }
+                    let first = E::from(a).ok_or_else(|| {
+                        domain_error("healing endpoint exceeds its fixed representation")
                     })?;
-                new_endpoints[free * 2] = first;
-                new_endpoints[free * 2 + 1] = second;
-                stiffnesses[free] = new_stiffness;
-                rests[free] = length * rest_scale;
-                rests[free].validate()?;
-                flags[free] = true;
-                windows[free] = false;
-                Ok(())
-            },
-        )?;
+                    let second = E::from(b).ok_or_else(|| {
+                        domain_error("healing endpoint exceeds its fixed representation")
+                    })?;
+                    if (0..edges).any(|edge| {
+                        flags[edge]
+                            && new_endpoints[edge * 2] == first
+                            && new_endpoints[edge * 2 + 1] == second
+                    }) {
+                        return Ok(());
+                    }
+                    let free = if let Some(slot) = free_slots.pop() {
+                        slot
+                    } else if occupied < edges {
+                        let slot = occupied;
+                        occupied += 1;
+                        slot
+                    } else {
+                        return Err(domain_error(
+                            "spring healing exceeded the declared edge capacity",
+                        ));
+                    };
+                    new_endpoints[free * 2] = first;
+                    new_endpoints[free * 2 + 1] = second;
+                    stiffnesses[free] = new_stiffness;
+                    rests[free] = length * rest_scale;
+                    rests[free].validate()?;
+                    flags[free] = true;
+                    windows[free] = false;
+                    Ok(())
+                },
+            )?;
+        }
         outputs.write(&self.next_endpoints, |out: &mut [E]| {
             out.copy_from_slice(new_endpoints);
             Ok(())
@@ -396,6 +535,34 @@ impl Remodel {
         })?;
         outputs.write(&self.next_window, |out: &mut [bool]| {
             out.copy_from_slice(windows);
+            Ok(())
+        })?;
+        with_integer!(self.vacancy_kind, Vacancy, {
+            outputs.write(&self.next_vacancies, |out: &mut [Vacancy]| {
+                for (out, &slot) in out.iter_mut().zip(free_slots.iter()) {
+                    *out = Vacancy::try_from(slot).map_err(|_| {
+                        domain_error("spring vacancy ordinal exceeds its fixed representation")
+                    })?;
+                }
+                Ok(())
+            })?;
+        });
+        write_counter(
+            outputs,
+            &self.next_vacancy_count,
+            self.count_kind,
+            u64::try_from(free_slots.len())
+                .map_err(|_| domain_error("spring vacancy count exceeds u64"))?,
+        )?;
+        write_counter(
+            outputs,
+            &self.next_occupied_slots,
+            self.count_kind,
+            u64::try_from(occupied)
+                .map_err(|_| domain_error("spring occupied range exceeds u64"))?,
+        )?;
+        outputs.write(&self.next_initialized, |out: &mut [bool]| {
+            out[0] = true;
             Ok(())
         })
     }

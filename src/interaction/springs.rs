@@ -15,7 +15,7 @@ use staged_math::{
     domain::{Axis, Boolean, Integer, Real as RealDomain},
     execution::Update,
     kernel::{KernelBinding, KernelInputs, KernelOutputs, KernelPort, KernelUpdate},
-    scalar::IntegerBounds,
+    scalar::{IntegerBounds, Scalar},
     tensor::{Tensor, Vector},
 };
 /// Fixed-capacity physical spring slots. Endpoint ordinals are explicit native
@@ -23,6 +23,11 @@ use staged_math::{
 /// Active endpoints must be canonical (first < second), unique, and in range.
 pub struct SpringNetwork {
     particles: Axis,
+    /// Numerical slot history is private but checkpointed with every topology effect.
+    pub(super) vacancies: Tensor,
+    pub(super) vacancy_count: Scalar,
+    pub(super) occupied_slots: Scalar,
+    pub(super) topology_initialized: Scalar,
     endpoints: Tensor,
     stiffness: Vector,
     rest_length: Vector,
@@ -60,8 +65,28 @@ impl SpringNetwork {
         let window = Tensor::declare([edges.clone()])?.with_domain::<Boolean>()?;
         let minimum = Vector::declare(edges.clone())?.with_domain::<RealDomain>()?;
         let maximum = Vector::declare(edges.clone())?.with_domain::<RealDomain>()?;
+        // Library-owned bookkeeping has no user parameter or alternate setter.
+        // Its first topology effect derives the occupied range from initialized flags.
+        let mut vacancies = Tensor::declare([edges.clone()])?
+            .with_domain::<Integer>()?
+            .with_integer_bounds(IntegerBounds::inclusive(
+                0_u128..=edges.len().saturating_sub(1) as u128,
+            )?)?;
+        vacancies.with_initializer(staged_math::initialization::zeros())?;
+        let mut vacancy_count = Scalar::declare()?
+            .with_integer_bounds(IntegerBounds::inclusive(0_u128..=edges.len() as u128)?)?;
+        vacancy_count.with_initializer(staged_math::integer!(0))?;
+        let mut occupied_slots = Scalar::declare()?
+            .with_integer_bounds(IntegerBounds::inclusive(0_u128..=edges.len() as u128)?)?;
+        occupied_slots.with_initializer(staged_math::integer!(0))?;
+        let mut topology_initialized = Scalar::declare()?.with_domain::<Boolean>()?;
+        topology_initialized.with_initializer(false)?;
         Ok(Self {
             particles,
+            vacancies,
+            vacancy_count,
+            occupied_slots,
+            topology_initialized,
             endpoints,
             stiffness: Vector::declare(edges.clone())?.with_domain::<RealDomain>()?,
             rest_length: Vector::declare(edges)?.with_domain::<RealDomain>()?,

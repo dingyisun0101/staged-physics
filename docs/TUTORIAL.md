@@ -54,5 +54,23 @@ explicit ABI; finite observed initial values alone never establish a lifetime bo
 No physical declaration attaches default numeric sources. Initial flags, zero
 acceleration, disabled cutoffs and zero thermostat counters are explicit deferred
 recipes. This preserves late batch initialization without hidden defaults that would
-reject a user's source. The three ergonomics rounds will evaluate composition of
-these source groups in the actual downstream projects.
+reject a user's source. The [three ergonomics rounds](ERGONOMICS.md) document how these source groups
+compose in the actual downstream projects. Internal topology bookkeeping has
+library-owned deferred bootstrap sources; callers do not initialize or edit that
+private implementation state.
+
+
+## Independent actions and observations
+
+Breaking and healing are independent effects. Initialize only the selected action's
+parameters, then compose `remodeling.break_springs(&particles, &mut springs)?` and
+`remodeling.heal_springs(&particles, &mut springs)?` in that order when both are
+required. Do not invent a numeric sentinel to disable an action. Existing
+mathematical accessors supply distance, stiffness and length parameters.
+
+Kinetic and Ising measurements select their destination last. For example,
+`IsingEnergy::declare(&spins, &endpoints, &couplings, &fields)` describes the exact
+integral Hamiltonian; `.write_result_to(&mut energy)?` returns its deferred effect.
+Execute it in the ordinary mathematical plan. This writes the energy owner while
+leaving spins, fields and couplings unchanged. It is independent of any particular
+spin dynamics.

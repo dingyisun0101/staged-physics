@@ -194,13 +194,9 @@ fn exact_ising_energy_and_overflow_are_checked() -> Result<()> {
     couplings.with_initializer(vec![4_i64])?;
     let mut energy = Scalar::declare()?.with_representation::<i64>()?;
     energy.with_initializer(0_i64)?;
-    let mut program = UpdatePlan::ordered((IsingEnergy::declare().evaluate(
-        &spins,
-        &pairs,
-        &couplings,
-        &fields,
-        &mut energy,
-    )?,));
+    let mut program =
+        UpdatePlan::ordered((IsingEnergy::declare(&spins, &pairs, &couplings, &fields)
+            .write_result_to(&mut energy)?,));
     program.materialize(&ExecutionContext::cpu()?)?;
     program.execute()?;
     assert_eq!(energy.observe()?.native_value::<i64>()?, -1);
@@ -259,13 +255,9 @@ fn ising_observable_accepts_all_integer_widths_and_reports_exact_overflow() -> R
             couplings.with_initializer(vec![4 as $native])?;
             let mut energy = Scalar::declare()?.with_representation::<$native>()?;
             energy.with_initializer(0 as $native)?;
-            let mut program = UpdatePlan::ordered((IsingEnergy::declare().evaluate(
-                &spins,
-                &pairs,
-                &couplings,
-                &fields,
-                &mut energy,
-            )?,));
+            let mut program =
+                UpdatePlan::ordered((IsingEnergy::declare(&spins, &pairs, &couplings, &fields)
+                    .write_result_to(&mut energy)?,));
             program.materialize(&ExecutionContext::cpu()?)?;
             program.execute()?;
             assert_eq!(energy.observe()?.native_value::<$native>()?, 5 as $native);
@@ -296,15 +288,11 @@ fn ising_observable_accepts_all_integer_widths_and_reports_exact_overflow() -> R
     couplings.with_initializer(Vec::<i8>::new())?;
     let mut energy = Scalar::declare()?.with_representation::<i128>()?;
     energy.with_initializer(0_i128)?;
-    let mut run = UpdatePlan::ordered((IsingEnergy::declare().evaluate(
-        &spins,
-        &pairs,
-        &couplings,
-        &fields,
-        &mut energy,
-    )?,))
-    .prepare(&ExecutionContext::cpu()?)?
-    .instantiate()?;
+    let mut run =
+        UpdatePlan::ordered((IsingEnergy::declare(&spins, &pairs, &couplings, &fields)
+            .write_result_to(&mut energy)?,))
+        .prepare(&ExecutionContext::cpu()?)?
+        .instantiate()?;
     assert!(
         run.execute()
             .unwrap_err()

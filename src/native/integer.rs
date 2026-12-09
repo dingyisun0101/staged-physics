@@ -1,6 +1,6 @@
 //! Exact independent integer representations, with no floating intermediary.
 use super::domain_error;
-#[cfg(all(not(feature = "cpu"), feature = "networks"))]
+#[cfg(all(not(feature = "cpu"), any(feature = "networks", feature = "particles")))]
 use crate::native::HostWorkspace;
 use num_traits::{FromPrimitive, ToPrimitive};
 use staged_math::{
@@ -122,7 +122,7 @@ pub(crate) fn write_counter(
 
 /// Admitted exact signed working values for integral physical algorithms. The
 /// authoritative owner's ABI is unchanged; values outside i128 error explicitly.
-#[cfg(feature = "networks")]
+#[cfg(any(feature = "networks", feature = "particles"))]
 pub(crate) fn read_integer_vector(
     inputs: &KernelInputs<'_>,
     port: &KernelPort,

@@ -50,3 +50,59 @@ summary. Its public state and influence slices are read-only observations. Cast
 and clone operations continue to return distinct ownership; reset replaces a
 run only after validating its replacement inputs. Its independent integer Ising
 engine must continue to use a separate implementation.
+
+OmniFluid permits breaking alone, healing alone, both, or neither. A combined
+remodeling method forced callers to supply irrelevant parameters or invent numeric
+sentinels. Replace that combined entry point with `break_springs` and
+`heal_springs`; compose both explicitly with an ordered plan when needed. Each
+captures only its own physical parameters. This is a split between two independently
+meaningful operations, not an additional convenience entry point or a boolean mode.
+
+The Ising observable had a separate `evaluate(..., destination)` grammar. It now
+uses the existing observation pattern:
+`IsingEnergy::declare(&spins, &endpoints, &couplings, &fields).write_result_to(&mut energy)`.
+This removes a method and keeps destination selection last, just like the kinetic
+observable. It neither advances spins nor creates a second energy representation.
+
+### Round 1: declaration and initialization
+
+The three migrated cores choose the primary real representation once at binding.
+Particle real roles agree through the physical schema; graph weights and fields
+agree through mathematical constraints. DSES label/count ABIs remain independent,
+using category/population lifetime bounds. Parameters may be assembled before
+initializers attach. Private launch adapters bridge already represented historical
+input once; they do not ask callers to select a type on every operation. No
+project-specific initialization constructor was added to physics.
+
+### Round 2: transitions and observations
+
+Fandong composes strict thresholding and influence refresh. OmniFluid composes
+mask sampling, independent breaking/healing, material coupling, force assembly,
+integration, boundary enforcement and optional stochastic effects in its scientific
+order. DSES retains its changing-abundance/event-order rules in one project kernel
+using physical categorical state. Generalizing that project policy into another
+physics method would duplicate composition and obscure scientific ownership.
+
+DSES's old ensemble also generated two host pairing buffers, although the numerical
+kernel already derived those indexed events. Remove the unused generators. Its
+existing pairing accessor exposes the resolved rule and seed; the shared scientific
+time supplies the sweep coordinate. No additional lifecycle API is needed.
+
+### Round 3: complete ownership and continuation
+
+OmniFluid now separates advancing the live authority from writing independent
+observations to adapter projections. A checkpoint is the existing mathematical
+`StateCheckpoint`, including private topology vacancy history and stochastic
+counters. The legacy Workflow adapter captures it only at requested checkpoint
+boundaries, including final capture. It adds no physical codec. A fresh-definition
+restore regression checks both precisions after springs break and the thermostat
+counter advances; the lower-layer regression additionally checks LIFO slot reuse.
+
+This is a numerical-core migration. The legacy OmniFluid Workflow adapter still
+maintains output projections, and actual external Workflow restart ingestion is
+not established by the core restore test. A future adapter update should compose
+the existing `Simulation`/`RunningSimulation` protocol so unsampled steps need no
+host projection; it should not introduce another recording hook. The known
+whole-process admission conflict with Fandong's planned 64 one-thread cases also
+remains outside this numerical change. Neither limitation is a reason to add
+project-specific APIs to math or physics.

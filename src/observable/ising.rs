@@ -13,25 +13,39 @@ use staged_math::{
 /// Every input and result keeps its own Integer ABI. Checked i128 working arithmetic
 /// errors on overflow or a value outside its range, without a floating intermediary.
 /// Analytic and decision-equivalent fields retain their distinct meanings.
-pub struct IsingEnergy;
-impl IsingEnergy {
-    /// Declares the Hamiltonian convention independently of a dynamics method.
-    pub fn declare() -> Self {
-        Self
+pub struct IsingEnergy<'state> {
+    spins: &'state Tensor,
+    endpoint_ordinals: &'state Tensor,
+    couplings: &'state Tensor,
+    fields: &'state Tensor,
+}
+impl<'state> IsingEnergy<'state> {
+    /// Declares the Hamiltonian independently of dynamics and destination ownership.
+    pub fn declare(
+        spins: &'state Tensor,
+        endpoint_ordinals: &'state Tensor,
+        couplings: &'state Tensor,
+        fields: &'state Tensor,
+    ) -> Self {
+        Self {
+            spins,
+            endpoint_ordinals,
+            couplings,
+            fields,
+        }
     }
     /// Describes exact energy. Endpoints are explicit zero-based native ordinals.
     /// Edge lists are canonical non-self pairs, with each interaction counted once.
     /// Inputs and destination require ordinary math lifetime bounds or explicit ABIs.
     ///
     /// Returns a deferred effect. Numerical state changes only when the composed run executes.
-    pub fn evaluate(
-        &self,
-        spins: &Tensor,
-        endpoint_ordinals: &Tensor,
-        couplings: &Tensor,
-        fields: &Tensor,
-        destination: &mut Scalar,
-    ) -> Result<Update> {
+    pub fn write_result_to(self, destination: &mut Scalar) -> Result<Update> {
+        let Self {
+            spins,
+            endpoint_ordinals,
+            couplings,
+            fields,
+        } = self;
         if spins.axes() != fields.axes()
             || endpoint_ordinals.axes().len() != 2
             || endpoint_ordinals.axes()[1].len() != 2

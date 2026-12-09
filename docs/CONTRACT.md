@@ -1,8 +1,9 @@
-# Physical contract and phase 1–2 scope
+# Physical contract and qualification scope
 
 Approved scope: physical contracts, independently usable layers and focused working
-components for OmniFluid, DSES and Fandong. Production numerical-core migration,
-three ergonomics rounds and performance/release qualification are phases 3–4.
+components for OmniFluid, DSES and Fandong. The three project numerical cores now compose these layers. Performance/release
+qualification remains a separate gate; numerical migration does not establish a
+production campaign cutover.
 
 ## Ownership and independent layers
 
@@ -36,7 +37,7 @@ the run under math's contract; no general rollback for backend commit failure is
 claimed. Ordered effects see previous writes; simultaneous effects share starting
 state. Ordered categorical events remain ordered within their effect boundary.
 Inverse mass is authoritative, avoiding inconsistent stored mass pairs. Checkpoints
-retain clocks, stochastic coordinates and topology; initializers never rerun on restore.
+retain clocks, stochastic coordinates, topology and ordered vacancy reuse history; initializers never rerun on restore.
 
 ## Representations, units and indices
 

@@ -1,0 +1,556 @@
+{
+  "scope": "CPU full frozen core migration, before subsequent checkpoint/API/performance refinements",
+  "qualification": {
+    "baseline_manifest_sha256": "b213aba570586bf50e3c7f7c05beb68aa67fcf062bbac33993f4af22c3fc5dc3",
+    "old_source_built": false,
+    "baseline_producer_executed": false,
+    "compiler": "rustc 1.97.0 (2d8144b78 2026-07-07)\nbinary: rustc\ncommit-hash: 2d8144b7880597b6e6d3dfd63a9a9efae3f533d3\ncommit-date: 2026-07-07\nhost: x86_64-unknown-linux-gnu\nrelease: 1.97.0\nLLVM version: 22.1.6\n",
+    "hardware": "Architecture:                            x86_64\nCPU op-mode(s):                          32-bit, 64-bit\nAddress sizes:                           39 bits physical, 48 bits virtual\nByte Order:                              Little Endian\nCPU(s):                                  32\nOn-line CPU(s) list:                     0-31\nVendor ID:                               GenuineIntel\nModel name:                              13th Gen Intel(R) Core(TM) i9-13900KF\nCPU family:                              6\nModel:                                   183\nThread(s) per core:                      2\nCore(s) per socket:                      24\nSocket(s):                               1\nStepping:                                1\nCPU(s) scaling MHz:                      65%\nCPU max MHz:                             5300.0000\nCPU min MHz:                             800.0000\nBogoMIPS:                                5990.40\nFlags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc art arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq dtes64 monitor ds_cpl vmx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb intel_pt sha_ni xsaveopt xsavec xgetbv1 xsaves split_lock_detect user_shstk avx_vnni dtherm ida arat pln pts hwp hwp_notify hwp_act_window hwp_epp hwp_pkg_req hfi vnmi umip pku ospke waitpkg gfni vaes vpclmulqdq rdpid movdiri movdir64b fsrm md_clear serialize arch_lbr ibt flush_l1d arch_capabilities\nVirtualization:                          VT-x\nL1d cache:                               896 KiB (24 instances)\nL1i cache:                               1.3 MiB (24 instances)\nL2 cache:                                32 MiB (12 instances)\nL3 cache:                                36 MiB (1 instance)\nNUMA node(s):                            1\nNUMA node0 CPU(s):                       0-31\nVulnerability Gather data sampling:      Not affected\nVulnerability Ghostwrite:                Not affected\nVulnerability Indirect target selection: Not affected\nVulnerability Itlb multihit:             Not affected\nVulnerability L1tf:                      Not affected\nVulnerability Mds:                       Not affected\nVulnerability Meltdown:                  Not affected\nVulnerability Mmio stale data:           Not affected\nVulnerability Old microcode:             Not affected\nVulnerability Reg file data sampling:    Mitigation; Clear Register File\nVulnerability Retbleed:                  Not affected\nVulnerability Spec rstack overflow:      Not affected\nVulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl\nVulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization\nVulnerability Spectre v2:                Mitigation; Enhanced / Automatic IBRS; IBPB conditional; PBRSB-eIBRS SW sequence; BHI BHI_DIS_S\nVulnerability Srbds:                     Not affected\nVulnerability Tsa:                       Not affected\nVulnerability Tsx async abort:           Not affected\nVulnerability Vmscape:                   Mitigation; IBPB before exit to userspace\n",
+    "release": {
+      "opt_level": 3,
+      "lto": "fat",
+      "codegen_units": 1,
+      "fast_math": false
+    },
+    "dependency_policy": "Record the new pinned dependency graph; a new backend necessarily adds dependencies. Numerical expectations stay immutable.",
+    "applications": {
+      "omni": {
+        "sources": {
+          "application": {
+            "revision": "73511d0b1f85d928d1b0cfc551e9b41b6b11a322",
+            "tree_sha256": "508f14d868fa87285153c72d966809b26bdfbb651c2a02d5aa58366cf0bc6b60",
+            "dirty": true
+          },
+          "physics": {
+            "revision": "5a17e934575e3911d54e118af970a60dfba61b24",
+            "tree_sha256": "f22e5108891eadd29e4566ef10758c133875a00cb7295fc8eac9010bb2583b5d",
+            "dirty": true
+          },
+          "legacy_input_adapter": {
+            "revision": "bbf9763cdaa66dad1c229a9aee2708d19423269a",
+            "tree_sha256": "3a61375efd246078c9ebc271d27d2acab71007716ba9b3cc640794e8aff6aa1a",
+            "dirty": false
+          }
+        },
+        "template_sha256": "e47cf0bcb27594852238ad5eac54651750a48a3833b174698c5ccb389b4a0f07",
+        "lock_sha256": "53a6c374ad205bb70d7c9536e73cace44f29c7ebfd6a5ec7f5a35c0ee19e10fc",
+        "external_dependencies_sha256": "8bfd23cb8c9eeb51d4f331deb06f2d9b7fad62dac436e08d462142eae7d5477a",
+        "checks": [
+          {
+            "precision": "f32",
+            "workers": 1,
+            "affinity": [
+              0
+            ],
+            "mode": "trace",
+            "repeat": 0,
+            "exact": true,
+            "sha256": "9fcc399c1fcdb0b92a2d467a6cd5354e5330ae177b5e44b1370cb24a789698e2"
+          },
+          {
+            "precision": "f32",
+            "workers": 1,
+            "affinity": [
+              0
+            ],
+            "mode": "trace",
+            "repeat": 1,
+            "exact": true,
+            "sha256": "9fcc399c1fcdb0b92a2d467a6cd5354e5330ae177b5e44b1370cb24a789698e2"
+          },
+          {
+            "precision": "f64",
+            "workers": 1,
+            "affinity": [
+              0
+            ],
+            "mode": "trace",
+            "repeat": 0,
+            "exact": true,
+            "sha256": "3d20886374d1071f2977a411707fe3ff3dc8cde0c11519fd1b15ed6868204cd2"
+          },
+          {
+            "precision": "f64",
+            "workers": 1,
+            "affinity": [
+              0
+            ],
+            "mode": "trace",
+            "repeat": 1,
+            "exact": true,
+            "sha256": "3d20886374d1071f2977a411707fe3ff3dc8cde0c11519fd1b15ed6868204cd2"
+          },
+          {
+            "precision": "f32",
+            "workers": 4,
+            "affinity": [
+              0,
+              2,
+              4,
+              6
+            ],
+            "mode": "trace",
+            "repeat": 0,
+            "exact": true,
+            "sha256": "9fcc399c1fcdb0b92a2d467a6cd5354e5330ae177b5e44b1370cb24a789698e2"
+          },
+          {
+            "precision": "f32",
+            "workers": 4,
+            "affinity": [
+              0,
+              2,
+              4,
+              6
+            ],
+            "mode": "trace",
+            "repeat": 1,
+            "exact": true,
+            "sha256": "9fcc399c1fcdb0b92a2d467a6cd5354e5330ae177b5e44b1370cb24a789698e2"
+          },
+          {
+            "precision": "f64",
+            "workers": 4,
+            "affinity": [
+              0,
+              2,
+              4,
+              6
+            ],
+            "mode": "trace",
+            "repeat": 0,
+            "exact": true,
+            "sha256": "3d20886374d1071f2977a411707fe3ff3dc8cde0c11519fd1b15ed6868204cd2"
+          },
+          {
+            "precision": "f64",
+            "workers": 4,
+            "affinity": [
+              0,
+              2,
+              4,
+              6
+            ],
+            "mode": "trace",
+            "repeat": 1,
+            "exact": true,
+            "sha256": "3d20886374d1071f2977a411707fe3ff3dc8cde0c11519fd1b15ed6868204cd2"
+          }
+        ],
+        "timings": []
+      },
+      "dses": {
+        "sources": {
+          "application": {
+            "revision": "b14427e9e8d66a7b36e307ba8671239772a0f925",
+            "tree_sha256": "eb5e007e70851db9b59ed40353506c7f43015f2f7c8441e71b495a4f43f297df",
+            "dirty": true
+          },
+          "physics": {
+            "revision": "5a17e934575e3911d54e118af970a60dfba61b24",
+            "tree_sha256": "f22e5108891eadd29e4566ef10758c133875a00cb7295fc8eac9010bb2583b5d",
+            "dirty": true
+          },
+          "legacy_input_adapter": {
+            "revision": "bbf9763cdaa66dad1c229a9aee2708d19423269a",
+            "tree_sha256": "3a61375efd246078c9ebc271d27d2acab71007716ba9b3cc640794e8aff6aa1a",
+            "dirty": false
+          }
+        },
+        "template_sha256": "52fc1e999f11cb563fb7a64bf75142a4ca6cc989f715124be91251748b88b248",
+        "lock_sha256": "2d5372b88f9a2e7b828d429535d11872949d80b562ac80324ac4c61b9a965b9d",
+        "external_dependencies_sha256": "7e1aed1b30f33ebeee044e2c0f6c74f22085afa41ea3ff826b7592aa7a4edf20",
+        "checks": [
+          {
+            "precision": "f32",
+            "workers": 1,
+            "affinity": [
+              0
+            ],
+            "mode": "trace",
+            "repeat": 0,
+            "exact": true,
+            "sha256": "763ee466197645acec69c7644df5665ed6ce40dfff6c92f6c26d17825adb4824"
+          },
+          {
+            "precision": "f32",
+            "workers": 1,
+            "affinity": [
+              0
+            ],
+            "mode": "trace",
+            "repeat": 1,
+            "exact": true,
+            "sha256": "763ee466197645acec69c7644df5665ed6ce40dfff6c92f6c26d17825adb4824"
+          },
+          {
+            "precision": "f64",
+            "workers": 1,
+            "affinity": [
+              0
+            ],
+            "mode": "trace",
+            "repeat": 0,
+            "exact": true,
+            "sha256": "e655ff9780542d72362e9e55ec0f1a949c052923115511688a67c3b77cff1cbd"
+          },
+          {
+            "precision": "f64",
+            "workers": 1,
+            "affinity": [
+              0
+            ],
+            "mode": "trace",
+            "repeat": 1,
+            "exact": true,
+            "sha256": "e655ff9780542d72362e9e55ec0f1a949c052923115511688a67c3b77cff1cbd"
+          },
+          {
+            "precision": "f32",
+            "workers": 4,
+            "affinity": [
+              0,
+              2,
+              4,
+              6
+            ],
+            "mode": "trace",
+            "repeat": 0,
+            "exact": true,
+            "sha256": "763ee466197645acec69c7644df5665ed6ce40dfff6c92f6c26d17825adb4824"
+          },
+          {
+            "precision": "f32",
+            "workers": 4,
+            "affinity": [
+              0,
+              2,
+              4,
+              6
+            ],
+            "mode": "trace",
+            "repeat": 1,
+            "exact": true,
+            "sha256": "763ee466197645acec69c7644df5665ed6ce40dfff6c92f6c26d17825adb4824"
+          },
+          {
+            "precision": "f64",
+            "workers": 4,
+            "affinity": [
+              0,
+              2,
+              4,
+              6
+            ],
+            "mode": "trace",
+            "repeat": 0,
+            "exact": true,
+            "sha256": "e655ff9780542d72362e9e55ec0f1a949c052923115511688a67c3b77cff1cbd"
+          },
+          {
+            "precision": "f64",
+            "workers": 4,
+            "affinity": [
+              0,
+              2,
+              4,
+              6
+            ],
+            "mode": "trace",
+            "repeat": 1,
+            "exact": true,
+            "sha256": "e655ff9780542d72362e9e55ec0f1a949c052923115511688a67c3b77cff1cbd"
+          }
+        ],
+        "timings": []
+      },
+      "fandong": {
+        "sources": {
+          "application": {
+            "revision": "ff6f54d9507f442fa94df857de3045141d43ec37",
+            "tree_sha256": "cb0b32d81f444453829f4ef6b2d62bafc8ad64b75eabd6961c3e6845b1feb35d",
+            "dirty": true
+          },
+          "physics": {
+            "revision": "5a17e934575e3911d54e118af970a60dfba61b24",
+            "tree_sha256": "f22e5108891eadd29e4566ef10758c133875a00cb7295fc8eac9010bb2583b5d",
+            "dirty": true
+          },
+          "legacy_input_adapter": {
+            "revision": "bbf9763cdaa66dad1c229a9aee2708d19423269a",
+            "tree_sha256": "3a61375efd246078c9ebc271d27d2acab71007716ba9b3cc640794e8aff6aa1a",
+            "dirty": false
+          }
+        },
+        "template_sha256": "4f051e9122a04bd2031743883617b25cc8831f685e13032e32680043f6b8297b",
+        "lock_sha256": "2579a48f3fb550e51ba181a1bc1f5db3ae9419d13da1589cc20a90bd2350eaa2",
+        "external_dependencies_sha256": "39fc7908b74b55d7b03ed90bd00dec685f6f50aaac1640d9ba43b2b7e773fdfc",
+        "checks": [
+          {
+            "precision": "f32",
+            "workers": 1,
+            "affinity": [
+              0
+            ],
+            "mode": "trace",
+            "repeat": 0,
+            "exact": true,
+            "sha256": "2fdb9c36a6a513495e575db0a8b65e1961103893298294f358b8b0d5a0fec4cc"
+          },
+          {
+            "precision": "f32",
+            "workers": 1,
+            "affinity": [
+              0
+            ],
+            "mode": "trace",
+            "repeat": 1,
+            "exact": true,
+            "sha256": "2fdb9c36a6a513495e575db0a8b65e1961103893298294f358b8b0d5a0fec4cc"
+          },
+          {
+            "precision": "f64",
+            "workers": 1,
+            "affinity": [
+              0
+            ],
+            "mode": "trace",
+            "repeat": 0,
+            "exact": true,
+            "sha256": "3be743fdac7d54c71ed1983b2cbbb51107e0127b67e5fa1a29725fa264180cbb"
+          },
+          {
+            "precision": "f64",
+            "workers": 1,
+            "affinity": [
+              0
+            ],
+            "mode": "trace",
+            "repeat": 1,
+            "exact": true,
+            "sha256": "3be743fdac7d54c71ed1983b2cbbb51107e0127b67e5fa1a29725fa264180cbb"
+          },
+          {
+            "precision": "f32",
+            "workers": 4,
+            "affinity": [
+              0,
+              2,
+              4,
+              6
+            ],
+            "mode": "trace",
+            "repeat": 0,
+            "exact": true,
+            "sha256": "2fdb9c36a6a513495e575db0a8b65e1961103893298294f358b8b0d5a0fec4cc"
+          },
+          {
+            "precision": "f32",
+            "workers": 4,
+            "affinity": [
+              0,
+              2,
+              4,
+              6
+            ],
+            "mode": "trace",
+            "repeat": 1,
+            "exact": true,
+            "sha256": "2fdb9c36a6a513495e575db0a8b65e1961103893298294f358b8b0d5a0fec4cc"
+          },
+          {
+            "precision": "f64",
+            "workers": 4,
+            "affinity": [
+              0,
+              2,
+              4,
+              6
+            ],
+            "mode": "trace",
+            "repeat": 0,
+            "exact": true,
+            "sha256": "3be743fdac7d54c71ed1983b2cbbb51107e0127b67e5fa1a29725fa264180cbb"
+          },
+          {
+            "precision": "f64",
+            "workers": 4,
+            "affinity": [
+              0,
+              2,
+              4,
+              6
+            ],
+            "mode": "trace",
+            "repeat": 1,
+            "exact": true,
+            "sha256": "3be743fdac7d54c71ed1983b2cbbb51107e0127b67e5fa1a29725fa264180cbb"
+          }
+        ],
+        "timings": []
+      }
+    }
+  },
+  "resource_limits": {
+    "policy": "one active task job; verified physical CPU/RAM ceiling; record actual mixed placement",
+    "resource_fraction": 0.3,
+    "command": [
+      "env",
+      "CARGO_HOME=/home/acht/Documents/dev/ChatGPT/Science-tools/Physics-in-Parallel/target/staged-cargo-home",
+      "CARGO_TARGET_DIR=/home/acht/Documents/dev/ChatGPT/Science-tools/Physics-in-Parallel/target/staged-build",
+      "CARGO_INCREMENTAL=0",
+      "CARGO_PROFILE_DEV_DEBUG=0",
+      "CARGO_PROFILE_TEST_DEBUG=0",
+      "python3",
+      "tools/check_downstream.py",
+      "--output",
+      "/tmp/physics-phase3-frozen",
+      "--repos",
+      "omni",
+      "dses",
+      "fandong"
+    ],
+    "visible_cpu_count": 32,
+    "physical_memory_bytes": 32881106944,
+    "allowed_cpus": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "cpu_equivalents": 9,
+    "memory_limit_bytes": 8589934592,
+    "verified": {
+      "cpu.max": [
+        900000,
+        100000
+      ],
+      "memory.max": 8589934592,
+      "cgroup": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/staged-verification-20261209T073718322476Z.scope"
+    },
+    "exit_code": 0,
+    "usage": {
+      "cpu.stat": "usage_usec 1511968167\nuser_usec 1458914090\nsystem_usec 53054076\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 15613\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0",
+      "memory.peak": "7516876800",
+      "memory.events": "low 0\nhigh 10167\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+    }
+  },
+  "later_focused_checks": [
+    {
+      "repo": "OmniFluid",
+      "command": [
+        "cargo",
+        "--config",
+        "patch.crates-io.physics_in_parallel.path=\"../Physics-in-Parallel\"",
+        "test",
+        "--locked",
+        "--offline",
+        "--lib",
+        "--",
+        "--test-threads=1"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 8.076340560000972
+    },
+    {
+      "repo": "DSES-simulator",
+      "command": [
+        "cargo",
+        "--config",
+        "patch.crates-io.physics_in_parallel.path=\"../Physics-in-Parallel\"",
+        "test",
+        "--locked",
+        "--offline",
+        "--lib",
+        "--test",
+        "ensemble",
+        "--",
+        "--test-threads=1"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 26.445919443001912
+    },
+    {
+      "repo": "fandong",
+      "command": [
+        "cargo",
+        "--config",
+        "patch.crates-io.physics_in_parallel.path=\"../Physics-in-Parallel\"",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "fandong-core",
+        "--tests",
+        "--",
+        "--test-threads=1"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 4.5821955040009925
+    },
+    {
+      "repo": "staged-physics",
+      "command": [
+        "python3",
+        "tools/qualify.py"
+      ],
+      "exit_code": 0,
+      "elapsed_seconds": 31.32828309600154
+    }
+  ],
+  "later_resource_limits": {
+    "policy": "one active task job; verified physical CPU/RAM ceiling; record actual mixed placement",
+    "resource_fraction": 0.3,
+    "command": [
+      "env",
+      "CARGO_HOME=/home/acht/Documents/dev/ChatGPT/Science-tools/Physics-in-Parallel/target/staged-cargo-home",
+      "CARGO_TARGET_DIR=/home/acht/Documents/dev/ChatGPT/Science-tools/Physics-in-Parallel/target/staged-build",
+      "CARGO_INCREMENTAL=0",
+      "CARGO_PROFILE_DEV_DEBUG=0",
+      "CARGO_PROFILE_TEST_DEBUG=0",
+      "STAGED_VERIFICATION_DIR=/tmp/physics-latest-qualification",
+      "python3",
+      "/tmp/physics-latest-checks.py"
+    ],
+    "visible_cpu_count": 32,
+    "physical_memory_bytes": 32881106944,
+    "allowed_cpus": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "cpu_equivalents": 9,
+    "memory_limit_bytes": 8589934592,
+    "verified": {
+      "cpu.max": [
+        900000,
+        100000
+      ],
+      "memory.max": 8589934592,
+      "cgroup": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/staged-verification-20261209T080417497389Z.scope"
+    },
+    "exit_code": 0,
+    "usage": {
+      "cpu.stat": "usage_usec 69958235\nuser_usec 59940753\nsystem_usec 10017482\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 705\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0",
+      "memory.peak": "6441259008",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+    }
+  },
+  "limits": [
+    "No old producer execution or oracle rewrite.",
+    "No production campaign qualification.",
+    "No custom Rust physical GPU kernel execution claimed.",
+    "Fandong whole-process resource admission remains an integration policy limitation."
+  ]
+}

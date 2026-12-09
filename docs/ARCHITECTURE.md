@@ -44,7 +44,9 @@ Current spatial caches are reconstructed from current positions each call. Optio
 `SpringRemodeling::with_search_bounds` reuses existing mathematical box bounds to
 preserve a model's cell partition and deterministic candidate order. Without them,
 the box follows the current position extent. Distance tests remain explicit;
-structural edges are protected, dead/rigid particles do not heal, and exhaustion of
+structural edges are protected, dead/rigid particles do not heal, and freed slots
+are reused in checkpointed LIFO order. Independent breaking and healing effects
+compose using ordinary ordered plans. Exhaustion of
 fixed declared edge capacity is an error. No dynamic dtype/shape rebinding occurs.
 
 The initial algorithms prioritize faithful equations and errors. Topology lookup and
