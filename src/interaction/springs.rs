@@ -436,17 +436,22 @@ impl SpringUpdate {
                     ))
                 })
         };
-        cache.check(inputs.context(), active.logical_len(), |edge| {
+        let pair_at = |edge| {
             if active.get(edge)? {
                 Ok(Some([endpoint(edge, 0)?, endpoint(edge, 1)?]))
             } else {
                 Ok(None)
             }
-        })?;
+        };
+        if let (Some(endpoints), Some(active)) =
+            (endpoints.contiguous_values(), active.contiguous_values())
+        {
+            cache.check_native(inputs.context(), endpoints, active, pair_at)?;
+        } else {
+            cache.check(inputs.context(), active.logical_len(), pair_at)?;
+        }
         outputs.write(&self.result, |result: &mut [R]| {
-            for (entry, out) in result.iter_mut().enumerate() {
-                *out = acceleration.get(entry)?;
-            }
+            acceleration.copy_to(result)?;
             for edge in 0..active.logical_len() {
                 if !active.get(edge)? {
                     continue;
@@ -464,8 +469,7 @@ impl SpringUpdate {
                         "spring distance window must satisfy 0 <= minimum <= maximum",
                     ));
                 }
-                let first = endpoint(edge, 0)?;
-                let second = endpoint(edge, 1)?;
+                let [first, second] = cache.validated_pair(edge)?;
                 if self.selection == ParticleSelection::Alive
                     && (!alive.get(first)? || !alive.get(second)?)
                 {

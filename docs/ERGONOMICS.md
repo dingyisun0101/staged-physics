@@ -143,8 +143,9 @@ or observation shortcut just to launch an unrelated role.
 Derived validation facts likewise belong inside the existing prepared-kernel
 factory. The spring operations use admitted per-run endpoint caches, rebuilt on
 launch or restore, rather than asking users to prepare, refresh or invalidate a
-topology object. Unchanged active slots and deletions preserve the uniqueness
-proof. An endpoint edit or newly activated slot requires full validation again.
+topology object. Fresh current inputs must prove that every active pair belongs
+to an unchanged canonical unique set. Edits or activations outside that proven
+set are checked again; an inactive endpoint edit cannot authorize later activation.
 Current numerical inputs, rest lengths and distance windows remain checked on
 every execution. Cache contents never replace checkpointed physical state.
 
@@ -169,3 +170,10 @@ Inside math, publishing a consumed private result may move its allocation into
 the existing canonical owner. Borrowed assignments still preserve their source,
 and independent observations remain independent. This is an implementation of
 the existing ownership contract; users do not choose another publication API.
+
+The endpoint optimization likewise composes existing native reads with admitted
+per-run storage. Comparing an exact represented snapshot avoids a new public
+revision-token protocol or a manual invalidation method. Source equality is proved
+at execution, and optional cache admission cannot become a numerical requirement.
+An experiment using additional row-range helpers did not improve complete
+one-CPU workload cost; those helpers were removed.

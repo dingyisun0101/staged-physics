@@ -931,6 +931,88 @@ fn spring_accumulation_overflow_fails_before_publication() -> Result<()> {
     Ok(())
 }
 
+#[test]
+fn editing_an_inactive_endpoint_cannot_reuse_a_stale_active_proof() -> Result<()> {
+    use staged_math::kernel::{KernelInputs, KernelOutputs, KernelUpdate, PreparedKernel};
+    let mut state = particles(vec![0.0, 1.0, 2.0], vec![0.0; 3], 1)?;
+    let mut springs = SpringNetwork::declare(state.particle_axis().clone(), Axis::with_length(2)?)?;
+    springs
+        .endpoint_ordinals_mut()
+        .with_initializer(vec![0_u8, 1, 1, 2])?;
+    springs.stiffness_mut().with_initializer(ones())?;
+    springs.rest_length_mut().with_initializer(zeros())?;
+    initialize_spring_flags(&mut springs)?;
+    let force = springs.accumulate_acceleration(&mut state, ParticleSelection::Alive)?;
+    let mut phase = Scalar::declare()?.with_integer_bounds(IntegerBounds::inclusive(0_u8..=4)?)?;
+    phase.with_initializer(integer!(0))?;
+    let mut edit = KernelUpdate::declare("deletion, inactive edit, reactivation")?;
+    let old_phase = edit.read(&phase);
+    let old_endpoints = edit.read(springs.endpoint_ordinals());
+    let old_active = edit.read(springs.active());
+    let next_phase = edit.write_result_to(&mut phase);
+    let next_endpoints = edit.write_result_to(springs.endpoint_ordinals_mut());
+    let next_active = edit.write_result_to(springs.active_mut());
+    let edit = edit.with_implementation(move |_| {
+        let ports = (
+            old_phase.clone(),
+            old_endpoints.clone(),
+            old_active.clone(),
+            next_phase.clone(),
+            next_endpoints.clone(),
+            next_active.clone(),
+        );
+        Ok(PreparedKernel::new(move |_| {
+            let (old_phase, old_endpoints, old_active, next_phase, next_endpoints, next_active) =
+                ports.clone();
+            Ok(
+                move |inputs: &KernelInputs<'_>, outputs: &mut KernelOutputs<'_>| {
+                    let phase = inputs.read::<u8>(&old_phase)?.get(0)?;
+                    let endpoints = inputs.read::<u8>(&old_endpoints)?;
+                    let active = inputs.read::<bool>(&old_active)?;
+                    outputs.write(&next_endpoints, |values: &mut [u8]| {
+                        for (ordinal, value) in values.iter_mut().enumerate() {
+                            *value = endpoints.get(ordinal)?;
+                        }
+                        if phase == 1 {
+                            values[2..].copy_from_slice(&[0, 1]);
+                        }
+                        Ok(())
+                    })?;
+                    outputs.write(&next_active, |values: &mut [bool]| {
+                        for (ordinal, value) in values.iter_mut().enumerate() {
+                            *value = active.get(ordinal)?;
+                        }
+                        if phase == 0 {
+                            values[1] = false;
+                        }
+                        if phase == 2 {
+                            values[1] = true;
+                        }
+                        Ok(())
+                    })?;
+                    outputs.write(&next_phase, |values: &mut [u8]| {
+                        values[0] = phase + 1;
+                        Ok(())
+                    })
+                },
+            )
+        }))
+    })?;
+    let mut run = UpdatePlan::ordered((force, edit))
+        .prepare(&ExecutionContext::cpu()?)?
+        .instantiate()?;
+    for _ in 0..3 {
+        run.execute()?;
+    }
+    let error = run
+        .execute()
+        .expect_err("reactivation must validate the edited duplicate endpoint");
+    assert!(error.to_string().contains("duplicate"), "{error}");
+    assert_eq!(run.completed_steps(), 3);
+    assert!(run.is_failed());
+    Ok(())
+}
+
 #[cfg(feature = "stochastic")]
 #[test]
 fn scoped_thermal_rows_preserve_indexed_draws_and_restore() -> Result<()> {

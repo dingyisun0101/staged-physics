@@ -66,3 +66,10 @@ batches use admitted count/index workspaces. [Performance qualification](PERFORM
 records measured costs and remaining gates; algorithm changes alone do not pass it. Continuous periodic minimum-image
 interactions, physical units algebra and arbitrary callback-to-CUDA translation are
 not implemented. Projects retain model-specific policies and experiment scheduling.
+
+An optional exact native endpoint snapshot accelerates the existing validation
+cache. It compares current represented values and active flags, then reuses only
+addresses proved equal to that current source. It does not use hashes or guessed
+object revisions. Edits outside the proven set are checked again, including edits
+made while a slot was inactive. A declined cache allocation keeps the original
+checked path. Both caches are derived and rebuilt after restore.

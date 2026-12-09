@@ -531,7 +531,7 @@ impl Remodel {
         };
         // Validate the original topology before breaking; cached subsets retain
         // the same proof without sorting unchanged/deleted endpoint slots again.
-        cache.check(inputs.context(), edges, |edge| {
+        cache.check_native(inputs.context(), new_endpoints, flags, |edge| {
             if flags[edge] {
                 Ok(Some([
                     endpoint(new_endpoints[edge * 2])?,
@@ -545,13 +545,7 @@ impl Remodel {
             if !flags[edge] {
                 continue;
             }
-            let a = endpoint(new_endpoints[edge * 2])?;
-            let b = endpoint(new_endpoints[edge * 2 + 1])?;
-            if a >= b {
-                return Err(domain_error(
-                    "spring remodeling requires canonical non-self endpoints",
-                ));
-            }
+            let [a, b] = cache.validated_pair(edge)?;
             if rests[edge] < R::zero() {
                 return Err(domain_error(
                     "active spring rest length must be nonnegative",
@@ -605,10 +599,7 @@ impl Remodel {
             })?;
             for (edge, &active) in flags.iter().enumerate() {
                 if active {
-                    connections.insert([
-                        endpoint(new_endpoints[edge * 2])?,
-                        endpoint(new_endpoints[edge * 2 + 1])?,
-                    ]);
+                    connections.insert(cache.validated_pair(edge)?);
                 }
             }
             R::visit_candidates(

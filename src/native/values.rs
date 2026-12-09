@@ -6,6 +6,10 @@ pub(crate) trait Values<R: Representation> {
     fn logical_len(&self) -> usize;
     /// Reads a checked native ordinal without allocating or changing the ABI.
     fn get(&self, ordinal: usize) -> Result<R>;
+    /// Borrows the existing contiguous source, without packing a logical view.
+    fn contiguous_values(&self) -> Option<&[R]> {
+        None
+    }
     /// Fills an already admitted workspace in logical order. Dense inputs use a
     /// native block copy; views and implicit sparse values retain checked reads.
     fn copy_to(&self, destination: &mut [R]) -> Result<()> {
@@ -22,6 +26,9 @@ pub(crate) trait Values<R: Representation> {
     }
 }
 impl<R: Representation> Values<R> for &[R] {
+    fn contiguous_values(&self) -> Option<&[R]> {
+        Some(self)
+    }
     fn logical_len(&self) -> usize {
         self.len()
     }
@@ -45,6 +52,9 @@ impl<R: Representation> Values<R> for &[R] {
     }
 }
 impl<R: Representation> Values<R> for &KernelValues<'_, R> {
+    fn contiguous_values(&self) -> Option<&[R]> {
+        KernelValues::contiguous_values(self)
+    }
     fn logical_len(&self) -> usize {
         self.len()
     }

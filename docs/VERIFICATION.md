@@ -107,3 +107,10 @@ accumulation overflow before publication; addition-only partials cannot recover
 from a nonfinite value, so the closed result check remains sufficient. All 22
 commands and strict all-feature/all-target Clippy pass. These checks precede the
 fresh complete-project timing gate and do not establish physical GPU execution.
+
+The exact native endpoint proof brings the focused count to 39. New tests cover
+deletion, an endpoint edit while inactive, and duplicate reactivation; a separate
+bounded-memory test forces the optional snapshot reservation to fail while the
+original checked transition succeeds. All 22 commands and strict all-feature
+Clippy pass. The complete OmniFluid trace/replay and three CPU/mixed rounds remain
+exact after this change; its remaining performance gap is reported separately.
