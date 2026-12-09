@@ -159,3 +159,12 @@ Standalone library tests and runnable examples use this repository's fixtures an
 registry dependencies. The optional complete-workspace comparison tools additionally
 need the neighboring project checkouts and preserved PiP oracle assets. They verify
 the old assets without building or executing a baseline producer.
+
+## Release package readiness
+
+`cargo package --locked --offline` passes on Rust 1.97.0 under the resource cap.
+The verified 0.1.0 archive contains the MIT license and only registry dependencies,
+with math pinned to 0.2.1. Every qualified Rust source and fixture matches the
+archive byte for byte. [The package receipt](verification/package-readiness.json)
+records its source commit, checksum and limits. Physics remains unpublished;
+this check makes no production Workflow or physical CUDA claim.
