@@ -1,9 +1,10 @@
 # staged-physics
 
 Composable physical state, laws, interactions and evolution over staged mathematics.
-MIT licensed; independent repository. Development phases 1–2 establish the physical
-contracts and focused numerical components. Production downstream migration and
-performance/release qualification are subsequent phases.
+MIT licensed; independent repository. The physical layers support the migrated
+OmniFluid, DSES and Fandong numerical cores. Qualification receipts distinguish
+focused correctness, downstream comparisons, measured performance and remaining
+production Workflow integration limits.
 
 Each layer is independently usable. A spring law needs no particle system; an
 observable needs no integrator. Composed models reuse the same public lower-layer
@@ -21,6 +22,10 @@ fallback. Ordinary users import no backend implementation crates.
 - [Composition and effect ownership](docs/ERGONOMICS.md)
 - [Coverage and qualification](docs/VERIFICATION.md)
 
-The math dependency is pinned to its checked resident-kernel revision. This crate
-is not yet published; the required math change must be released before publication.
-Build with the committed lockfile to retain qualified dependency versions.
+The math dependency is pinned to registry release 0.2.0. This crate is not yet
+published while its final downstream/performance gates are completed. Build with
+the committed lockfile to retain qualified dependency versions.
+
+
+[Performance qualification](docs/PERFORMANCE.md) lists the opt-in operation and
+project workloads, actual backend reporting and current unpassed gates.

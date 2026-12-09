@@ -1,8 +1,9 @@
 # Verification scope
 
-Phases 1–2 qualify physical contracts and focused public consumer programs. They do
-not claim downstream production cutover, representative performance, custom CUDA
-execution or scientific model validation. Those are separate later deliverables.
+Phases 1–2 qualified physical contracts and focused public consumer programs.
+Subsequent migration and measurement receipts below extend that evidence. No
+receipt establishes downstream production cutover, custom physical CUDA execution
+or scientific validation of an application's model.
 
 `tools/limited_run.py` enforces the user's 30% physical CPU/RAM ceiling with verified
 Linux cgroup limits and affinity, one heavy job at a time. Use the committed lockfile.
@@ -40,8 +41,8 @@ Exact comparisons: all 100 saved PiP particle transitions (position/velocity bit
 and all 1,542 archived Fandong node states across f32/f64 (three 257-state cases per
 precision). DSES-style ordered event fixtures independently establish same-batch
 source propagation, exact conservation, Bernoulli ties and all 12 label/count/index
-ABIs, including compact labels with wider counts. Full DSES/OmniFluid application
-traces and project-specific event/remodeling rules await phase 3 migration.
+ABIs, including compact labels with wider counts. These initial checks preceded
+the full downstream numerical-core migration documented below.
 All 19 original frozen asset hashes match. Old implementations were not rerun.
 
 Additional checks cover independent launches, checkpoint continuation (including
@@ -75,3 +76,16 @@ All 22 [composed-effect qualification commands](verification/composed-effects.js
 pass, including the independent remodeling actions, LIFO checkpoint continuation
 and the revised Ising observable grammar. Backend/device performance qualification
 is still pending; neither mixed fallback nor CUDA compilation proves GPU execution.
+
+## Final kernel and registry-dependency qualification
+
+All 22 focused commands and an additional strict all-feature/all-target Clippy
+check pass against published staged-math 0.2.0. The combined suite now contains
+32 focused tests. New regressions cover identical dense/sparse edge folds in both
+precisions, invalid duplicate input before breaking, disjoint simultaneous law
+edits, and positional boundaries without unrelated initializers or velocity writes.
+The saved 100-step particle and both-precision Fandong fixtures still match exactly.
+[Commands, hashes and resource evidence](verification/final-kernels.json) identify
+the checked source. Five bounded CPU/mixed operation sweeps pass; all mixed physical
+cases used CPU with zero device launches/transfers. Final full downstream workload
+performance is recorded separately and must pass before declaring that gate closed.

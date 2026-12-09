@@ -150,20 +150,17 @@ impl SpringRemodeling {
             } else {
                 None
             };
-        let next_endpoints = kernel.write_result_to(springs.endpoint_ordinals_mut());
-        let next_stiffness = kernel.write_result_to(springs.stiffness_mut());
-        let next_rest_length = kernel.write_result_to(springs.rest_length_mut());
+        let next_endpoints =
+            healing.then(|| kernel.write_result_to(springs.endpoint_ordinals_mut()));
+        let next_stiffness = healing.then(|| kernel.write_result_to(springs.stiffness_mut()));
+        let next_rest_length = healing.then(|| kernel.write_result_to(springs.rest_length_mut()));
         let next_active = kernel.write_result_to(springs.active_mut());
-        let next_window = kernel.write_result_to(springs.window_mut());
+        let next_window = healing.then(|| kernel.write_result_to(springs.window_mut()));
         let next_vacancies = kernel.write_result_to(&mut springs.vacancies);
         let next_vacancy_count = kernel.write_result_to(&mut springs.vacancy_count);
         let next_occupied_slots = kernel.write_result_to(&mut springs.occupied_slots);
         let next_initialized = kernel.write_result_to(&mut springs.topology_initialized);
-        require(
-            &mut kernel,
-            &position,
-            &[&stiffness, &rest_length, &next_stiffness, &next_rest_length],
-        )?;
+        require(&mut kernel, &position, &[&stiffness, &rest_length])?;
         for parameter in [
             &break_distance,
             &healing_radius,
@@ -175,7 +172,12 @@ impl SpringRemodeling {
         {
             require(&mut kernel, &position, &[parameter])?;
         }
-        kernel.require_same_representation(&endpoints, &next_endpoints)?;
+        for result in [&next_stiffness, &next_rest_length].into_iter().flatten() {
+            require(&mut kernel, &position, &[result])?;
+        }
+        if let Some(result) = &next_endpoints {
+            kernel.require_same_representation(&endpoints, result)?;
+        }
         lower_real(
             kernel,
             position.clone(),
@@ -215,7 +217,7 @@ impl SpringRemodeling {
         )
     }
 }
-/// Port signature of the complete coupled topology/law change.
+/// Breaking writes only activity/history; healing additionally writes endpoints/laws.
 #[derive(Clone)]
 struct Remodel {
     position: KernelPort,
@@ -231,11 +233,11 @@ struct Remodel {
     healing_radius: Option<KernelPort>,
     healing_stiffness: Option<KernelPort>,
     rest_length_scale: Option<KernelPort>,
-    next_endpoints: KernelPort,
-    next_stiffness: KernelPort,
-    next_rest_length: KernelPort,
+    next_endpoints: Option<KernelPort>,
+    next_stiffness: Option<KernelPort>,
+    next_rest_length: Option<KernelPort>,
     next_active: KernelPort,
-    next_window: KernelPort,
+    next_window: Option<KernelPort>,
     search_bounds: Option<(KernelPort, KernelPort)>,
     dimension: usize,
     kind: IntegerKind,
@@ -423,6 +425,38 @@ impl Remodel {
             squared.validate()?;
             Ok(squared.sqrt())
         };
+        // Source validity is independent of which connections this action breaks.
+        // Sort only a derived index; never reorder the authoritative edge slots.
+        let duplicate_bytes = edges
+            .checked_mul(std::mem::size_of::<[usize; 2]>())
+            .ok_or_else(|| domain_error("spring duplicate index exceeds native addressing"))?;
+        let mut duplicate_work = inputs
+            .context()
+            .allocate_host(duplicate_bytes, || {
+                Ok(Vec::<[usize; 2]>::with_capacity(edges))
+            })
+            .map_err(execution_error)?;
+        let original_pairs = inputs
+            .context()
+            .host_mut(&mut duplicate_work)
+            .map_err(execution_error)?;
+        for (edge, &active) in flags.iter().enumerate() {
+            if !active {
+                continue;
+            }
+            let a = endpoint(new_endpoints[edge * 2])?;
+            let b = endpoint(new_endpoints[edge * 2 + 1])?;
+            if a >= b {
+                return Err(domain_error(
+                    "spring remodeling requires canonical non-self endpoints",
+                ));
+            }
+            original_pairs.push([a, b]);
+        }
+        original_pairs.sort_unstable();
+        if original_pairs.windows(2).any(|pair| pair[0] == pair[1]) {
+            return Err(domain_error("duplicate active spring connection"));
+        }
         for edge in 0..edges {
             if !flags[edge] {
                 continue;
@@ -433,14 +467,6 @@ impl Remodel {
                 return Err(domain_error(
                     "spring remodeling requires canonical non-self endpoints",
                 ));
-            }
-            for earlier in 0..edge {
-                if active.get(earlier)?
-                    && new_endpoints[earlier * 2] == new_endpoints[edge * 2]
-                    && new_endpoints[earlier * 2 + 1] == new_endpoints[edge * 2 + 1]
-                {
-                    return Err(domain_error("duplicate active spring connection"));
-                }
             }
             if rests[edge] < R::zero() {
                 return Err(domain_error(
@@ -468,6 +494,39 @@ impl Remodel {
             .as_ref()
             .map(|(minimum, maximum)| (minimum, maximum));
         if let Some(radius) = radius {
+            // Conservative hash-table admission: at most the fixed slot capacity,
+            // <= next_power_of_two(2E) buckets (minimum four), one control byte
+            // per bucket plus alignment/tail allowance. Membership never drives
+            // traversal order, so hashing cannot change candidate or LIFO order.
+            let buckets = edges
+                .checked_mul(2)
+                .and_then(|n| n.max(4).checked_next_power_of_two())
+                .ok_or_else(|| domain_error("spring connection index capacity overflow"))?;
+            let connection_bytes = buckets
+                .checked_mul(std::mem::size_of::<[usize; 2]>() + 1)
+                .and_then(|bytes| bytes.checked_add(64))
+                .ok_or_else(|| domain_error("spring connection index byte size overflow"))?;
+            let mut connection_work = inputs
+                .context()
+                .allocate_host(connection_bytes, || {
+                    Ok(std::collections::HashSet::<[usize; 2]>::new())
+                })
+                .map_err(execution_error)?;
+            let connections = inputs
+                .context()
+                .host_mut(&mut connection_work)
+                .map_err(execution_error)?;
+            connections.try_reserve(edges).map_err(|error| {
+                domain_error(format!("cannot allocate spring connection index: {error}"))
+            })?;
+            for (edge, &active) in flags.iter().enumerate() {
+                if active {
+                    connections.insert([
+                        endpoint(new_endpoints[edge * 2])?,
+                        endpoint(new_endpoints[edge * 2 + 1])?,
+                    ]);
+                }
+            }
             R::visit_candidates(
                 inputs,
                 positions,
@@ -488,11 +547,7 @@ impl Remodel {
                     let second = E::from(b).ok_or_else(|| {
                         domain_error("healing endpoint exceeds its fixed representation")
                     })?;
-                    if (0..edges).any(|edge| {
-                        flags[edge]
-                            && new_endpoints[edge * 2] == first
-                            && new_endpoints[edge * 2 + 1] == second
-                    }) {
+                    if connections.contains(&[a, b]) {
                         return Ok(());
                     }
                     let free = if let Some(slot) = free_slots.pop() {
@@ -513,30 +568,39 @@ impl Remodel {
                     rests[free].validate()?;
                     flags[free] = true;
                     windows[free] = false;
+                    connections.insert([a, b]);
                     Ok(())
                 },
             )?;
         }
-        outputs.write(&self.next_endpoints, |out: &mut [E]| {
-            out.copy_from_slice(new_endpoints);
-            Ok(())
-        })?;
-        outputs.write(&self.next_stiffness, |out: &mut [R]| {
-            out.copy_from_slice(stiffnesses);
-            Ok(())
-        })?;
-        outputs.write(&self.next_rest_length, |out: &mut [R]| {
-            out.copy_from_slice(rests);
-            Ok(())
-        })?;
+        if let Some(result) = &self.next_endpoints {
+            outputs.write(result, |out: &mut [E]| {
+                out.copy_from_slice(new_endpoints);
+                Ok(())
+            })?;
+        }
+        if let Some(result) = &self.next_stiffness {
+            outputs.write(result, |out: &mut [R]| {
+                out.copy_from_slice(stiffnesses);
+                Ok(())
+            })?;
+        }
+        if let Some(result) = &self.next_rest_length {
+            outputs.write(result, |out: &mut [R]| {
+                out.copy_from_slice(rests);
+                Ok(())
+            })?;
+        }
         outputs.write(&self.next_active, |out: &mut [bool]| {
             out.copy_from_slice(flags);
             Ok(())
         })?;
-        outputs.write(&self.next_window, |out: &mut [bool]| {
-            out.copy_from_slice(windows);
-            Ok(())
-        })?;
+        if let Some(result) = &self.next_window {
+            outputs.write(result, |out: &mut [bool]| {
+                out.copy_from_slice(windows);
+                Ok(())
+            })?;
+        }
         with_integer!(self.vacancy_kind, Vacancy, {
             outputs.write(&self.next_vacancies, |out: &mut [Vacancy]| {
                 for (out, &slot) in out.iter_mut().zip(free_slots.iter()) {

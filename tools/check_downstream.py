@@ -41,7 +41,7 @@ def snapshot(source, destination):
         if original.is_symlink():
             link = os.readlink(original);target.symlink_to(link);data=os.fsencode(link)
         else:
-            shutil.copy2(original,target);data=original.read_bytes()
+            shutil.copy2(original,target);data=target.read_bytes()
         fingerprint.update(raw+b'\0'+hashlib.sha256(data).digest())
     return {'revision':audit.revision(source),'build_inputs_sha256':fingerprint.hexdigest(),
             'excluded_archival_reports':len(excluded),
@@ -99,7 +99,7 @@ def main():
     output.mkdir(parents=True, exist_ok=False)
     manifest = frozen.load_manifest()
     frozen.verify_assets(manifest)
-    report = {'baseline_manifest_sha256': audit.digest(frozen.MANIFEST.read_bytes()), 'old_source_built': False,
+    report = {'runner_sha256':audit.digest(Path(__file__).read_bytes()),'baseline_manifest_sha256': audit.digest(frozen.MANIFEST.read_bytes()), 'old_source_built': False,
               'baseline_producer_executed': False, 'compiler': audit.run(['rustc', '+'+args.toolchain, '-Vv'], ROOT),
               'hardware': audit.run(['lscpu'], ROOT), 'release': {'opt_level':3,'lto':'fat','codegen_units':1,'fast_math':False},
               'dependency_policy':'Record the new pinned dependency graph; a new backend necessarily adds dependencies. Numerical expectations stay immutable.',
@@ -131,16 +131,27 @@ def main():
         audit.inject(project, app, relative, template, 'new')
         selection = ['--lib'] if app == 'omni' else ['--test','ensemble'] if app == 'dses' else ['-p','fandong-core','--test','core']
         command = ['cargo','+'+args.toolchain,'--config','patch.crates-io.physics_in_parallel.path="../Physics-in-Parallel"',
+                   '--config','patch."https://github.com/dingyisun0101/staged-physics".staged-physics.path="../staged-physics"',
                    *(['--config','patch."https://github.com/dingyisun0101/staged-math".staged-math.path="../staged-math"'] if args.local_math else []),
                    'test',*(['--features','staged-physics/cuda'] if args.backend=='mixed' or args.enable_cuda else []),'--release' ,'--offline','--no-run','--message-format=json'] + selection
         print('BUILD', app, flush=True)
         with (output / (app+'-build.log')).open('w') as log:
             built = subprocess.run(command,cwd=project,env=environment,stdout=subprocess.PIPE,stderr=log,text=True)
+        # Cargo emits compiler diagnostics on stdout with --message-format=json.
+        # Preserve them on failures as well as successful artifact discovery.
+        (output / (app+'-build.jsonl')).write_text(built.stdout)
         if built.returncode:
             raise RuntimeError('Build failed; retained source and log at ' + str(output))
         binaries = [record['executable'] for line in built.stdout.splitlines() if (record:=json.loads(line)).get('reason')=='compiler-artifact' and record.get('executable') and record['profile']['test']]
         if len(binaries) != 1: raise RuntimeError('Expected exactly one probe executable')
-        result = {'sources':sources,'template_sha256':audit.digest(template.encode()),
+        metadata=json.loads(audit.run(['cargo','+'+args.toolchain,*command[2:command.index('test')],'metadata','--offline','--locked','--format-version','1'],project))
+        owners={}
+        for package_name,directory in [('staged-physics','staged-physics'),('physics_in_parallel','Physics-in-Parallel')]+([('staged-math','staged-math')] if args.local_math else []):
+            packages=[package for package in metadata['packages'] if package['name']==package_name]
+            if len(packages)!=1 or Path(packages[0]['manifest_path']).parent.resolve()!=(work/directory).resolve():
+                raise RuntimeError('Qualified owner differs from its captured working source: '+package_name)
+            owners[package_name]={'manifest':packages[0]['manifest_path'],'version':packages[0]['version'],'source':packages[0]['source']}
+        result = {'sources':sources,'qualified_owners':owners,'build_command':command,'template_sha256':audit.digest(template.encode()),
                   'lock_sha256':audit.digest((project/'Cargo.lock').read_bytes()),
                   'external_dependencies_sha256':audit.digest(json.dumps(audit.dependencies(project/'Cargo.lock')).encode()),
                   'checks':[],'timings':[],'execution_reports':[]}
@@ -162,7 +173,7 @@ def main():
                         command = ['taskset','-c',','.join(map(str,cpus)),binaries[0],test+f'qualification_{precision}::downstream_qualification','--exact','--ignored','--nocapture']
                         with (output/(label+'.log')).open('w') as log:
                             subprocess.run(command,cwd=project,env=runtime,stdout=log,stderr=log,check=True)
-                        result['execution_reports'].append({'label':label,'reports':[line.removeprefix('PHYSICS_BACKEND_REPORT ') for line in (output/(label+'.log')).read_text().splitlines() if line.startswith('PHYSICS_BACKEND_REPORT ')]})
+                        result['execution_reports'].append({'label':label,'reports':[line.partition('PHYSICS_BACKEND_REPORT ')[2] for line in (output/(label+'.log')).read_text().splitlines() if 'PHYSICS_BACKEND_REPORT ' in line]})
                         value = json.loads(destination.read_text())
                         compared = [{'case':case['case'],'final':case['final']} for case in value] if mode=='time' else value
                         expectation = manifest['downstream'][app]['results'][precision]['final' if mode=='time' else 'trace']

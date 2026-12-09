@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run only phase 1–2 structural, compilation and focused correctness checks."""
+"""Qualify layer boundaries, independent features and focused public consumers."""
 from pathlib import Path
 import hashlib
 import json

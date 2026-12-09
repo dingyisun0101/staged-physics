@@ -64,13 +64,14 @@ math's optional backend. Physical Rust kernels use CPU, including mixed fallback
 Built-in math operations keep their own eligibility. Custom physical CUDA lowering
 is outside phases 1–2, and fallback is never reported as device execution.
 
-Math is pinned to checked resident-kernel revision e288f2d517aaf8a20b61608b67f9d961569a563c,
-not yet a registry release. Publication is disabled until that dependency is released.
+Math is pinned to its MIT registry release 0.2.0, including the checked resident
+kernel boundary and independently retained graph caches. Physics publication is
+disabled while its own final downstream/performance qualification is completed.
 The only additional direct dependency is num-traits 0.2.19, already used by math,
 for compile-time numeric bounds. There is no new runtime or worker pool.
-The initial Cargo.lock retains math's qualification versions, including already
-locked yanked releases. Fresh resolution requires coordinated upstream release
-work; no pinned dependency was silently upgraded to evade that issue.
+The coordinated math release replaces its yanked optional Serde pin with unyanked
+1.0.230. The numerical algorithms are unchanged by that pin update. Use the
+committed application lockfiles to reproduce all selected transitive versions.
 
 The [ergonomics contract](ERGONOMICS.md) applies composition and explicit effect
 ownership to every review round. Declaration edits, deferred effects, independent

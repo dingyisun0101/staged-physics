@@ -106,3 +106,33 @@ host projection; it should not introduce another recording hook. The known
 whole-process admission conflict with Fandong's planned 64 one-thread cases also
 remains outside this numerical change. Neither limitation is a reason to add
 project-specific APIs to math or physics.
+
+
+OmniFluid's topology projection illustrates why independent observations and
+in-place numerical changes differ. Clearing and refilling the previous legacy
+network reused a private free-slot list with a linear search per insertion.
+When topology agrees, the adapter keeps its derived projection and writes only
+changed laws through the existing insertion operation. When topology changes, a
+complete independent snapshot uses an existing constructor plus bulk insertion,
+followed by assignment to the output projection. Its numerical
+vacancy history remains in the mathematical authority. This composes existing
+API, preserves serialized edge order, and avoids adding a reset or snapshot
+constructor to physics. Post-change timing and frozen comparisons are required.
+
+Checkpoint program identity includes scientific constants, seeds and operation
+order. Run targets and recording cadence are operational policy; changing them
+must not invalidate otherwise identical scientific continuation. OmniFluid's
+fresh-definition regression checks that distinction in both precisions.
+
+Breaking's deferred write set is also narrow: activity and private vacancy history.
+Endpoint and constitutive-law outputs belong to healing. Rewriting unchanged laws
+would create false simultaneous-write conflicts and unnecessary numerical copies.
+A focused regression composes breaking with an independent simultaneous stiffness
+edit. Both still read their starting state; only their actual destinations change.
+
+Clamp and periodic boundaries likewise describe positional writes only. They need
+positions and participation flags; velocity belongs to reflection. Independent
+velocity effects can therefore compose simultaneously with a positional boundary.
+If an otherwise unused role is needed for observation, retain it through the existing
+mathematical `retain`/`State::include` mechanism. Do not add a physical initializer
+or observation shortcut just to launch an unrelated role.

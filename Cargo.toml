@@ -21,7 +21,7 @@ serde = ["staged-math/serde"]
 sparse = ["staged-math/sparse"]
 
 [dependencies]
-staged-math = { git = "https://github.com/dingyisun0101/staged-math", rev = "e288f2d517aaf8a20b61608b67f9d961569a563c", default-features = false, features = ["deferred"] }
+staged-math = { version = "=0.2.0", default-features = false, features = ["deferred"] }
 num-traits = { version = "=0.2.19", default-features = false, features = ["std"] }
 
 [lints.rust]
@@ -46,3 +46,7 @@ required-features = ["cpu", "categorical"]
 [[example]]
 name = "network"
 required-features = ["cpu", "networks"]
+
+[[example]]
+name = "performance"
+required-features = ["cpu", "particles", "categorical", "networks", "stochastic"]

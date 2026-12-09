@@ -49,9 +49,10 @@ are reused in checkpointed LIFO order. Independent breaking and healing effects
 compose using ordinary ordered plans. Exhaustion of
 fixed declared edge capacity is an error. No dynamic dtype/shape rebinding occurs.
 
-The initial algorithms prioritize faithful equations and errors. Topology lookup and
-Ising duplicate validation have quadratic worst cases; categorical batches use
-admitted count/index workspaces. These are explicit targets for phase 4 measurement,
-not claims of completed performance qualification. Continuous periodic minimum-image
+Topology and Ising duplicate validation use independently sorted derived indices;
+they preserve the authoritative edge order. Healing uses an admitted connection
+membership index while preserving spatial candidate and LIFO slot order. Categorical
+batches use admitted count/index workspaces. [Performance qualification](PERFORMANCE.md)
+records measured costs and remaining gates; algorithm changes alone do not pass it. Continuous periodic minimum-image
 interactions, physical units algebra and arbitrary callback-to-CUDA translation are
 not implemented. Projects retain model-specific policies and experiment scheduling.

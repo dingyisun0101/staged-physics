@@ -1,0 +1,30 @@
+//! Layout specialization shared by physical loops, without allocating or casting.
+use staged_math::{Error, ErrorKind, Result, kernel::KernelValues, scalar::Representation};
+/// Private layout specialization; it neither allocates nor casts an input.
+pub(crate) trait Values<R: Representation> {
+    /// Number of logical entries, including any implicit sparse values.
+    fn logical_len(&self) -> usize;
+    /// Reads a checked native ordinal without allocating or changing the ABI.
+    fn get(&self, ordinal: usize) -> Result<R>;
+}
+impl<R: Representation> Values<R> for &[R] {
+    fn logical_len(&self) -> usize {
+        self.len()
+    }
+    fn get(&self, ordinal: usize) -> Result<R> {
+        <[R]>::get(self, ordinal).copied().ok_or_else(|| {
+            Error::new(
+                ErrorKind::Indices,
+                "native ordinal exceeds its declared shape",
+            )
+        })
+    }
+}
+impl<R: Representation> Values<R> for &KernelValues<'_, R> {
+    fn logical_len(&self) -> usize {
+        self.len()
+    }
+    fn get(&self, ordinal: usize) -> Result<R> {
+        KernelValues::get(self, ordinal)
+    }
+}

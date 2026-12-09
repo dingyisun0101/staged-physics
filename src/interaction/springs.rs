@@ -4,7 +4,7 @@ use crate::native::HostWorkspace;
 use crate::{
     law::hooke_scale,
     native::{
-        IntegerKind, Real, RealOperation, domain_error, integer_kind, lower_real, require,
+        IntegerKind, Real, RealOperation, Values, domain_error, integer_kind, lower_real, require,
         same_axes, with_integer,
     },
     state::{ParticleSelection, Particles},
@@ -15,7 +15,7 @@ use staged_math::{
     domain::{Axis, Boolean, Integer, Real as RealDomain},
     execution::Update,
     kernel::{KernelBinding, KernelInputs, KernelOutputs, KernelPort, KernelUpdate},
-    scalar::{IntegerBounds, Scalar},
+    scalar::{IntegerBounds, Representation, Scalar},
     tensor::{Tensor, Vector},
 };
 /// Fixed-capacity physical spring slots. Endpoint ordinals are explicit native
@@ -288,19 +288,118 @@ impl SpringUpdate {
         let minimum = inputs.read::<R>(&self.minimum)?;
         let maximum = inputs.read::<R>(&self.maximum)?;
         let window = inputs.read::<bool>(&self.window)?;
-        for mass in inverse_mass.iter() {
+        // Choose native slices once, without duplicating the physical algorithm.
+        // Every other layout retains the same checked logical reads.
+        if let (
+            Some(position),
+            Some(acceleration),
+            Some(inverse_mass),
+            Some(alive),
+            Some(rigid),
+            Some(endpoints),
+            Some(stiffness),
+            Some(rest_length),
+            Some(active),
+            Some(minimum),
+            Some(maximum),
+            Some(window),
+        ) = (
+            position.contiguous_values(),
+            acceleration.contiguous_values(),
+            inverse_mass.contiguous_values(),
+            alive.contiguous_values(),
+            rigid.contiguous_values(),
+            endpoints.contiguous_values(),
+            stiffness.contiguous_values(),
+            rest_length.contiguous_values(),
+            active.contiguous_values(),
+            minimum.contiguous_values(),
+            maximum.contiguous_values(),
+            window.contiguous_values(),
+        ) {
+            self.accumulate::<R, E, _, _, _>(
+                inputs,
+                outputs,
+                SpringReads {
+                    position,
+                    acceleration,
+                    inverse_mass,
+                    alive,
+                    rigid,
+                    endpoints,
+                    stiffness,
+                    rest_length,
+                    active,
+                    minimum,
+                    maximum,
+                    window,
+                },
+            )
+        } else {
+            self.accumulate::<R, E, _, _, _>(
+                inputs,
+                outputs,
+                SpringReads {
+                    position: &position,
+                    acceleration: &acceleration,
+                    inverse_mass: &inverse_mass,
+                    alive: &alive,
+                    rigid: &rigid,
+                    endpoints: &endpoints,
+                    stiffness: &stiffness,
+                    rest_length: &rest_length,
+                    active: &active,
+                    minimum: &minimum,
+                    maximum: &maximum,
+                    window: &window,
+                },
+            )
+        }
+    }
+
+    /// One edge fold for native slices and logical views; order is identical.
+    fn accumulate<R, E, V, B, I>(
+        &self,
+        inputs: &KernelInputs<'_>,
+        outputs: &mut KernelOutputs<'_>,
+        reads: SpringReads<V, B, I>,
+    ) -> Result<()>
+    where
+        R: Real,
+        E: PrimInt + Representation,
+        V: Values<R>,
+        B: Values<bool>,
+        I: Values<E>,
+    {
+        let SpringReads {
+            position,
+            acceleration,
+            inverse_mass,
+            alive,
+            rigid,
+            endpoints,
+            stiffness,
+            rest_length,
+            active,
+            minimum,
+            maximum,
+            window,
+        } = reads;
+        for entry in 0..inverse_mass.logical_len() {
+            let mass = inverse_mass.get(entry)?;
             if mass < R::zero() {
                 return Err(domain_error(
                     "spring acceleration requires nonnegative inverse masses",
                 ));
             }
         }
-        // Topology is validated before using any endpoint, even for inactive slots.
+        // Validate every active connection before force assembly. Inactive slots
+        // may retain padding endpoints and do not describe a physical connection.
         let endpoint = |edge: usize, side: usize| -> Result<usize> {
             endpoints
                 .get(edge * 2 + side)?
                 .to_usize()
-                .filter(|&x| x < inverse_mass.len())
+                .filter(|&x| x < inverse_mass.logical_len())
                 .ok_or_else(|| {
                     domain_error(format!(
                         "spring edge {edge} endpoint is outside its particle domain"
@@ -311,10 +410,10 @@ impl SpringUpdate {
             .context()
             .allocate_host(
                 active
-                    .len()
+                    .logical_len()
                     .checked_mul(std::mem::size_of::<[usize; 2]>())
                     .ok_or_else(|| domain_error("spring topology workspace overflow"))?,
-                || Ok(vec![[0_usize; 2]; active.len()]),
+                || Ok(vec![[0_usize; 2]; active.logical_len()]),
             )
             .map_err(crate::native::execution_error)?;
         let previous = inputs
@@ -322,7 +421,7 @@ impl SpringUpdate {
             .host_mut(&mut duplicate_workspace)
             .map_err(crate::native::execution_error)?;
         let mut used = 0_usize;
-        for edge in 0..active.len() {
+        for edge in 0..active.logical_len() {
             if active.get(edge)? {
                 let first = endpoint(edge, 0)?;
                 let second = endpoint(edge, 1)?;
@@ -350,10 +449,10 @@ impl SpringUpdate {
             return Err(domain_error("duplicate active spring connection"));
         }
         outputs.write(&self.result, |result: &mut [R]| {
-            for (out, value) in result.iter_mut().zip(acceleration.iter()) {
-                *out = value;
+            for (entry, out) in result.iter_mut().enumerate() {
+                *out = acceleration.get(entry)?;
             }
-            for edge in 0..active.len() {
+            for edge in 0..active.logical_len() {
                 if !active.get(edge)? {
                     continue;
                 }
@@ -371,11 +470,11 @@ impl SpringUpdate {
                     squared = squared + delta * delta;
                 }
                 squared.validate()?;
-                let distance = squared.sqrt();
-                if window.get(edge)?
-                    && (distance < minimum.get(edge)? || distance > maximum.get(edge)?)
-                {
-                    continue;
+                if window.get(edge)? {
+                    let distance = squared.sqrt();
+                    if distance < minimum.get(edge)? || distance > maximum.get(edge)? {
+                        continue;
+                    }
                 }
                 let scale = hooke_scale(squared, stiffness.get(edge)?, rest_length.get(edge)?)?;
                 for component in 0..self.dimension {
@@ -396,4 +495,20 @@ impl SpringUpdate {
             Ok(())
         })
     }
+}
+
+/// The represented fields vary only in addressing, never in numerical meaning.
+struct SpringReads<V, B, I> {
+    position: V,
+    acceleration: V,
+    inverse_mass: V,
+    alive: B,
+    rigid: B,
+    endpoints: I,
+    stiffness: V,
+    rest_length: V,
+    active: B,
+    minimum: V,
+    maximum: V,
+    window: B,
 }

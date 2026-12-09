@@ -96,7 +96,8 @@ are compared, never regenerated from this implementation.
 Breaking removes nonstructural active edges when separation exceeds the declared
 positive break distance or is <= native epsilon. Healing considers alive nonrigid
 pairs within a positive radius, excluding coincident/tiny pairs and existing edges.
-It fills the first available nonstructural slot, assigns the declared stiffness and
+It reuses vacant nonstructural slots in checkpointed LIFO order, then extends the
+occupied prefix within the declared capacity. It assigns the declared stiffness and
 rest length = separation * nonnegative rest-length scale, and disables a reused
 slot's distance window. Structural slots are never repurposed. Current positions
 rebuild the mathematical nonperiodic spatial cells; explicit optional search bounds

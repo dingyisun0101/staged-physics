@@ -2,6 +2,10 @@
 mod integer;
 mod real;
 mod validation;
+#[cfg(feature = "particles")]
+mod values;
+#[cfg(feature = "particles")]
+pub(crate) use values::Values;
 #[cfg(all(
     not(feature = "cpu"),
     any(feature = "particles", feature = "categorical", feature = "networks")

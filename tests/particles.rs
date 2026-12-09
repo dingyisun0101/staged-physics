@@ -118,7 +118,10 @@ fn boundary_modes_and_exact_wall_landing_conventions() -> Result<()> {
         let mut boundary = BoxBoundary::declare(state.component_axis().clone(), condition)?;
         boundary.minimum_mut().with_initializer(real!([0]))?;
         boundary.maximum_mut().with_initializer(real!([1]))?;
-        let mut program = UpdatePlan::ordered((boundary.enforce(&mut state)?,));
+        // The positional conditions do not use velocity. Retain it explicitly
+        // because this test also observes that independent, unchanged role.
+        let mut program =
+            UpdatePlan::ordered((boundary.enforce(&mut state)?,)).retain(state.velocities());
         program.materialize(&ExecutionContext::cpu()?)?;
         program.execute()?;
         assert_eq!(
@@ -128,6 +131,55 @@ fn boundary_modes_and_exact_wall_landing_conventions() -> Result<()> {
         assert_eq!(
             state.velocities().observe()?.native_values::<f64>()?,
             &[velocity]
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn positional_boundaries_need_no_unrelated_particle_initializers() -> Result<()> {
+    for (condition, expected) in [
+        (BoundaryCondition::Clamp, 1.0),
+        (BoundaryCondition::Periodic, 0.0),
+    ] {
+        let mut state = Particles::declare(Axis::with_length(1)?, Axis::with_length(1)?)?;
+        state.positions_mut().with_initializer(real!([[2]]))?;
+        state.alive_mut().with_initializer(constant(true))?;
+        state.rigid_mut().with_initializer(constant(false))?;
+        let mut boundary = BoxBoundary::declare(state.component_axis().clone(), condition)?;
+        boundary.minimum_mut().with_initializer(real!([0]))?;
+        boundary.maximum_mut().with_initializer(real!([1]))?;
+        let mut run = UpdatePlan::ordered((boundary.enforce(&mut state)?,))
+            .prepare(&ExecutionContext::cpu()?)?
+            .instantiate()?;
+        run.execute()?;
+        assert_eq!(
+            run.observe(state.positions())?.native_values::<f32>()?,
+            &[expected]
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn positional_boundaries_compose_with_an_independent_simultaneous_velocity_edit() -> Result<()> {
+    for condition in [BoundaryCondition::Clamp, BoundaryCondition::Periodic] {
+        let mut state = particles(vec![2.0], vec![3.0], 1)?;
+        let mut boundary = BoxBoundary::declare(state.component_axis().clone(), condition)?;
+        boundary.minimum_mut().with_initializer(real!([0]))?;
+        boundary.maximum_mut().with_initializer(real!([1]))?;
+        let enforce = boundary.enforce(&mut state)?;
+        let change_velocity = state
+            .velocities_mut()
+            .scalar_multiplication(real!(2))
+            .write_result_to(ThisObject)?;
+        let mut run = UpdatePlan::simultaneous((enforce, change_velocity))
+            .prepare(&ExecutionContext::cpu()?)?
+            .instantiate()?;
+        run.execute()?;
+        assert_eq!(
+            run.observe(state.velocities())?.native_values::<f64>()?,
+            &[6.0]
         );
     }
     Ok(())
@@ -604,5 +656,103 @@ fn vacant_slot_order_survives_checkpoint_continuation() -> Result<()> {
             .observe(state.positions())?
             .native_values::<f64>()?
     );
+    Ok(())
+}
+
+#[test]
+fn duplicate_spring_input_is_rejected_even_when_breaking_would_remove_both() -> Result<()> {
+    let state = particles(vec![0.0, 2.0], vec![0.0, 0.0], 1)?;
+    let mut springs = SpringNetwork::declare(state.particle_axis().clone(), Axis::with_length(2)?)?;
+    springs
+        .endpoint_ordinals_mut()
+        .with_initializer(vec![0_u8, 1, 0, 1])?;
+    springs.stiffness_mut().with_initializer(vec![1_f64, 1.0])?;
+    springs.rest_length_mut().with_initializer(zeros())?;
+    initialize_spring_flags(&mut springs)?;
+    let mut remodeling = SpringRemodeling::declare()?;
+    remodeling
+        .break_distance_mut()
+        .with_initializer(real!(0.5))?;
+    let mut run = UpdatePlan::ordered((remodeling.break_springs(&state, &mut springs)?,))
+        .prepare(&ExecutionContext::cpu()?)?
+        .instantiate()?;
+    assert!(run.execute().unwrap_err().to_string().contains("duplicate"));
+    assert_eq!(run.completed_steps(), 0);
+    assert!(run.is_failed());
+    Ok(())
+}
+
+#[test]
+fn breaking_composes_with_an_independent_simultaneous_law_edit() -> Result<()> {
+    let state = particles(vec![0.0, 1.0], vec![0.0, 0.0], 1)?;
+    let mut springs = spring(&state)?;
+    let mut remodeling = SpringRemodeling::declare()?;
+    remodeling
+        .break_distance_mut()
+        .with_initializer(real!(0.5))?;
+    let breaking = remodeling.break_springs(&state, &mut springs)?;
+    let change_law = springs
+        .stiffness_mut()
+        .scalar_multiplication(real!(2))
+        .write_result_to(ThisObject)?;
+    let mut run = UpdatePlan::simultaneous((breaking, change_law))
+        .prepare(&ExecutionContext::cpu()?)?
+        .instantiate()?;
+    run.execute()?;
+    assert_eq!(
+        run.observe(springs.active())?.native_values::<bool>()?,
+        &[false]
+    );
+    assert_eq!(
+        run.observe(springs.stiffness())?.native_values::<f64>()?,
+        &[2.0]
+    );
+    Ok(())
+}
+
+#[cfg(feature = "sparse")]
+#[test]
+fn dense_and_sparse_spring_reads_keep_identical_edge_folds() -> Result<()> {
+    macro_rules! check {
+        ($native:ty) => {{
+            let mut expected = None;
+            for storage in [Storage::Dense, Storage::Sparse] {
+                let mut state = Particles::declare(Axis::with_length(2)?, Axis::with_length(1)?)?
+                    .with_representation::<$native>()?;
+                let positions = state.positions().clone().with_storage(storage)?;
+                *state.positions_mut() = positions;
+                state
+                    .positions_mut()
+                    .with_initializer(vec![0.25 as $native, 0.75 as $native])?;
+                state.velocities_mut().with_initializer(zeros())?;
+                state.accelerations_mut().with_initializer(zeros())?;
+                state.inverse_masses_mut().with_initializer(ones())?;
+                state.alive_mut().with_initializer(constant(true))?;
+                state.rigid_mut().with_initializer(constant(false))?;
+                let springs = spring(&state)?;
+                let mut run = UpdatePlan::ordered((
+                    springs.accumulate_acceleration(&mut state, ParticleSelection::Alive)?,
+                ))
+                .prepare(&ExecutionContext::cpu()?)?
+                .instantiate()?;
+                for _ in 0..3 {
+                    run.execute()?;
+                }
+                let bits: Vec<_> = run
+                    .observe(state.accelerations())?
+                    .native_values::<$native>()?
+                    .iter()
+                    .map(|value| value.to_bits())
+                    .collect();
+                if let Some(expected) = &expected {
+                    assert_eq!(&bits, expected);
+                } else {
+                    expected = Some(bits);
+                }
+            }
+        }};
+    }
+    check!(f32);
+    check!(f64);
     Ok(())
 }

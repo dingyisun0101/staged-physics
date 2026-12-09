@@ -57,14 +57,32 @@ impl RealOperation for Threshold {
         let influence = inputs.read::<R>(&self.influence)?;
         let thresholds = inputs.read::<R>(&self.thresholds)?;
         outputs.write(&self.result, |result: &mut [bool]| {
-            for ((out, value), threshold) in result
-                .iter_mut()
-                .zip(influence.iter())
-                .zip(thresholds.iter())
-            {
-                *out = value > threshold;
+            // Select the layout once. Ordinary dense fields expose native slices;
+            // strided/sparse fields retain the same logical comparison algorithm.
+            if let (Some(influence), Some(thresholds)) = (
+                influence.contiguous_values(),
+                thresholds.contiguous_values(),
+            ) {
+                compare(
+                    result,
+                    influence.iter().copied(),
+                    thresholds.iter().copied(),
+                );
+            } else {
+                compare(result, influence.iter(), thresholds.iter());
             }
             Ok(())
         })
+    }
+}
+
+/// One mathematical comparison shared by native slices and logical layout cursors.
+fn compare<R: Real>(
+    result: &mut [bool],
+    influence: impl Iterator<Item = R>,
+    thresholds: impl Iterator<Item = R>,
+) {
+    for ((out, value), threshold) in result.iter_mut().zip(influence).zip(thresholds) {
+        *out = value > threshold;
     }
 }

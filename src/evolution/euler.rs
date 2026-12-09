@@ -1,6 +1,6 @@
 //! Euler variants share one represented implementation and preserve frozen particles.
 use crate::{
-    native::{Real, RealOperation, domain_error, lower_real, require, same_axes},
+    native::{Real, RealOperation, Values, domain_error, lower_real, require, same_axes},
     state::Particles,
 };
 use staged_math::{
@@ -104,6 +104,54 @@ impl RealOperation for EulerUpdate {
         if step <= R::zero() {
             return Err(domain_error("Euler time step must be strictly positive"));
         }
+        if let (Some(position), Some(velocity), Some(acceleration), Some(alive), Some(rigid)) = (
+            position.contiguous_values(),
+            velocity.contiguous_values(),
+            acceleration.contiguous_values(),
+            alive.contiguous_values(),
+            rigid.contiguous_values(),
+        ) {
+            self.advance_values::<R, _, _>(
+                outputs,
+                step,
+                EulerReads {
+                    position,
+                    velocity,
+                    acceleration,
+                    alive,
+                    rigid,
+                },
+            )
+        } else {
+            self.advance_values::<R, _, _>(
+                outputs,
+                step,
+                EulerReads {
+                    position: &position,
+                    velocity: &velocity,
+                    acceleration: &acceleration,
+                    alive: &alive,
+                    rigid: &rigid,
+                },
+            )
+        }
+    }
+}
+impl EulerUpdate {
+    /// One physical update shared by contiguous slices and checked logical views.
+    fn advance_values<R: Real, V: Values<R>, B: Values<bool>>(
+        &self,
+        outputs: &mut KernelOutputs<'_>,
+        step: R,
+        reads: EulerReads<V, B>,
+    ) -> Result<()> {
+        let EulerReads {
+            position,
+            velocity,
+            acceleration,
+            alive,
+            rigid,
+        } = reads;
         outputs.write(&self.next_position, |result: &mut [R]| {
             for (ordinal, result) in result.iter_mut().enumerate() {
                 let particle = ordinal / self.dimension;
@@ -133,4 +181,13 @@ impl RealOperation for EulerUpdate {
             Ok(())
         })
     }
+}
+
+/// Same physical fields with statically selected addressing.
+struct EulerReads<V, B> {
+    position: V,
+    velocity: V,
+    acceleration: V,
+    alive: B,
+    rigid: B,
 }

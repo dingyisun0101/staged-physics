@@ -40,8 +40,8 @@ endpoint arrays are zero-based ordinals, distinct from mathematical axis labels.
 
 Run an example with its documented features, for example
 `cargo run --locked --features cpu,networks --example network`.
-Use the committed lockfile: fresh resolution of the current upstream's pinned
-versions encounters yanked versions; the qualified lock retains their exact checksums.
+Use the committed lockfile to reproduce the qualified transitive dependencies.
+Math 0.2.0 resolves its former yanked optional serialization pin for fresh consumers.
 
 Use exact `real!`/`integer!` recipes to leave representation unresolved. Native f64
 input is already rounded and requires a compatible explicit first-binding requirement;
@@ -74,3 +74,73 @@ integral Hamiltonian; `.write_result_to(&mut energy)?` returns its deferred effe
 Execute it in the ordinary mathematical plan. This writes the energy owner while
 leaving spins, fields and couplings unchanged. It is independent of any particular
 spin dynamics.
+
+## Choosing the level of composition
+
+For a single constitutive relation, use `Spring` or `PowerLaw`. Their accessors are
+mathematical scalar declarations; a force calculation needs no particle model.
+`radial_force` returns a calculation description, and `write_result_to` supplies
+its destination. It does not fill that destination during declaration.
+
+For particle dynamics, initialize the particle roles required by the selected
+operations. `clear_acceleration` starts force assembly. Spring acceleration adds
+contributions to that same destination; `linear_drag` uses the old velocity, so
+place it before integration when that is the intended equation. `Euler::declare`
+selects explicit or semi-implicit Euler once. An ordered plan makes their temporal
+meaning explicit. A simultaneous plan is appropriate only for disjoint writes
+that must read the same starting state; conflicting writes are errors.
+
+`BoxBoundary` supplies existing mathematical minimum/maximum vectors and one
+condition: clamp, periodic or reflecting. Its `enforce` method describes an effect
+on positions and, for reflection, velocity. This constrains the state; it does not
+make spring distances periodic or introduce minimum-image interactions. Choose
+those physical meanings explicitly in the model.
+
+`SpringNetwork` stores a fixed-capacity edge axis. Endpoints are zero-based native
+ordinals, active endpoints are unique canonical pairs with first < second, and
+`active` marks occupied physical connections. `structural` protects connections
+from breaking and excludes them from vacancy reuse; `window` enables each edge's
+distance limits. Breaking and healing use separate effects so either can be used
+alone. Healing uses its radius, stiffness and rest-length scale. Optional existing
+mathematical search bounds fix the spatial partition and candidate order. It
+reports capacity exhaustion; it never changes the declared shape or integer ABI.
+Private vacancy history is retained automatically and is not another user input.
+
+For a thermal bath, declare `LangevinThermostat` with an indexed random identity and
+a named random purpose from math's `domain` function. Initialize friction, thermal
+energy and the integer counter through their ordinary mathematical handles. The
+thermal energy is k_B T in the model's consistent units. `thermalize` describes
+coupled velocity/counter updates; the counter is checkpointed scientific state.
+A physical `Clock` independently stores elapsed time and transition count;
+`advance_clock` does not schedule work or define a stopping criterion.
+
+`KineticObservable` measures selected particles without requiring evolution.
+Choose total energy or thermal energy, then supply a scalar destination.
+`IsingEnergy` instead keeps spins, couplings, fields and energy integral, with
+independent exact widths and checked intermediate arithmetic. It is an observable,
+not an Ising update rule or an approximate floating energy calculation.
+
+For categorical populations, `CategoricalState` derives lifetime bounds for labels
+and counts from the fixed site/category axes. `OrderedReplacement` composes event
+pairs, probabilities and uniform draws. Event order remains meaningful: later
+events read earlier writes within the batch. A project's changing-abundance rule
+can use the existing mathematical kernel port over the same physical state, as
+DSES does, without inventing an ecology-specific convenience API in physics.
+
+For binary network dynamics, math owns `NeighborGraph` and its normalization;
+physics supplies strict thresholding. `ThresholdDynamics::advance` accepts an
+already computed influence field. The optional `network_transition` composition
+uses the same graph reduction and threshold effect. An observed field is a value,
+not a reactive subscription: compose an explicit refresh when it must change.
+
+Optional composed models assemble these public operations; they do not maintain
+another numerical engine. Prefer a local composition function when adding a
+project law. Introduce a public physical abstraction only when multiple consumers
+share a meaningful physical contract that the existing components cannot express.
+
+Only roles used or explicitly retained by a program are materialized. A clamp or
+periodic boundary needs no velocity, acceleration or inverse-mass source. To also
+observe an unchanged, otherwise unused velocity, compose `.retain(particles.velocities())`
+on the existing plan, or include that role in `State`. Reflection uses velocity
+and retains it through its actual effect. This keeps initialization and observation
+explicit without adding physical lifecycle methods.
