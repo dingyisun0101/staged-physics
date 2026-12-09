@@ -225,7 +225,7 @@ impl ThermostatUpdate {
                 let mass = inverse_mass.get(particle)?;
                 if mass <= R::zero() {
                     return Err(domain_error(format!(
-                        "Langevin particle {particle} requires positive inverse mass"
+                        "Langevin particle at native ordinal {particle} (zero-based) requires positive inverse mass"
                     )));
                 }
                 // Every component has the same bath amplitude. Reusing this

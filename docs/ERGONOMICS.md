@@ -177,3 +177,9 @@ revision-token protocol or a manual invalidation method. Source equality is prov
 at execution, and optional cache admission cannot become a numerical requirement.
 An experiment using additional row-range helpers did not improve complete
 one-CPU workload cost; those helpers were removed.
+
+Physics also inherited math's distinction between axis names and element labels.
+An internal comparison had accidentally required matching optional names. It now
+composes the existing public index-set comparison: independently named components
+can share the same ordered mathematical domain, while different labels still
+error. No rename adapter or new compatibility method is needed.

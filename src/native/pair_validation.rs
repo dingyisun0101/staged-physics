@@ -172,6 +172,7 @@ impl PairValidation {
     /// Returns an execution address proved equal to the current source. Call only
     /// for an active slot after this invocation's successful check, while its
     /// input guards remain held. The cache is derived, never numerical authority.
+    #[inline]
     pub(crate) fn validated_pair(&self, slot: usize) -> Result<[usize; 2]> {
         self.pairs
             .get(slot)

@@ -3827,9 +3827,9 @@ dependencies = [
 
 [[package]]
 name = "staged-math"
-version = "0.2.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6f64804aac62b53c03584e835f87801b72e6a143532cd26afb718a22e4cdc39a"
+checksum = "527ad6843b78086f6850a59ed619b86c899915c1ff82529a1f855ad140002135"
 dependencies = [
  "ahash",
  "cubecl",

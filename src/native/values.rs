@@ -26,12 +26,15 @@ pub(crate) trait Values<R: Representation> {
     }
 }
 impl<R: Representation> Values<R> for &[R] {
+    #[inline]
     fn contiguous_values(&self) -> Option<&[R]> {
         Some(self)
     }
+    #[inline]
     fn logical_len(&self) -> usize {
         self.len()
     }
+    #[inline]
     fn get(&self, ordinal: usize) -> Result<R> {
         <[R]>::get(self, ordinal).copied().ok_or_else(|| {
             Error::new(
@@ -40,6 +43,7 @@ impl<R: Representation> Values<R> for &[R] {
             )
         })
     }
+    #[inline]
     fn copy_to(&self, destination: &mut [R]) -> Result<()> {
         if destination.len() != self.len() {
             return Err(Error::new(
@@ -52,12 +56,15 @@ impl<R: Representation> Values<R> for &[R] {
     }
 }
 impl<R: Representation> Values<R> for &KernelValues<'_, R> {
+    #[inline]
     fn contiguous_values(&self) -> Option<&[R]> {
         KernelValues::contiguous_values(self)
     }
+    #[inline]
     fn logical_len(&self) -> usize {
         self.len()
     }
+    #[inline]
     fn get(&self, ordinal: usize) -> Result<R> {
         KernelValues::get(self, ordinal)
     }

@@ -71,6 +71,44 @@ fn euler_variants_preserve_old_and_new_velocity_meanings() -> Result<()> {
 }
 
 #[test]
+fn independent_axis_names_compose_but_different_element_labels_do_not() -> Result<()> {
+    let mut state = particles(vec![0.0, 1.0], vec![0.0; 2], 1)?;
+    let mut springs = SpringNetwork::declare(
+        Axis::with_length(2)?.with_name("beads")?,
+        Axis::with_length(1)?.with_name("bonds")?,
+    )?;
+    springs
+        .endpoint_ordinals_mut()
+        .with_initializer(vec![0_u8, 1])?;
+    springs.stiffness_mut().with_initializer(ones())?;
+    springs.rest_length_mut().with_initializer(zeros())?;
+    initialize_spring_flags(&mut springs)?;
+    let mut run = UpdatePlan::ordered((
+        springs.accumulate_acceleration(&mut state, ParticleSelection::Alive)?,
+    ))
+    .prepare(&ExecutionContext::cpu()?)?
+    .instantiate()?;
+    run.execute()?;
+    assert_eq!(
+        run.observe(state.accelerations())?.native_values::<f64>()?,
+        &[1.0, -1.0]
+    );
+    let different_labels = SpringNetwork::declare(
+        Axis::with_integer_indices(0..=1)?.with_name("beads")?,
+        Axis::with_length(1)?,
+    )?;
+    assert_eq!(
+        different_labels
+            .accumulate_acceleration(&mut state, ParticleSelection::Alive)
+            .err()
+            .expect("different mathematical labels must not be silently aligned")
+            .kind(),
+        ErrorKind::Indices
+    );
+    Ok(())
+}
+
+#[test]
 fn composed_particle_model_matches_manual_composition_and_restores() -> Result<()> {
     let context = ExecutionContext::cpu()?;
     let mut state = particles(vec![0.25, 0.75], vec![0.0; 2], 1)?;
@@ -1120,7 +1158,7 @@ fn scoped_thermal_failure_reports_the_first_particle_and_does_not_commit() -> Re
     let error = run
         .execute()
         .expect_err("invalid masses in distinct chunks must fail");
-    assert!(error.to_string().contains("1500"), "{error}");
+    assert!(error.to_string().contains("native ordinal 1500"), "{error}");
     assert!(
         previous
             .native_values::<f32>()?

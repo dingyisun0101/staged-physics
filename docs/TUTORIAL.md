@@ -41,7 +41,7 @@ endpoint arrays are zero-based ordinals, distinct from mathematical axis labels.
 Run an example with its documented features, for example
 `cargo run --locked --features cpu,networks --example network`.
 Use the committed lockfile to reproduce the qualified transitive dependencies.
-Math 0.2.0 resolves its former yanked optional serialization pin for fresh consumers.
+Math 0.2.1 retains the corrected optional serialization pin for fresh consumers.
 
 Use exact `real!`/`integer!` recipes to leave representation unresolved. Native f64
 input is already rounded and requires a compatible explicit first-binding requirement;

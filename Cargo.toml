@@ -21,7 +21,7 @@ serde = ["staged-math/serde"]
 sparse = ["staged-math/sparse"]
 
 [dependencies]
-staged-math = { version = "=0.2.0", default-features = false, features = ["deferred"] }
+staged-math = { version = "=0.2.1", default-features = false, features = ["deferred"] }
 num-traits = { version = "=0.2.19", default-features = false, features = ["std"] }
 
 [lints.rust]

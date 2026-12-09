@@ -44,6 +44,7 @@ pub(crate) trait Real: Representation<Domain = RealDomain> + Float + FromPrimiti
 macro_rules! real {
     ($($native:ty),*) => {$(impl Real for $native {
         #[cfg(all(feature="stochastic",feature="particles"))]
+        #[inline]
         fn normal(random: staged_math::algorithm::random::IndexedRng, step:u64, domain:u64, particle:u64, component:u64)->Self { random.standard_normal_as::<Self>(step,domain,particle,component) }
         #[cfg(feature="particles")]
         fn visit_candidates(inputs:&KernelInputs<'_>, positions:&[Self], dimension:usize, radius:Self, bounds:SearchBounds<'_,'_,Self>, visit:impl FnMut(usize,usize)->Result<()>)->Result<()> { spatial_candidates(inputs,positions,dimension,radius,bounds,visit) }

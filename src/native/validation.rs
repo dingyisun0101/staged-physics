@@ -15,7 +15,12 @@ pub(crate) fn same_axes(
     left: &[staged_math::domain::Axis],
     right: &[staged_math::domain::Axis],
 ) -> Result<()> {
-    if left == right {
+    if left.len() == right.len()
+        && left
+            .iter()
+            .zip(right)
+            .all(|(left, right)| left.index_set() == right.index_set())
+    {
         Ok(())
     } else {
         Err(Error::new(

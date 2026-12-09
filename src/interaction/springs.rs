@@ -432,7 +432,7 @@ impl SpringUpdate {
                 .filter(|&x| x < inverse_mass.logical_len())
                 .ok_or_else(|| {
                     domain_error(format!(
-                        "spring edge {edge} endpoint is outside its particle domain"
+                        "spring edge at native ordinal {edge} (zero-based) has an endpoint outside its particle domain"
                     ))
                 })
         };

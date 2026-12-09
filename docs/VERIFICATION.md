@@ -114,3 +114,18 @@ bounded-memory test forces the optional snapshot reservation to fail while the
 original checked transition succeeds. All 22 commands and strict all-feature
 Clippy pass. The complete OmniFluid trace/replay and three CPU/mixed rounds remain
 exact after this change; its remaining performance gap is reported separately.
+
+## Published mathematical owner and final composition check
+
+The current source pins registry staged-math 0.2.1. All 22 commands and strict
+all-feature/all-target Clippy pass; the combined suite contains 40 focused tests.
+The additional regression composes independently named axes with identical ordered
+element labels, and still rejects different labels. Names are optional selectors,
+not an additional physical identity requirement. Native-buffer diagnostics explicitly
+identify their zero-based ordinals. [The current receipt](verification/registry-math-0.2.1.json)
+records the checked source, lockfile, commands and enforced resource limits.
+
+Operation round nine also uses published math 0.2.1. Its 72 CPU and 72 mixed cases
+pass, with zero physical GPU launches or transfers. It precedes the axis-name-only
+correction. Complete-project measurements and their historical comparison remain
+separate from these bounded kernel checks.

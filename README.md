@@ -22,7 +22,7 @@ fallback. Ordinary users import no backend implementation crates.
 - [Composition and effect ownership](docs/ERGONOMICS.md)
 - [Coverage and qualification](docs/VERIFICATION.md)
 
-The math dependency is pinned to registry release 0.2.0. This crate is not yet
+The math dependency is pinned to registry release 0.2.1. This crate is not yet
 published while its final downstream/performance gates are completed. Build with
 the committed lockfile to retain qualified dependency versions.
 

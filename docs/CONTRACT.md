@@ -54,8 +54,13 @@ thermal energy energy. No dimensional type algebra or inferred frame is claimed.
 
 Mathematical axes retain ordered labels, one-based by default. Explicitly named
 `endpoint_ordinals` inputs are zero-based native interoperability coordinates;
-these are never interpreted as mathematical labels. Shape order is
+these are never interpreted as mathematical labels. Kernel diagnostics explicitly
+mark native ordinals as zero-based. Shape order is
 [particle, component] or [edge/event, endpoint].
+
+Compatibility compares ordered element labels, not optional axis names. Names are
+local selection aids, as in math; independently named physical components compose
+when their index sets agree. Different element labels or order still error.
 
 ## Backend and dependencies
 
@@ -64,7 +69,7 @@ math's optional backend. Physical Rust kernels use CPU, including mixed fallback
 Built-in math operations keep their own eligibility. Custom physical CUDA lowering
 is outside phases 1–2, and fallback is never reported as device execution.
 
-Math is pinned to its MIT registry release 0.2.0, including the checked resident
+Math is pinned to its MIT registry release 0.2.1, including the checked resident
 kernel boundary and independently retained graph caches. Physics publication is
 disabled while its own final downstream/performance qualification is completed.
 The only additional direct dependency is num-traits 0.2.19, already used by math,
