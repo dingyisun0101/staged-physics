@@ -1,7 +1,8 @@
 # Using the layers independently and together
 
-Import `staged_physics::prelude::*`. Use meaningful optional axis labels. Ordinary
-physical declarations do not need dtype labels. Choose consistent physical units.
+Import `staged_physics::prelude::*`. Give axes meaningful names when possible.
+Names are optional; ordered element labels define compatibility. Ordinary physical
+declarations do not need dtype labels. Choose consistent physical units.
 
 Declare `Particles::declare(particle_axis, component_axis)`, `Spring::declare()` or
 `Clock::declare()` without filling values. Read accessors such as `positions()`
@@ -58,6 +59,32 @@ reject a user's source. The [three ergonomics rounds](ERGONOMICS.md) document ho
 compose in the actual downstream projects. Internal topology bookkeeping has
 library-owned deferred bootstrap sources; callers do not initialize or edit that
 private implementation state.
+
+## Preparation, transitions and observation cadence
+
+Prepare and instantiate once, after the initialization inputs are available. The
+ordinary mathematical run then advances its existing numerical owners. Request
+observations at the boundaries required by the scientific task. Using the
+declarations and initializer batch from the complete particle example:
+
+```rust
+let context = ExecutionContext::cpu()?;
+let prepared = program.prepare_from(initializers, &context)?;
+let mut run = prepared.instantiate()?;
+
+for _ in 0..100 {
+    run.execute()?;
+}
+
+let final_positions = run.observe(particles.positions())?;
+```
+
+The final observation is independent ownership. No host projection is needed
+between these transitions when the task only requires the final state. If each
+transition requires an observation, include that work in its cost. Report preparation,
+transitions and the required observation cadence separately in benchmarks, and
+include all of them in complete-task cost. Workflow owns experiment recording policy;
+this numerical composition needs no additional lifecycle or convenience method.
 
 
 ## Independent actions and observations

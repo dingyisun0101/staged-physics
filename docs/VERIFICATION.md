@@ -77,7 +77,7 @@ pass, including the independent remodeling actions, LIFO checkpoint continuation
 and the revised Ising observable grammar. Backend/device performance qualification
 is still pending; neither mixed fallback nor CUDA compilation proves GPU execution.
 
-## Final kernel and registry-dependency qualification
+## Earlier kernel and registry-dependency qualification
 
 All 22 focused commands and an additional strict all-feature/all-target Clippy
 check pass against published staged-math 0.2.0. The combined suite now contains
@@ -129,3 +129,33 @@ Operation round nine also uses published math 0.2.1. Its 72 CPU and 72 mixed cas
 pass, with zero physical GPU launches or transfers. It precedes the axis-name-only
 correction. Complete-project measurements and their historical comparison remain
 separate from these bounded kernel checks.
+
+## Current downstream coverage
+
+Ordinary locked builds resolve published math 0.2.1, pinned remote physics, and one
+retained PiP adapter owner. They use no command-line dependency overrides. The
+focused targets pass: OmniFluid 41 library tests with one pre-existing long test
+ignored; DSES 26 library and six ensemble tests; Fandong five library, 23 core,
+four independent Ising and one saved-trajectory test. These are numerical-core
+checks, not production Workflow or campaign runs.
+
+The [current project receipt](verification/project-performance.json) records 36
+exact full trace/replay and representative-final comparisons, then three CPU and
+three mixed timing rounds per project. Every sample checks its frozen final state.
+Both precisions and actual one/four-CPU affinities are covered. All physical mixed
+workloads used CPU with zero GPU launches or transfers. The remaining one-CPU
+OmniFluid per-step adapter gap is explicit in [the measurements](PERFORMANCE.md).
+
+The supplemental existing-API composition qualifies preparation outside the loop
+and one required final observation. Four full traces and 48 mode/worker/precision
+measurements pass exactly, covering three CPU and three mixed rounds for each of
+two observation policies. Including setup and all 100 transitions with final
+observation, cost is 0.69–1.41 times the historical native cost. This passes the rough
+comparison for normal prepared execution. It does not change or qualify away the
+legacy adapter's per-step projection cost. [The receipt](verification/observation-composition.json)
+and its test-only patch preserve the separate policies and source provenance.
+
+Standalone library tests and runnable examples use this repository's fixtures and
+registry dependencies. The optional complete-workspace comparison tools additionally
+need the neighboring project checkouts and preserved PiP oracle assets. They verify
+the old assets without building or executing a baseline producer.

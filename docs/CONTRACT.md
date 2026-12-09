@@ -67,11 +67,13 @@ when their index sets agree. Different element labels or order still error.
 Declarations initialize no backend. `cpu` enables native execution; `cuda` forwards
 math's optional backend. Physical Rust kernels use CPU, including mixed fallback.
 Built-in math operations keep their own eligibility. Custom physical CUDA lowering
-is outside phases 1–2, and fallback is never reported as device execution.
+is not implemented, and fallback is never reported as device execution.
 
 Math is pinned to its MIT registry release 0.2.1, including the checked resident
-kernel boundary and independently retained graph caches. Physics publication is
-disabled while its own final downstream/performance qualification is completed.
+kernel boundary and independently retained graph caches. Physics is unpublished;
+its current numerical, ergonomics and performance coverage is recorded in
+VERIFICATION.md. The normal prepared execution composition and legacy adapters
+have separate observation costs and qualification limits.
 The only additional direct dependency is num-traits 0.2.19, already used by math,
 for compile-time numeric bounds. There is no new runtime or worker pool.
 The coordinated math release replaces its yanked optional Serde pin with unyanked

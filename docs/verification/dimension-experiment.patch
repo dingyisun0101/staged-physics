@@ -1,0 +1,92 @@
+--- a/src/interaction/springs.rs
++++ b/src/interaction/springs.rs
+@@ -344,7 +344,7 @@
+             maximum.contiguous_values(),
+             window.contiguous_values(),
+         ) {
+-            self.accumulate::<R, E, _, _, _>(
++            self.accumulate_for_dimension::<R, E, _, _, _>(
+                 inputs,
+                 outputs,
+                 cache,
+@@ -364,7 +364,7 @@
+                 },
+             )
+         } else {
+-            self.accumulate::<R, E, _, _, _>(
++            self.accumulate_for_dimension::<R, E, _, _, _>(
+                 inputs,
+                 outputs,
+                 cache,
+@@ -386,8 +386,9 @@
+         }
+     }
+ 
+-    /// One edge fold for native slices and logical views; order is identical.
+-    fn accumulate<R, E, V, B, I>(
++    /// Specializes the two-component geometry before traversal. Only the fixed
++    /// loop bound changes; validation, arithmetic and edge order remain shared.
++    fn accumulate_for_dimension<R, E, V, B, I>(
+         &self,
+         inputs: &KernelInputs<'_>,
+         outputs: &mut KernelOutputs<'_>,
+@@ -401,6 +402,33 @@
+         B: Values<bool>,
+         I: Values<E>,
+     {
++        if self.dimension == 2 {
++            self.accumulate::<R, E, V, B, I, 2>(inputs, outputs, cache, reads)
++        } else {
++            self.accumulate::<R, E, V, B, I, 0>(inputs, outputs, cache, reads)
++        }
++    }
++
++    /// One edge fold for native slices and logical views; order is identical.
++    fn accumulate<R, E, V, B, I, const COMPONENTS: usize>(
++        &self,
++        inputs: &KernelInputs<'_>,
++        outputs: &mut KernelOutputs<'_>,
++        cache: &mut PairValidation,
++        reads: SpringReads<V, B, I>,
++    ) -> Result<()>
++    where
++        R: Real,
++        E: PrimInt + Representation,
++        V: Values<R>,
++        B: Values<bool>,
++        I: Values<E>,
++    {
++        let dimension = if COMPONENTS == 0 {
++            self.dimension
++        } else {
++            COMPONENTS
++        };
+         let SpringReads {
+             position,
+             acceleration,
+@@ -476,9 +504,9 @@
+                     continue;
+                 }
+                 let mut squared = R::zero();
+-                for component in 0..self.dimension {
+-                    let delta = position.get(first * self.dimension + component)?
+-                        - position.get(second * self.dimension + component)?;
++                for component in 0..dimension {
++                    let delta = position.get(first * dimension + component)?
++                        - position.get(second * dimension + component)?;
+                     squared = squared + delta * delta;
+                 }
+                 squared.validate()?;
+@@ -493,9 +521,9 @@
+                 let second_rigid = rigid.get(second)?;
+                 let first_mass = inverse_mass.get(first)?;
+                 let second_mass = inverse_mass.get(second)?;
+-                for component in 0..self.dimension {
+-                    let a = first * self.dimension + component;
+-                    let b = second * self.dimension + component;
++                for component in 0..dimension {
++                    let a = first * dimension + component;
++                    let b = second * dimension + component;
+                     let force = (position.get(a)? - position.get(b)?) * scale;
+                     if first_rigid && second_rigid {
+                         // No destination would expose an invalid unused force.

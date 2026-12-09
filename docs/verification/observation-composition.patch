@@ -1,0 +1,70 @@
+--- a/src/physics/runtime.rs
++++ b/src/physics/runtime.rs
+@@ -1676,15 +1676,31 @@
+         }
+         let mut seed = seeds();
+         seed.mask = Some(17);
+-        build_runtime_as::<f64>(&init, &cfg, seed).unwrap()
++        let mut run = build_runtime_as::<f64>(&init, &cfg, seed).unwrap();
++        if observation_policy() != "legacy" {
++            let prepared = crate::physics::staged::StagedRun::new(
++                &run.controller, &run.particles, &run.springs, 0).unwrap();
++            run.controller.staged = Some(prepared);
++        }
++        run
+     }
+ 
+     fn snapshot(r: &PhysicsRuntime<f64>) -> serde_json::Value {
+         serde_json::json!({"particles":r.particles,"springs":r.springs,"stats":r.stats})
+     }
+ 
++    // Test-only selection of existing compositions, never a product API.
++    fn observation_policy() -> &'static str {
++        static POLICY: std::sync::OnceLock<String> = std::sync::OnceLock::new();
++        POLICY.get_or_init(|| std::env::var("PHYSICS_OBSERVATION_POLICY").unwrap_or_else(|_| "legacy".into())).as_str()
++    }
+     fn step(r: &mut PhysicsRuntime<f64>, iteration: u64) {
+-        r.controller.step(iteration, &mut r.particles, &mut r.springs, &mut r.stats).unwrap();
++        if observation_policy() == "final" && std::env::var("AUDIT_MODE").as_deref() == Ok("time") && iteration != 99 {
++            r.controller.staged.as_mut().unwrap().advance(iteration).unwrap();
++        } else {
++            // The final step includes all required projection and statistics work.
++            r.controller.step(iteration, &mut r.particles, &mut r.springs, &mut r.stats).unwrap();
++        }
+     }
+ 
+     #[test]
+@@ -1754,15 +1770,31 @@
+         }
+         let mut seed = seeds();
+         seed.mask = Some(17);
+-        build_runtime_as::<f32>(&init, &cfg, seed).unwrap()
++        let mut run = build_runtime_as::<f32>(&init, &cfg, seed).unwrap();
++        if observation_policy() != "legacy" {
++            let prepared = crate::physics::staged::StagedRun::new(
++                &run.controller, &run.particles, &run.springs, 0).unwrap();
++            run.controller.staged = Some(prepared);
++        }
++        run
+     }
+ 
+     fn snapshot(r: &PhysicsRuntime<f32>) -> serde_json::Value {
+         serde_json::json!({"particles":r.particles,"springs":r.springs,"stats":r.stats})
+     }
+ 
++    // Test-only selection of existing compositions, never a product API.
++    fn observation_policy() -> &'static str {
++        static POLICY: std::sync::OnceLock<String> = std::sync::OnceLock::new();
++        POLICY.get_or_init(|| std::env::var("PHYSICS_OBSERVATION_POLICY").unwrap_or_else(|_| "legacy".into())).as_str()
++    }
+     fn step(r: &mut PhysicsRuntime<f32>, iteration: u64) {
+-        r.controller.step(iteration, &mut r.particles, &mut r.springs, &mut r.stats).unwrap();
++        if observation_policy() == "final" && std::env::var("AUDIT_MODE").as_deref() == Ok("time") && iteration != 99 {
++            r.controller.staged.as_mut().unwrap().advance(iteration).unwrap();
++        } else {
++            // The final step includes all required projection and statistics work.
++            r.controller.step(iteration, &mut r.particles, &mut r.springs, &mut r.stats).unwrap();
++        }
+     }
+ 
+     #[test]

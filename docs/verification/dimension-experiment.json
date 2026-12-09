@@ -1,0 +1,309 @@
+{
+  "scope": "Disposable-only fixed two-component private edge-fold experiment; no public API or mathematical change",
+  "control_qualification_sha256": "49c8d2d8b4bf7a70c7e13f9fb3932e7afc98c84c14c713bc20ffee6549c10d66",
+  "control_source_sha256": "681c791a66421d9eaa2c8ccee430ec147af44724d71149db984de4460ed20665",
+  "candidate_source_sha256": "829f3c427bcf4e6e824de05c36f26df504c41eaa5f98b310edf68101f191f340",
+  "build_command": [
+    "cargo",
+    "+1.97.0",
+    "--config",
+    "patch.crates-io.physics_in_parallel.path=\"../Physics-in-Parallel\"",
+    "--config",
+    "patch.\"https://github.com/dingyisun0101/staged-physics\".staged-physics.path=\"../staged-physics\"",
+    "test",
+    "--features",
+    "staged-physics/cuda",
+    "--release",
+    "--offline",
+    "--no-run",
+    "--message-format=json",
+    "--lib"
+  ],
+  "checks": [
+    {
+      "workers": 1,
+      "precision": "f32",
+      "mode": "trace",
+      "exact": true,
+      "sha256": "9fcc399c1fcdb0b92a2d467a6cd5354e5330ae177b5e44b1370cb24a789698e2"
+    },
+    {
+      "workers": 1,
+      "precision": "f32",
+      "mode": "time",
+      "exact": true,
+      "sha256": "4b6083aa650d0a1cffdde330d64143c18280a0ebc9ffa9cd9eac6ec6b07c74b1"
+    },
+    {
+      "workers": 1,
+      "precision": "f64",
+      "mode": "trace",
+      "exact": true,
+      "sha256": "3d20886374d1071f2977a411707fe3ff3dc8cde0c11519fd1b15ed6868204cd2"
+    },
+    {
+      "workers": 1,
+      "precision": "f64",
+      "mode": "time",
+      "exact": true,
+      "sha256": "0095bf93f373894df46af7e11f5e9fa842abfc8de88679539edc622d73a44d56"
+    },
+    {
+      "workers": 4,
+      "precision": "f32",
+      "mode": "trace",
+      "exact": true,
+      "sha256": "9fcc399c1fcdb0b92a2d467a6cd5354e5330ae177b5e44b1370cb24a789698e2"
+    },
+    {
+      "workers": 4,
+      "precision": "f32",
+      "mode": "time",
+      "exact": true,
+      "sha256": "4b6083aa650d0a1cffdde330d64143c18280a0ebc9ffa9cd9eac6ec6b07c74b1"
+    },
+    {
+      "workers": 4,
+      "precision": "f64",
+      "mode": "trace",
+      "exact": true,
+      "sha256": "3d20886374d1071f2977a411707fe3ff3dc8cde0c11519fd1b15ed6868204cd2"
+    },
+    {
+      "workers": 4,
+      "precision": "f64",
+      "mode": "time",
+      "exact": true,
+      "sha256": "0095bf93f373894df46af7e11f5e9fa842abfc8de88679539edc622d73a44d56"
+    }
+  ],
+  "timings": [
+    {
+      "workers": 1,
+      "precision": "f32",
+      "case": "thermostat",
+      "step_ns": {
+        "median": 629710.57,
+        "min": 624682.46,
+        "max": 632796.85,
+        "samples": [
+          629710.57,
+          624682.46,
+          632796.85
+        ]
+      }
+    },
+    {
+      "workers": 1,
+      "precision": "f32",
+      "case": "archive",
+      "step_ns": {
+        "median": 691701.97,
+        "min": 685987.9,
+        "max": 693931.45,
+        "samples": [
+          685987.9,
+          691701.97,
+          693931.45
+        ]
+      }
+    },
+    {
+      "workers": 1,
+      "precision": "f32",
+      "case": "mask",
+      "step_ns": {
+        "median": 1493679.23,
+        "min": 1493511.37,
+        "max": 1494722.87,
+        "samples": [
+          1494722.87,
+          1493679.23,
+          1493511.37
+        ]
+      }
+    },
+    {
+      "workers": 1,
+      "precision": "f64",
+      "case": "thermostat",
+      "step_ns": {
+        "median": 732392.11,
+        "min": 732320.21,
+        "max": 733374.18,
+        "samples": [
+          733374.18,
+          732320.21,
+          732392.11
+        ]
+      }
+    },
+    {
+      "workers": 1,
+      "precision": "f64",
+      "case": "archive",
+      "step_ns": {
+        "median": 796974.29,
+        "min": 796840.56,
+        "max": 803961.87,
+        "samples": [
+          803961.87,
+          796840.56,
+          796974.29
+        ]
+      }
+    },
+    {
+      "workers": 1,
+      "precision": "f64",
+      "case": "mask",
+      "step_ns": {
+        "median": 1668288.61,
+        "min": 1665253.4,
+        "max": 1668509.1,
+        "samples": [
+          1668509.1,
+          1668288.61,
+          1665253.4
+        ]
+      }
+    },
+    {
+      "workers": 4,
+      "precision": "f32",
+      "case": "thermostat",
+      "step_ns": {
+        "median": 481542.84,
+        "min": 476734.66,
+        "max": 485359.59,
+        "samples": [
+          481542.84,
+          485359.59,
+          476734.66
+        ]
+      }
+    },
+    {
+      "workers": 4,
+      "precision": "f32",
+      "case": "archive",
+      "step_ns": {
+        "median": 557283.32,
+        "min": 556186.7,
+        "max": 597960.53,
+        "samples": [
+          556186.7,
+          557283.32,
+          597960.53
+        ]
+      }
+    },
+    {
+      "workers": 4,
+      "precision": "f32",
+      "case": "mask",
+      "step_ns": {
+        "median": 1496542.55,
+        "min": 1448452.65,
+        "max": 1613128.82,
+        "samples": [
+          1496542.55,
+          1448452.65,
+          1613128.82
+        ]
+      }
+    },
+    {
+      "workers": 4,
+      "precision": "f64",
+      "case": "thermostat",
+      "step_ns": {
+        "median": 605528.74,
+        "min": 599978.9,
+        "max": 626748.48,
+        "samples": [
+          626748.48,
+          605528.74,
+          599978.9
+        ]
+      }
+    },
+    {
+      "workers": 4,
+      "precision": "f64",
+      "case": "archive",
+      "step_ns": {
+        "median": 601289.03,
+        "min": 597086.39,
+        "max": 654335.87,
+        "samples": [
+          601289.03,
+          597086.39,
+          654335.87
+        ]
+      }
+    },
+    {
+      "workers": 4,
+      "precision": "f64",
+      "case": "mask",
+      "step_ns": {
+        "median": 1503414.57,
+        "min": 1489489.92,
+        "max": 1520972.47,
+        "samples": [
+          1489489.92,
+          1503414.57,
+          1520972.47
+        ]
+      }
+    }
+  ],
+  "binary_sha256": "cfbcc5f2cc80f63f839edc22490e38a7650342b5175acf730e25ee7d844b7a53",
+  "limits": {
+    "policy": "one active task job; verified physical CPU/RAM ceiling; record actual mixed placement",
+    "resource_fraction": 0.3,
+    "command": [
+      "env",
+      "CARGO_HOME=/home/acht/Documents/dev/ChatGPT/Science-tools/Physics-in-Parallel/target/staged-cargo-home",
+      "CARGO_TARGET_DIR=/home/acht/Documents/dev/ChatGPT/Science-tools/Physics-in-Parallel/target/staged-build",
+      "CARGO_INCREMENTAL=0",
+      "CARGO_PROFILE_DEV_DEBUG=0",
+      "CARGO_PROFILE_TEST_DEBUG=0",
+      "RUSTUP_TOOLCHAIN=1.97.0",
+      "python3",
+      "/tmp/physics-dimension-experiment.py"
+    ],
+    "visible_cpu_count": 32,
+    "physical_memory_bytes": 32881106944,
+    "allowed_cpus": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "cpu_equivalents": 9,
+    "memory_limit_bytes": 8589934592,
+    "verified": {
+      "cpu.max": [
+        900000,
+        100000
+      ],
+      "memory.max": 8589934592,
+      "cgroup": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/staged-verification-20261209T161040755729Z.scope"
+    },
+    "exit_code": 0,
+    "usage": {
+      "cpu.stat": "usage_usec 226070982\nuser_usec 221546462\nsystem_usec 4524520\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 2246\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0",
+      "memory.peak": "4327276544",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+    }
+  },
+  "disposition": "Rejected: only about 2\u20134% one-CPU improvement with inconsistent four-CPU results; retain one runtime-dimension algorithm. Disposable source restored; no production API or implementation changed.",
+  "probe_patch_sha256": "85ac7c75224caf23eb285f176a37f0597f9de929c2c9fdda92fd06794acb9974"
+}

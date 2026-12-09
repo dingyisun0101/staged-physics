@@ -122,6 +122,13 @@ API, preserves serialized edge order, and avoids adding a reset or snapshot
 constructor to physics. The complete frozen CPU comparison passes for both
 precisions and one/four workers; performance qualification remains separate.
 
+Particle observations use the same ownership distinction. Their existing bulk
+constructor creates an independent native projection; assigning it replaces only
+that output projection. The adapter preserves its dense or sparse storage and
+checks the complete particle/component shape. It needs neither a new bulk setter
+nor access to another crate's private storage. The live mathematical run and
+previously held observations remain unchanged.
+
 Checkpoint program identity includes scientific constants, seeds and operation
 order. Run targets and recording cadence are operational policy; changing them
 must not invalidate otherwise identical scientific continuation. OmniFluid's
@@ -166,6 +173,12 @@ existing `thermalize` effect includes velocity and counter writes. Internal scop
 work does not change the declaration grammar, add a parallel variant, or ask the
 user to manage random stream partitions.
 
+OmniFluid's project-specific positional noise likewise composes the existing CPU
+scope for large independent rows. One CPU keeps the same direct loop; multiple
+CPUs retain global particle/component random coordinates. The existing private
+result is published only after the scope completes. No project pool or public
+parallel-noise method is introduced.
+
 Inside math, publishing a consumed private result may move its allocation into
 the existing canonical owner. Borrowed assignments still preserve their source,
 and independent observations remain independent. This is an implementation of
@@ -183,3 +196,13 @@ An internal comparison had accidentally required matching optional names. It now
 composes the existing public index-set comparison: independently named components
 can share the same ordered mathematical domain, while different labels still
 error. No rename adapter or new compatibility method is needed.
+
+The final cadence check also uses composition: prepare once, execute the existing
+run repeatedly, then request the required independent observation. It needs no
+bulk-run method or separate observation lifecycle. Preparation and recording cadence
+remain explicit. The original per-step adapter measurement stays available, so
+this simpler composition is not mistaken for a claim about every recording policy.
+
+A private two-component force specialization preserved exact results but added
+another helper for only a small, inconsistent cost benefit. It was rejected. The
+shared dimension-independent loop remains the implementation.

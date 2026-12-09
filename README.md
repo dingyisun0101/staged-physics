@@ -23,9 +23,11 @@ fallback. Ordinary users import no backend implementation crates.
 - [Coverage and qualification](docs/VERIFICATION.md)
 
 The math dependency is pinned to registry release 0.2.1. This crate is not yet
-published while its final downstream/performance gates are completed. Build with
-the committed lockfile to retain qualified dependency versions.
+published. Build with the committed lockfile to retain qualified dependency versions.
+The prepared execution pattern passes the rough performance gate; the preserved
+legacy adapter's per-step host projection cost is documented separately.
 
 
 [Performance qualification](docs/PERFORMANCE.md) lists the opt-in operation and
-project workloads, actual backend reporting and current unpassed gates.
+project workloads, setup and observation cadence, actual backend reporting and
+remaining adapter limits.

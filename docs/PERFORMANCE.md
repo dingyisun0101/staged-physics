@@ -51,23 +51,23 @@ candidate results after exact verification. The shared compiler cache is reusabl
 
 ## Measured operation rounds
 
-Eight operation rounds completed 72 bounded cases per backend, with the same
+Nine operation rounds completed 72 bounded cases per backend, with the same
 CUDA-capable executable used for CPU and mixed within each round. Mixed detected
 an admitted RTX 4090, but every physical case recorded zero device launches and
 transfers. These are CPU fallback measurements, not physical GPU acceleration.
 
 | 4,096-entry operation | Initial round | After derived indices | Final round |
 | --- | --- | --- | --- |
-| Spring breaking | 20–24 ms | 0.28–0.32 ms | About 72–83 microseconds |
-| Spring healing | 24–29 ms | 0.51–0.61 ms | About 0.42–0.50 ms |
+| Spring breaking | 20–24 ms | 0.28–0.32 ms | About 24–28 microseconds |
+| Spring healing | 24–29 ms | 0.51–0.61 ms | About 0.26–0.31 ms |
 | Integral Ising energy | 2.89 ms | 0.079–0.112 ms | Same scale |
-| Network transition | 26–27 microseconds | Same scale | CPU about 13–14 microseconds |
-| Spring acceleration | About 250–293 microseconds | Same scale | About 53–59 microseconds |
-| Euler variants | About 101–117 microseconds | Same scale | About 27–30 microseconds |
-| Box constraints | About 144–176 microseconds | Same scale | About 21–42 microseconds |
-| Linear drag | About 108–117 microseconds | Same scale | About 29–31 microseconds |
-| Langevin | About 178–202 microseconds | Same scale | About 138–165 microseconds |
-| Composed particle transition | About 380–400 microseconds | Same scale | About 91–98 microseconds |
+| Network transition | 26–27 microseconds | Same scale | About 7.5–8.6 microseconds |
+| Spring acceleration | About 250–293 microseconds | Same scale | About 31–34 microseconds |
+| Euler variants | About 101–117 microseconds | Same scale | About 12–16 microseconds |
+| Box constraints | About 144–176 microseconds | Same scale | About 13–28 microseconds |
+| Linear drag | About 108–117 microseconds | Same scale | About 14 microseconds |
+| Langevin | About 178–202 microseconds | Same scale | About 110–141 microseconds |
+| Composed particle transition | About 380–400 microseconds | Same scale | About 47–52 microseconds |
 
 Duplicate validation uses sorted derived indices, and healing uses a membership
 index without changing candidate traversal. Both preserve edge folds, strict
@@ -76,31 +76,52 @@ a contiguous native slice once; sparse/strided input retains its logical iterato
 No public API or dtype requirement was added for these optimizations.
 
 Fandong initially rebuilt its immutable mathematical adjacency cache each step:
-approximately 1.1 ms per 16,384-node transition. Retaining one cache per run reduced
-this to 135–141 microseconds. After the threshold improvement, full CPU trajectory,
-replay and representative final states pass exactly with one/four workers and both
-precisions, at approximately 83–91 microseconds. DSES's current representative
-replacement cost is about 1.45–1.47 times the archived timing; its ring Fourier
-statistics cost is about 1.2–1.3 times. These comparisons use saved historical
-measurements, not a contemporaneously rebuilt old producer.
+approximately 1.1 ms per 16,384-node transition. Retaining one cache per run and
+using admitted independent row work reduced the complete workload to roughly
+1.06–1.40 times the archived cost across both precisions, one/four CPUs and both
+modes. DSES now generates independent indexed pairs in the same admitted scope,
+then applies events in their original order. Its full replacement/Fourier cases
+measure roughly 0.98–1.28 times the historical cost. These comparisons use saved
+historical measurements, not a contemporaneously rebuilt old producer.
 
-OmniFluid's observation adapter exposed a separate quadratic refill of its legacy
-spring map. The adapter now composes existing value updates for matching topology,
-or creates an independent replacement projection when topology changes. The complete frozen CPU comparison passes after that change in both precisions
-and one/four workers. The endpoint proof cache subsequently reduced full transition
-cost by about 25–30%; it remains above the gate. Later native remodeling, drag,
-thermal-noise and material-coupling paths require a fresh project measurement. Three complete
-project measurement rounds in each backend remain pending. Sparse throughput and
-OmniFluid's all-pairs healing capacity are not covered by the dense chain workload.
+OmniFluid's adapter exposed a quadratic refill of its legacy spring map. It now
+composes existing removals/value updates when the remaining order agrees, or
+creates an independent replacement projection for new/reordered connections.
+Current native reads, endpoint proofs and scoped thermostat rows further reduce
+cost while preserving exact trajectories and indexed draws.
 
-The last two rounds use one shared physical loop for contiguous slices and logical
+All three projects pass the full trace/replay and representative final-state
+checks in both precisions with one/four CPUs. Three measurement rounds per backend
+also pass every exact final-state check. The
+[current candidate receipt](verification/project-performance.json) identifies
+captured source/locks, timing samples, historical ratios and actual backend reports.
+It uses published registry math 0.2.1 and the checked physical source pinned by
+the downstream manifests. OmniFluid's selected source also includes independent
+bulk particle observations and scoped indexed positional noise.
+
+OmniFluid's remaining gate is explicit:
+
+| Complete workload | One CPU / historical | Four CPUs / historical |
+| --- | --- | --- |
+| Thermostat | 1.61–1.68 times | 1.20–1.31 times |
+| Archived dynamics | 1.62–1.72 times | 1.26–1.37 times |
+| Masked dynamics | 1.18–1.25 times | 1.08–1.12 times |
+
+The ranges span both precisions and CPU/mixed placement. The one-CPU thermostat
+and archived-dynamics gate remains open; other projects' improvements do not close
+it. Bulk projection and independent row work improve cost without changing any
+public API. The private edge fold is being investigated separately. Sparse
+throughput and OmniFluid's all-pairs healing capacity are not covered by the dense
+chain workload.
+
+The later rounds use one shared physical loop for contiguous slices and logical
 views. Breaking writes only activity/history; clamp and periodic boundaries write
 only positions. These changes improve both independent composition and repeated
-execution cost. The final round uses the published math 0.2.0 registry dependency.
-[All eight measurements](verification/operation-performance.json) retain compiler,
+execution cost. Round nine uses the published math 0.2.1 registry dependency.
+[All nine measurements](verification/operation-performance.json) retain compiler,
 source/lock hashes, preparation/initialization/step costs and backend counters.
-The [final kernel receipt](verification/final-kernels.json) records all 22 focused
-commands, 34 tests, strict all-feature Clippy and the enforced resource ceiling.
+The [current kernel receipt](verification/registry-math-0.2.1.json) records all 22
+focused commands, 40 tests, strict all-feature Clippy and the enforced resource ceiling.
 
 The endpoint cache proves canonical uniqueness only for unchanged active slots.
 New activations and endpoint edits revalidate; current rest lengths and distance
@@ -113,3 +134,45 @@ arithmetic, indexed draws or checkpointed counters.
 The last API-only adjustment makes `with_search_bounds` attach dependencies in
 place. Operation round eight precedes that signature adjustment; subsequent full
 project qualification identifies and exercises the revised source.
+
+## Preparing once and observing at the required boundary
+
+The legacy OmniFluid control defers mathematical preparation until its first timed
+step, then projects all native particle/spring fields and statistics after every
+transition. Those costs remain in the comparison above. They are not intrinsic
+requirements of the mathematical run or the physical algorithms.
+
+A supplemental probe composes existing operations: prepare and instantiate before
+the transition timer, advance 100 times, and publish every required particle,
+spring and statistic value at transition 100. The equations, parameters, indexed
+draws and final outputs are unchanged. Four full trace checks and three CPU plus
+three mixed rounds in both precisions and one/four CPUs pass exactly. A second
+scenario prepares before timing but retains observations at every step.
+
+| Final-observation composition | One CPU / historical native step | Four CPUs / historical native step |
+| --- | --- | --- |
+| Thermostat | 1.30–1.32 times | 0.89–1.05 times |
+| Archived dynamics | 1.33–1.38 times | 0.97–1.06 times |
+| Masked dynamics | 0.77–0.83 times | 0.67–0.76 times |
+
+Preparation takes about 4.6–5.3 ms in this composition. Including that setup and
+all 100 transitions with the required final observation, complete-task cost is
+about **0.69–1.41 times** the saved native cost. This meets the rough comparability
+gate for the normal staged composition. Preparing before timing while still
+projecting every step leaves a one-CPU gap: about 1.57–1.61 times for the thermostat
+and 1.58–1.66 times for archived dynamics. Observation cadence is a meaningful
+workload requirement; the final-observation result does not establish parity for
+applications requiring full host projections every step.
+
+[The complete supplemental receipt](verification/observation-composition.json)
+retains setup/transition samples, both policies, source hashes, actual backend
+reports and limits. [The exact test-only patch](verification/observation-composition.patch)
+changes preparation and observation timing in the existing qualification harness;
+it adds no product API and is removed from the disposable sources after measurement.
+The shipped legacy Workflow adapter still projects every step. Its migration to
+the existing sampled-observation protocol remains outside this numerical-core work.
+
+A [two-component private specialization](verification/dimension-experiment.json)
+also preserved all frozen outputs but gave only about 2–4% one-CPU improvement
+with inconsistent four-CPU results. It was removed. The shared physical loop and
+public API remain simpler; no additional dimension-specific method is shipped.
