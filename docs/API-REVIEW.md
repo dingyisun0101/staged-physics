@@ -1,10 +1,11 @@
-# Layered API review in progress
+# Layered API review
 
 Review started from `54def49` and follows the implemented public API. Examples
 combine related operations, proceed layer by layer and wait for the user's
-comments. This document records feedback and findings; it does not authorize or
-claim implementation changes. Collect the remaining comments before the final
-design discussion. See [architecture](ARCHITECTURE.md) and
+comments. All six presentations have been accepted. This document records
+feedback and recommendations; it does not claim runtime implementation changes.
+The consolidated recommendations below are for the final design discussion.
+See [architecture](ARCHITECTURE.md) and
 [the ergonomics contract](ERGONOMICS.md) for the current layering and effects.
 
 ## Progress
@@ -16,7 +17,7 @@ design discussion. See [architecture](ARCHITECTURE.md) and
 | Interactions | Springs/boundaries, breaking/healing, categorical replacement and strict graph thresholds accepted |
 | Evolution | Ordered integration/clock and Langevin continuation accepted |
 | Observables | Kinetic measurement and exact Ising energy accepted |
-| Composed models | Current helpers and equivalent lower-layer compositions being presented |
+| Composed models | Current helpers and equivalent lower-layer compositions accepted |
 
 Acceptance here means the user accepted the presentation and continued the review.
 Findings below remain discussion items rather than approved implementation work.
@@ -80,13 +81,32 @@ Findings below remain discussion items rather than approved implementation work.
     model abstractions for shared scientific contracts that merit them. This is
     a recommendation for final discussion, not an approved removal.
 
-## Next presentation
+## Consolidated recommendations
 
-Composed models: show the current `ParticleDynamics::declare(...).transition(...)`
-call beside its equivalent public ordered plan, and the current `network_transition`
-call beside the previously reviewed graph/threshold composition. Initialization,
-representation binding and execution remain the same math lifecycle. Await the
-user's comments on this last layer, then discuss the collected findings.
+The accepted foundation is one declaration/initializer grammar, deferred
+representation binding, independently usable physical components, explicit
+destinations, ordered/simultaneous composition and the existing mathematical
+preparation/execution/observation/checkpoint lifecycle. Keep those contracts.
+
+| Area | Recommended direction |
+| --- | --- |
+| Mathematical indices and bounds | Accept mathematical connectivity consistently and lower it once. Derive endpoint/spin bounds from physical domains and energy bounds from complete parameter ranges where proven; retain explicit requirements when a safe lifetime range is unknown. Never infer a lifetime bound from the initial sample alone. |
+| Input composition | Remove disabled-window input boilerplate, support deriving initial category counts from labels through composition, and supply normal RNG error conversion. Preserve dynamic validation and conflict diagnostics. |
+| Effect grammar | Separate resistance acceleration from ordinary mathematical velocity scaling, retaining old-velocity reads and operation order. Make the existing k_B T estimator's meaning explicit. |
+| Public models | Prefer examples or project functions for the two thin presets. Expose a public model abstraction when it contributes a shared scientific definition or invariants. |
+| Scientific policies | Resolve the dimensional distance cutoff and the thermal estimator's treatment of bulk motion/constraints explicitly before changing those numerical behaviors. |
+
+These are recommendations, not a completed refactor. Representation choice must
+remain once per numerical owner/run, without silent casts, per-element dtype
+dispatch or backend types in the public grammar. Initialization may remain far
+from declaration and arrive in a batch.
+
+Keep mechanical API/source cleanup separate from scientific behavior changes.
+Mechanical changes should retain arithmetic, event order, random coordinates and
+stored within-precision expectations. A new coincidence policy or degree-of-freedom
+correction changes the scientific contract; retain the historical oracle and
+record new expectations separately if such a change is selected. Compiler/performance
+claims require their own measured evidence rather than inference from this review.
 
 No numerical producer, performance campaign or runtime implementation change is
 part of this conversational review.
