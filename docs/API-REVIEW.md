@@ -15,7 +15,7 @@ design discussion. See [architecture](ARCHITECTURE.md) and
 | Laws | Standalone spring and shared power-law grammar accepted |
 | Interactions | Springs/boundaries, breaking/healing, categorical replacement and strict graph thresholds accepted |
 | Evolution | Ordered integration/clock and Langevin continuation accepted |
-| Observables | Kinetic measurement example being presented; exact Ising energy remains |
+| Observables | Kinetic measurement accepted; exact Ising energy being presented |
 | Composed models | Pending |
 
 Acceptance here means the user accepted the presentation and continued the review.
@@ -63,12 +63,22 @@ Findings below remain discussion items rather than approved implementation work.
 9. Kinetic `ThermalEnergy` means `2 K / (N d)`, an equipartition estimate of k_B T.
    It includes center-of-mass motion and does not correct for additional
    constraints. Keep that scientific meaning explicit in the observable review.
+10. The exact Ising example needs explicit lifetime bounds for spins, endpoints,
+    couplings, fields and energy. Some bounds follow from the physical contract;
+    the current observable does not infer them. The spin bound [-1, 1] is a storage
+    range, not the physical set {-1, +1}; zero still errors. Energy bounds must
+    cover the complete permitted parameter ranges and configurations, not merely
+    the first observed value. Arithmetic uses checked i128 intermediates and
+    reports values or intermediates outside that working range, even when the
+    declared input/destination ABI is wider or unsigned.
 
 ## Next presentation
 
-Standalone kinetic energy and kinetic thermal-energy estimation, sharing a
-same-start particle state and separate result destinations. Then review exact
-integral Ising energy, followed by composed models and the collected findings.
+Exact integral Ising energy: a two-node, one-edge example with deferred integer
+recipes and independent bounds, using J=4, fields [2, -3] and spins [1, -1].
+The result is -1. The energy range [-10, 10] covers the example's permitted
+coupling range [-4, 4] and both field ranges [-3, 3]. After the user's comments,
+review composed models and discuss the collected findings.
 
 No numerical producer, performance campaign or runtime implementation change is
 part of this conversational review.
