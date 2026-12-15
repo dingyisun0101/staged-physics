@@ -111,7 +111,30 @@ parameters, then compose `remodeling.break_springs(&particles, &mut springs)?` a
 required. Do not invent a numeric sentinel to disable an action. Existing
 mathematical accessors supply distance, stiffness and length parameters.
 
-Kinetic and Ising measurements select their destination last. For example,
+Kinetic and Ising measurements can be requested independently of evolution.
+Prepare them against a state's existing mathematical bindings:
+
+```rust
+let prepared = program.prepare(&execution_context)?;
+let kinetic_energy = prepared.prepare_observation(KineticObservable::declare(
+    &particles, ParticleSelection::Alive, KineticQuantity::Energy,
+))?;
+let mut run = prepared.instantiate()?;
+for _ in 0..10 { run.execute()?; }
+let energy = run.observe(&kinetic_energy)?.native_value::<f32>()?;
+```
+
+Only the physical roles read by the measurement need to be retained. A
+`PreparedState` without a transition supports the same method. Preparation runs
+no initializer or reduction; the first request initializes that run's derived
+workspace, which later observations reuse. The request reads current values,
+advances no clock and writes no energy into scientific state. Ising observations
+return checked i128 working results; each input keeps its own exact Integer ABI.
+Topology uniqueness is cached until endpoint values actually change. Scalar ABI
+extraction is explicit and never casts.
+
+For an energy that is part of authoritative state, select its destination last.
+For example,
 `IsingEnergy::declare(&spins, &endpoints, &couplings, &fields)` describes the exact
 integral Hamiltonian; `.write_result_to(&mut energy)?` returns its deferred effect.
 Execute it in the ordinary mathematical plan. This writes the energy owner while
@@ -158,7 +181,8 @@ A physical `Clock` independently stores elapsed time and transition count;
 `advance_clock` does not schedule work or define a stopping criterion.
 
 `KineticObservable` measures selected particles without requiring evolution.
-Choose total energy or thermal energy, then supply a scalar destination.
+Choose total energy or thermal energy, then prepare a read-only observation or
+complete its deferred write with a scalar destination.
 `IsingEnergy` instead keeps spins, couplings, fields and energy integral, with
 independent exact widths and checked intermediate arithmetic. It is an observable,
 not an Ising update rule or an approximate floating energy calculation.
@@ -187,3 +211,12 @@ observe an unchanged, otherwise unused velocity, compose `.retain(particles.velo
 on the existing plan, or include that role in `State`. Reflection uses velocity
 and retains it through its actual effect. This keeps initialization and observation
 explicit without adding physical lifecycle methods.
+
+## Workflow recording boundary
+
+The independent [Workflow consumer](../tests/workflow/README.md) demonstrates
+model definition, admitted native initialization, retained evolution, separate
+kinetic/Ising observation cadence and a moving owned tensor snapshot. The numerical
+libraries expose no Workflow-specific state wrapper or recording format. Workflow
+owns task admission, observation scheduling and persistence; physics owns the
+measurements and the application chooses its scientific recording payload.

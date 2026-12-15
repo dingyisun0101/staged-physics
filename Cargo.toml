@@ -11,7 +11,7 @@ publish = false
 
 [features]
 default = []
-particles = ["staged-math/tensor", "staged-math/structures"]
+particles = ["staged-math/tensor", "staged-math/structures", "staged-math/matrix-products"]
 categorical = ["staged-math/algorithms"]
 networks = ["staged-math/structures"]
 stochastic = ["staged-math/algorithms"]
@@ -21,7 +21,7 @@ serde = ["staged-math/serde"]
 sparse = ["staged-math/sparse"]
 
 [dependencies]
-staged-math = { version = "=0.2.1", default-features = false, features = ["deferred"] }
+staged-math = { version = "=0.2.1", git = "https://github.com/dingyisun0101/staged-math", rev = "bee204c9946d732e0f8b1ce9cdf5b8a8020ad08a", default-features = false, features = ["deferred"] }
 num-traits = { version = "=0.2.19", default-features = false, features = ["std"] }
 
 [lints.rust]

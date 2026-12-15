@@ -2,9 +2,11 @@
 """Run three CPU/mixed measurement rounds on captured, qualified current sources.
 
 Use after check_downstream.py --enable-cuda --keep-builds. Local math owner
-snapshots are optional; ordinary qualification uses the pinned registry release. Every
+snapshots are optional; ordinary qualification uses the physics owner's exact math pin. Every
 measurement also compares the full saved scientific final state. No old producer
 or expectation is built, executed or rewritten. Invoke under limited_run.py.
+Model setup and stepping exclude final snapshots and JSON verification. Shared
+backend context construction is recorded separately, where instrumented.
 """
 from pathlib import Path
 import argparse
@@ -49,6 +51,8 @@ def main():
             raise RuntimeError('Expected marked retained qualification sources')
         if not inputs['execution_reports'] or not all(item['reports'] for item in inputs['execution_reports']):
             raise RuntimeError('Source was not instrumented for backend reporting')
+        if 'staged-physics/cuda' not in inputs['build_command']:
+            raise RuntimeError('CPU/mixed comparison requires check_downstream.py --enable-cuda')
         # Cargo confirms that the executable belongs to these captured sources;
         # a cache miss may rebuild the candidate, never the baseline producer.
         built = subprocess.run(inputs['build_command'], cwd=project, env=environment,
@@ -69,7 +73,11 @@ def main():
                                       for p in sorted(work.rglob('*')) if p.is_file()
                                       and (p.suffix == '.rs' or p.name in ['Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml'])},
                   'compiler': previous['compiler'], 'hardware': previous['hardware'],
-                  'profile': previous['release'], 'measurements': []}
+                  'profile': previous['release'],
+                  'context_policy':inputs.get('context_policy','existing captured instrumentation'),
+                  'timing_policy':'setup_ns and step_ns measure model construction and numerical stepping only; backend_setup_ns separately records shared context construction where instrumented',
+                  'verification_policy':'final scientific snapshots, JSON serialization, decoding, hashing and frozen-result comparison occur outside setup_ns and step_ns; timings are not end-to-end verification latency',
+                  'measurements': []}
         report['applications'][app] = result
         prefix = 'physics::runtime::tests::' if app == 'omni' else ''
         for round_number in range(1, 4):
@@ -100,11 +108,17 @@ def main():
                                    if 'PHYSICS_BACKEND_REPORT ' in line]
                         if not backend:
                             raise RuntimeError('Missing actual backend reports')
+                        backend_setup = [int(line.partition('PHYSICS_BACKEND_SETUP_NS ')[2]) for line in
+                            (args.output / (label + '.log')).read_text().splitlines()
+                            if 'PHYSICS_BACKEND_SETUP_NS ' in line]
+                        if app!='omni' and len(backend_setup)!=1:
+                            raise RuntimeError('Expected one separately timed shared candidate context')
                         result['measurements'].append({
                             'round': round_number, 'backend': mode, 'workers': workers,
                             'precision': precision, 'affinity': cpus, 'exact': True,
                             'final_sha256': audit.digest(audit.canonical(compared)),
                             'backend_reports': backend,
+                            'backend_setup_ns': backend_setup,
                             'cases': [{'case': case['case'],
                                        'setup_ns': audit.summary([s['setup_ns'] for s in case['samples']]),
                                        'step_ns': audit.summary([s['step_ns'] for s in case['samples']])}

@@ -122,7 +122,7 @@ pub(crate) fn write_counter(
 
 /// Admitted exact signed working values for integral physical algorithms. The
 /// authoritative owner's ABI is unchanged; values outside i128 error explicitly.
-#[cfg(any(feature = "networks", feature = "particles"))]
+#[cfg(feature = "networks")]
 pub(crate) fn read_integer_vector(
     inputs: &KernelInputs<'_>,
     port: &KernelPort,
@@ -146,6 +146,38 @@ pub(crate) fn read_integer_vector(
             *out=value.to_i128().ok_or_else(||domain_error("integral physical algorithm requires values within the checked i128 working range"))?;
         }
         Ok(working)
+    })
+}
+
+/// Refreshes an admitted per-run working array without allocating. Reports
+/// whether any exact value changed, so topology validation can be cached safely.
+#[cfg(feature = "networks")]
+pub(crate) fn refresh_integer_vector(
+    inputs: &KernelInputs<'_>,
+    port: &KernelPort,
+    kind: IntegerKind,
+    working: &mut staged_math::kernel::HostAllocation<Vec<i128>>,
+) -> Result<bool> {
+    with_integer!(kind, Native, {
+        let values = inputs.read::<Native>(port)?;
+        let output = inputs
+            .context()
+            .host_mut(working)
+            .map_err(super::execution_error)?;
+        if output.len() != values.len() {
+            return Err(domain_error(
+                "integral physical workspace cardinality changed",
+            ));
+        }
+        let mut changed = false;
+        for (destination, source) in output.iter_mut().zip(values.iter()) {
+            let value = source.to_i128().ok_or_else(|| domain_error(
+                "integral physical algorithm requires values within the checked i128 working range",
+            ))?;
+            changed |= *destination != value;
+            *destination = value;
+        }
+        Ok(changed)
     })
 }
 /// Publishes an exact integral result directly into the destination's chosen ABI.

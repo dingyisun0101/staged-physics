@@ -25,6 +25,7 @@ def main():
         commands.append(['cargo', 'check', '--locked', '--offline', '--no-default-features', '--features', family])
     commands += [
         ['cargo', 'test', '--locked', '--offline', '--no-default-features', '--features', 'cpu', '--test', 'laws', '--', '--test-threads=1'],
+        ['cargo', 'test', '--locked', '--offline', '--no-default-features', '--features', 'cpu,particles', '--lib', '--test', 'particles', '--', '--test-threads=1'],
         ['cargo', 'test', '--locked', '--offline', '--features', FEATURES, '--tests', '--', '--test-threads=1'],
         ['cargo', 'clippy', '--locked', '--offline', '--features', FEATURES, '--all-targets', '--', '-D', 'warnings'],
         ['cargo', 'doc', '--locked', '--offline', '--features', FEATURES, '--no-deps'],

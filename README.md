@@ -22,9 +22,13 @@ users import no backend implementation crates.
 - [User API and direct/composed examples](docs/TUTORIAL.md)
 - [Composition and effect ownership](docs/ERGONOMICS.md)
 - [Coverage and qualification](docs/VERIFICATION.md)
+- [Independent stack review and fixes](docs/STACK-REVIEW-FIXES.md)
 
-The math dependency is pinned to registry release 0.2.1. This crate is not yet
-published. Build with the committed lockfile to retain qualified dependency versions.
+Development pins an exact staged-math Git revision, which selects one exact
+staged-compute revision. This crate is not yet published. Build with the committed
+lockfile to retain qualified dependency versions. Earlier registry/package receipts
+describe their recorded sources; they do not qualify this development tree for
+registry publication.
 Repository development uses Rust 1.100.1, pinned in `rust-toolchain.toml`;
 the minimum supported Rust version remains 1.97.
 The prepared execution pattern passes the rough performance gate; the preserved

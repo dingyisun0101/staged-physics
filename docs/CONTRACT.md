@@ -31,6 +31,14 @@ copy of the initializer, binding, observation, materialization or serialization 
 Programs are ordinary math `UpdatePlan`s. Methods returning `Update` describe
 side effects without executing them. Laws use operation-first destination completion.
 
+Kinetic and Ising reductions also convert into math's `ObservationDefinition`.
+`PreparedState::prepare_observation` or `PreparedStateProgram::prepare_observation`
+binds their live inputs once; `run.observe(&measurement)` evaluates on demand,
+without committing a result or advancing evolution. Per-run derived workspace
+initializes on the first request. Ising's read-only result uses the checked i128
+working range; input ABIs remain independent. Ordinary `write_result_to` remains
+the composition for an explicitly retained energy owner.
+
 Physical kernels revalidate schemas and required physical domains after explicit
 math edits. Coupled results validate before publication. Numerical failure poisons
 the run under math's contract; no general rollback for backend commit failure is
@@ -69,8 +77,9 @@ math's optional backend. Physical Rust kernels use CPU, including mixed fallback
 Built-in math operations keep their own eligibility. Custom physical CUDA lowering
 is not implemented, and fallback is never reported as device execution.
 
-Math is pinned to its MIT registry release 0.2.1, including the checked resident
-kernel boundary and independently retained graph caches. Physics is unpublished;
+This development branch pins the coordinated MIT math Git revision, including
+the checked resident kernel and read-only observation boundaries. The previous
+registry release remains 0.2.1. Physics is unpublished;
 its current numerical, ergonomics and performance coverage is recorded in
 VERIFICATION.md. The normal prepared execution composition and legacy adapters
 have separate observation costs and qualification limits.

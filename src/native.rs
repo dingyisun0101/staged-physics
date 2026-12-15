@@ -15,13 +15,13 @@ pub(crate) use values::Values;
     any(feature = "particles", feature = "categorical", feature = "networks")
 ))]
 mod workspace;
-#[cfg(any(feature = "networks", feature = "particles"))]
+#[cfg(feature = "networks")]
 pub(crate) use integer::read_integer_vector;
 #[cfg(any(feature = "particles", feature = "categorical"))]
 pub(crate) use integer::with_integer;
-#[cfg(feature = "networks")]
-pub(crate) use integer::write_integer_scalar;
 pub(crate) use integer::{IntegerKind, integer_kind, read_counter, write_counter};
+#[cfg(feature = "networks")]
+pub(crate) use integer::{refresh_integer_vector, write_integer_scalar};
 pub(crate) use real::{Real, RealOperation, lower_real};
 pub(crate) use validation::{domain_error, require};
 #[cfg(any(feature = "particles", feature = "categorical", feature = "networks"))]

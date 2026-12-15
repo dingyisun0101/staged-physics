@@ -1,0 +1,26 @@
+[package]
+name = "physics-workflow-consumer"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+license = "MIT"
+
+[workspace]
+
+[dependencies]
+staged-physics = { path = "../..", features = ["cpu", "particles", "networks"] }
+scientific-workflow = { git = "https://github.com/dingyisun0101/Scientific-Workflow.git", rev = "61eac53effc268e153568c37db6a9b770ec3edef" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[[bin]]
+name = "physics-workflow"
+path = "src/main.rs"
+
+[[test]]
+name = "recording"
+path = "tests/recording.rs"

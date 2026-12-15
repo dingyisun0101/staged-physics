@@ -29,6 +29,29 @@ The math kernel port and compute backend were qualified independently by their
 owners. This crate does not relabel that earlier evidence as new GPU/performance
 measurements. A mixed-mode CPU fallback remains CPU execution.
 
+## Current coordinated development qualification
+
+The [stack-review fixes](STACK-REVIEW-FIXES.md) and
+[source-matched receipt](verification/stack-review-fixes.json) describe the current
+development tree. It pins mathematical Git revision `bee204c` and computational
+revision `90f6bb9`. Ordinary builds need no dependency override. The independent
+Workflow consumer selects runtime revision `61eac53`; physics and math themselves
+remain independent of Workflow.
+
+All 45 combined all-feature tests, 22 minimal `cpu,particles` tests, the private
+implementation doctest, strict all-target Clippy and rustdoc pass. Counts overlap
+between feature selections. The actual Workflow recording fixture passes under
+auto and isolated policies, two tasks each, including read-only kinetic and Ising
+measurements and owned native tensor snapshots. Frozen numerical assets remain
+unchanged. The final operation and dense-spring measurements use these same
+numerical sources, Rust 1.100.1, and verified resource limits. Their finite coverage
+and cold-start costs are reported separately from correctness.
+
+Sections below retain earlier evidence at the source/compiler revisions in their
+receipts. Historical registry-only builds and package checks do not describe the
+current Git dependencies or establish readiness to publish them. A coordinated
+registry release requires its own dependency/version and package checks.
+
 ## Rust 1.100.1 qualification
 
 On 9 December 2026, all 22 qualification commands passed with the development pin
@@ -137,9 +160,9 @@ original checked transition succeeds. All 22 commands and strict all-feature
 Clippy pass. The complete OmniFluid trace/replay and three CPU/mixed rounds remain
 exact after this change; its remaining performance gap is reported separately.
 
-## Published mathematical owner and final composition check
+## Earlier published mathematical owner and composition check
 
-The current source pins registry staged-math 0.2.1. All 22 commands and strict
+That recorded source pins registry staged-math 0.2.1. All 22 commands and strict
 all-feature/all-target Clippy pass; the combined suite contains 40 focused tests.
 The additional regression composes independently named axes with identical ordered
 element labels, and still rejects different labels. Names are optional selectors,
@@ -152,9 +175,9 @@ pass, with zero physical GPU launches or transfers. It precedes the axis-name-on
 correction. Complete-project measurements and their historical comparison remain
 separate from these bounded kernel checks.
 
-## Current downstream coverage
+## Earlier downstream coverage
 
-Ordinary locked builds resolve published math 0.2.1, pinned remote physics, and one
+Those locked builds resolve published math 0.2.1, pinned remote physics, and one
 retained PiP adapter owner. They use no command-line dependency overrides. The
 focused targets pass: OmniFluid 41 library tests with one pre-existing long test
 ignored; DSES 26 library and six ensemble tests; Fandong five library, 23 core,
@@ -178,11 +201,11 @@ legacy adapter's per-step projection cost. [The receipt](verification/observatio
 and its test-only patch preserve the separate policies and source provenance.
 
 Standalone library tests and runnable examples use this repository's fixtures and
-registry dependencies. The optional complete-workspace comparison tools additionally
+committed dependency pins. The optional complete-workspace comparison tools additionally
 need the neighboring project checkouts and preserved PiP oracle assets. They verify
 the old assets without building or executing a baseline producer.
 
-## Release package readiness
+## Earlier release package readiness
 
 `cargo package --locked --offline` passes on Rust 1.97.0 under the resource cap.
 The verified 0.1.0 archive contains the MIT license and only registry dependencies,

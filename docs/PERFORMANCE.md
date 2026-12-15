@@ -49,7 +49,25 @@ at nine equivalents and memory at 8 GiB on the qualification machine. Preserve
 frozen baseline assets; remove only marked disposable sources and task-owned raw
 candidate results after exact verification. The shared compiler cache is reusable.
 
-## Automatic placement of dense linear springs
+## Current independent-review candidate
+
+The [stack-review report](STACK-REVIEW-FIXES.md#source-matched-performance) and
+[source-matched receipt](verification/stack-review-fixes.json) identify the final
+Git numerical owners, three new operation samples per mode, complete spring
+timings and actual 30% MPS cap. The release build and measurements use Rust
+1.100.1/FAT LTO/one codegen unit. Compared with the preserved Rust 1.97 operation
+medians, observed median step ratios span 0.139–0.996; compiler differences prevent
+attributing that range solely to these changes. No baseline producer was rerun.
+
+Large springs take 56.65–57.73 ms in warmed mixed runs against 120.02–121.75 ms
+on CPU, including setup and final observations. The first large mixed run takes
+141.27 ms against 125.21 ms CPU. Actual callbacks/transfers and unchanged numerical
+tolerances are recorded. Earlier measurements below retain their original source,
+compiler and device limits and are not relabeled as this final candidate. Current
+DSES/Fandong qualification is recorded separately; OmniFluid's earlier projection
+results remain historical evidence.
+
+## Earlier automatic placement of dense linear springs
 
 The [spring example](../examples/automatic_springs.rs) compares CPU with automatic
 mixed placement on the same dense fixed network and native f32 initial state. It
@@ -88,7 +106,7 @@ maximum absolute differences were `2.39e-7` in position and `2.99e-7` in velocit
 rounded up. These timings cover the dense linear spring model. OmniFluid's
 archived dynamics use their existing physical callbacks.
 
-## Measured operation rounds
+## Earlier measured operation rounds
 
 Nine operation rounds completed 72 bounded cases per backend, with the same
 CUDA-capable executable used for CPU and mixed within each round. Mixed detected
@@ -132,7 +150,7 @@ cost while preserving exact trajectories and indexed draws.
 All three projects pass the full trace/replay and representative final-state
 checks in both precisions with one/four CPUs. Three measurement rounds per backend
 also pass every exact final-state check. The
-[current candidate receipt](verification/project-performance.json) identifies
+[historical candidate receipt](verification/project-performance.json) identifies
 captured source/locks, timing samples, historical ratios and actual backend reports.
 It uses published registry math 0.2.1 and the checked physical source pinned by
 the downstream manifests. OmniFluid's selected source also includes independent
@@ -159,7 +177,7 @@ only positions. These changes improve both independent composition and repeated
 execution cost. Round nine uses the published math 0.2.1 registry dependency.
 [All nine measurements](verification/operation-performance.json) retain compiler,
 source/lock hashes, preparation/initialization/step costs and backend counters.
-The [current kernel receipt](verification/registry-math-0.2.1.json) records all 22
+The [registry kernel receipt](verification/registry-math-0.2.1.json) records all 22
 focused commands, 40 tests, strict all-feature Clippy and the enforced resource ceiling.
 
 The endpoint cache proves canonical uniqueness only for unchanged active slots.

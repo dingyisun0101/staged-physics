@@ -17,6 +17,18 @@ pub enum KineticQuantity {
     /// 2 E / (selected particles * components), i.e. k_B T without COM subtraction.
     ThermalEnergy,
 }
+/// The same physical reduction can be bound as a read-only measurement. Its
+/// private scalar result is created only when observed, not on every transition.
+impl TryFrom<KineticObservable<'_>>
+    for staged_math::execution::ObservationDefinition<staged_math::scalar::ScalarObservation>
+{
+    type Error = staged_math::Error;
+    fn try_from(observable: KineticObservable<'_>) -> Result<Self> {
+        let mut result = Scalar::declare()?;
+        result.with_initializer(staged_math::real!(0))?;
+        Self::declare(observable.write_result_to(&mut result)?, &result)
+    }
+}
 /// A destination-free physical measurement description.
 pub struct KineticObservable<'state> {
     particles: &'state Particles,

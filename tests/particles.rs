@@ -270,6 +270,10 @@ fn resistance_reads_old_velocity_without_damping_spring_impulse() -> Result<()> 
 
 #[test]
 fn remodeling_uses_current_positions_and_preserves_capacity() -> Result<()> {
+    #[allow(
+        clippy::single_element_loop,
+        reason = "Without sparse, this shared fixture covers dense storage only."
+    )]
     for storage in [
         Storage::Dense,
         #[cfg(feature = "sparse")]
@@ -763,7 +767,11 @@ fn dense_and_sparse_spring_reads_keep_identical_edge_folds() -> Result<()> {
     macro_rules! check {
         ($native:ty) => {{
             let mut expected = None;
-            for storage in [Storage::Dense, Storage::Sparse] {
+            #[cfg(feature = "sparse")]
+            let storage_formats = [Storage::Dense, Storage::Sparse];
+            #[cfg(not(feature = "sparse"))]
+            let storage_formats = [Storage::Dense];
+            for storage in storage_formats {
                 let mut state = Particles::declare(Axis::with_length(2)?, Axis::with_length(1)?)?
                     .with_representation::<$native>()?;
                 let positions = state.positions().clone().with_storage(storage)?;
