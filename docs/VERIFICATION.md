@@ -47,6 +47,13 @@ unchanged. The final operation and dense-spring measurements use these same
 numerical sources, Rust 1.100.1, and verified resource limits. Their finite coverage
 and cold-start costs are reported separately from correctness.
 
+The [current captured downstream receipt](verification/stack-review-downstream.json)
+adds 12 CPU trace/final checks, eight mixed trace replays and 24 timing trials
+with saved-final comparisons for DSES/Fandong, both precisions, one CPU. All pass
+exactly; all 19 baseline assets remain unchanged. It explicitly records its
+captured-owner substitutions. The applications' final ordinary online dependency
+checks have their own receipts. No production campaign or old producer is run.
+
 Sections below retain earlier evidence at the source/compiler revisions in their
 receipts. Historical registry-only builds and package checks do not describe the
 current Git dependencies or establish readiness to publish them. A coordinated

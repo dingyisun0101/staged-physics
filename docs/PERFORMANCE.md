@@ -64,8 +64,13 @@ on CPU, including setup and final observations. The first large mixed run takes
 141.27 ms against 125.21 ms CPU. Actual callbacks/transfers and unchanged numerical
 tolerances are recorded. Earlier measurements below retain their original source,
 compiler and device limits and are not relabeled as this final candidate. Current
-DSES/Fandong qualification is recorded separately; OmniFluid's earlier projection
-results remain historical evidence.
+DSES/Fandong qualification is [recorded separately](verification/stack-review-downstream.json):
+median step ratios are 0.967–1.242 and 1.000–1.349 against preserved historical
+costs respectively. These cases use CPU in both modes, with actual zero GPU
+callbacks/transfers. Current mixed/CPU step ratios stay within 1.049, while mixed
+backend creation has a separately recorded 57–71 ms median. Final snapshots and
+JSON verification are outside model setup/step timers. OmniFluid's earlier
+projection results remain historical evidence.
 
 ## Earlier automatic placement of dense linear springs
 

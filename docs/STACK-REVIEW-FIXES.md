@@ -44,9 +44,17 @@ initialization once per run, selected inputs and dense snapshot ownership. These
 counts belong to that owner and are not added to the physical test count.
 
 Frozen PiP/Fandong assets remain unchanged; no old baseline producer is rerun.
-Downstream numerical qualification uses captured current candidates and preserved
-scientific traces/final states. Current project integration evidence is recorded
-separately from the physical owner receipt.
+The [downstream receipt](verification/stack-review-downstream.json) records 12 CPU
+trace/final checks, eight mixed trace replays, and 24 timing trials with exact
+saved-final comparisons. DSES and Fandong pass in f32 and f64 with one admitted
+CPU. All 19 saved baseline assets and captured input sources remain unchanged.
+The captured comparison explicitly substitutes only its byte-verified physics/PiP
+owners. Each application's final normal online dependency checks are recorded in
+its own `docs/verification/stack-review-native.json` rather than relabeling that
+captured comparison as a no-override build.
+Those normal online checks pass: 54 DSES tests plus the standalone example's
+compile check, and 42 Fandong workspace tests. Strict all-target lint and
+formatting pass. The existing Fandong campaign integration test remains ignored.
 
 ## Source-matched performance
 
@@ -68,10 +76,23 @@ against 121.75 and 120.02 ms CPU. Each mixed trial executes 12 GPU callbacks and
 are exact, but first mixed context startup alone takes about 58 ms. Automatic
 placement cannot remove backend discovery/setup from a new mixed environment.
 
+Current application timings cover 16,384-site DSES replacement/ring-Fourier work
+and 16,384-node Fandong weighted transitions, both precisions, one CPU. The median
+of three round medians is 0.967–1.242 times historical cost for DSES and
+1.000–1.349 times for Fandong. Those historical comparisons share the compiler
+caveat above. Comparing current CPU/mixed medians across nine samples per case,
+mixed/CPU step ratios are 1.000–1.049 for DSES and 1.007–1.016 for Fandong. All
+these application runs report zero GPU callbacks/transfers: their physical work
+executes on CPU. Shared backend creation is separately about 0.055–0.058 ms CPU
+and 57–71 ms mixed at the median; the first cold mixed trace costs about 325 ms.
+Final scientific snapshots and JSON verification are outside these model setup
+and stepping timers. They are not end-to-end recording latency measurements.
+
 Every heavy job is sequential under a verified 30% physical CPU/RAM ceiling
 (nine CPU equivalents, 8 GiB on this machine). Device checks use a private MPS
 session with an actual queried 30% active-thread limit and a 7 GiB allocation
-limit; the session is stopped afterward. Peak release-build memory is 5.26 GiB.
+limit; the session is stopped afterward. The physical example release build peaks
+at 5.26 GiB; downstream qualification peaks at 6.60 GiB.
 Custom physical callbacks remain CPU operations. These finite cases establish
 regression coverage and representative costs; production campaigns, exhaustive
 GPU coverage and stress testing are outside this review.
