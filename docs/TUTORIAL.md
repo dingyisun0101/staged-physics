@@ -34,6 +34,8 @@ endpoint arrays are zero-based ordinals, distinct from mathematical axis labels.
 - [Standalone law](../examples/law.rs): no particle/model feature needed; late batch input.
 - [Particle composition](../examples/particles.rs): state, spring force, integration,
   physical clock and one initialization batch; unused structural flags need no source.
+- [Dense linear springs](../examples/automatic_springs.rs): fixed spring weights,
+  semi-implicit evolution and CPU versus automatic mixed placement.
 - [Categorical events](../examples/categorical.rs): independent exact widths,
   ordered same-batch changes and explicit native endpoint bounds.
 - [Network transition](../examples/network.rs): named mathematical nodes, total-degree
@@ -86,6 +88,20 @@ transitions and the required observation cadence separately in benchmarks, and
 include all of them in complete-task cost. Workflow owns experiment recording policy;
 this numerical composition needs no additional lifecycle or convenience method.
 
+
+## Dense linear spring evolution
+
+Declare a `LinearSpringNetwork` with the particle and component axes, row-major
+symmetric stiffness coefficients and a fixed time step. The native type of the
+coefficients and time step selects the real representation. Attach position and
+velocity initializers in particle-by-component order, then prepare and instantiate
+`evolution()` and observe the state through the model's original handles.
+
+Use a mixed execution context with the `cuda` feature to let the mathematical
+provider choose placement. It accounts for launch/setup, current operands and
+transfers within the admitted device budget. A CPU context runs the same
+equations. Reserve this dense model for fixed, unit-mass, zero-rest-length
+systems, and use the edge-based `SpringNetwork` for general radial interactions.
 
 ## Independent actions and observations
 

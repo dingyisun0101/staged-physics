@@ -12,8 +12,9 @@ operations. Physics has no worker pool, numeric storage engine or duplicate code
 
 Start with `use staged_physics::prelude::*;`. Enable only the families needed:
 `particles`, `categorical`, `networks`, `stochastic`. `cpu` enables numerical execution;
-`cuda` forwards math's optional backend, with custom physics kernels using CPU
-fallback. Ordinary users import no backend implementation crates.
+`cuda` forwards math's optional backend. The dense linear spring model uses math's
+automatic CPU/CUDA placement. Custom physics callbacks run on CPU. Ordinary
+users import no backend implementation crates.
 
 - [Layer diagram and independent modules](docs/ARCHITECTURE.md)
 - [Layer, ownership and lifecycle contract](docs/CONTRACT.md)

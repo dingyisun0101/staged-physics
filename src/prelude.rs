@@ -11,7 +11,7 @@ pub use crate::{
         BoundaryCondition, BoxBoundary, SpringNetwork, SpringRemodeling, clear_acceleration,
         linear_drag,
     },
-    model::ParticleDynamics,
+    model::{LinearSpringNetwork, ParticleDynamics},
     observable::{KineticObservable, KineticQuantity},
     state::{ParticleSelection, Particles},
 };

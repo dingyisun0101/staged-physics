@@ -49,6 +49,45 @@ at nine equivalents and memory at 8 GiB on the qualification machine. Preserve
 frozen baseline assets; remove only marked disposable sources and task-owned raw
 candidate results after exact verification. The shared compiler cache is reusable.
 
+## Automatic placement of dense linear springs
+
+The [spring example](../examples/automatic_springs.rs) compares CPU with automatic
+mixed placement on the same dense fixed network and native f32 initial state. It
+prepares and instantiates one run per sample, executes six steps, then observes
+both positions and velocities. The report separates context creation, preparation
+and instantiation, and evolution with final observations. Total time includes
+those three phases. Both modes use the same physical equations and initialization
+recipes. Each paired sample checks every final entry within an absolute tolerance
+of `2e-5`, and reports actual launches and transfer counts and volumes.
+
+Build the optimized example with
+`cargo build --release --locked --features particles,stochastic,serde,cuda --example automatic_springs`.
+Run it under the CPU cap and a private CUDA MPS cap, passing the admitted GPU
+payload limit in bytes and the number of paired samples. This build enables math's
+native dense product. Supply loadable cuBLAS and NVRTC runtimes to qualify the CUDA
+path. The example without arguments runs the small CPU case.
+
+The [measured samples](verification/automatic-spring-placement.json) use an
+RTX 4090 under the 60% CUDA MPS ceiling (76 of 128 SMs) and a verified quota
+of nine CPU equivalents under the 30% CPU ceiling. These are medians of five
+pairs, with each pair using the same input and six steps.
+
+| Particles × components | CPU total | Automatic mixed total | Mixed GPU launches |
+| --- | ---: | ---: | ---: |
+| 16 × 8 | 0.064 ms | 0.087 ms | 0 |
+| 2,048 × 256 | 119.85 ms | 52.10 ms | 12 |
+
+The large mixed run was 2.30× faster at the median. The first large pair took
+134.63 ms on CPU and 119.84 ms in mixed mode, including the first numerical CUDA
+launch. CUDA runtime admission had already occurred in the small case. The large
+case uploaded 28 MiB and downloaded 12 MiB per run. Explicitly retaining the fixed
+coefficient matrix lets its device copy survive all six transitions. Before that
+change, the same mixed case uploaded 108 MiB and took a median 155.82 ms. Velocity
+and position updates still execute on CPU in this run. Across both workloads the
+maximum absolute differences were `2.39e-7` in position and `2.99e-7` in velocity,
+rounded up. These timings cover the dense linear spring model. OmniFluid's
+archived dynamics use their existing physical callbacks.
+
 ## Measured operation rounds
 
 Nine operation rounds completed 72 bounded cases per backend, with the same

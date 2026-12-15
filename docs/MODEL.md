@@ -41,6 +41,17 @@ wrap gives [minimum, maximum); reflection reduces overshoots modulo twice the wi
 and reflects velocity orientation. Wrapping positions does not implement periodic
 minimum-image interactions. Unrepresentable boundary reduction errors.
 
+### Dense linear spring evolution
+
+`LinearSpringNetwork` models fixed, unit-mass particles with symmetric,
+nonnegative spring coefficients and zero rest length. For each independent
+component, the acceleration is `a_i = sum_j k_ij (x_j - x_i)`. The model
+stores the off-diagonal coefficients and negative row sums in a dense matrix
+and computes acceleration with a matrix product. It then applies semi-implicit
+Euler, advancing velocity before position. Matrix-product providers can use
+different floating-point reduction orders. Choose the time step for the
+stiffness of the physical system.
+
 ## Thermal bath and kinetic observations
 
 The exact Ornstein-Uhlenbeck velocity step is

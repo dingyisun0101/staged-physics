@@ -40,6 +40,10 @@ name = "particles"
 required-features = ["cpu", "particles"]
 
 [[example]]
+name = "automatic_springs"
+required-features = ["cpu", "particles"]
+
+[[example]]
 name = "categorical"
 required-features = ["cpu", "categorical"]
 
