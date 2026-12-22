@@ -24,3 +24,5 @@ pub use threshold::ThresholdDynamics;
 mod boundary;
 #[cfg(feature = "particles")]
 pub use boundary::{BoundaryCondition, BoxBoundary};
+#[cfg(feature = "particles")]
+pub mod pairs;

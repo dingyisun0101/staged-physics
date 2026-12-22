@@ -4058,8 +4058,9 @@ dependencies = [
 
 [[package]]
 name = "scientific-workflow"
-version = "0.18.1"
-source = "git+https://github.com/dingyisun0101/Scientific-Workflow.git?rev=61eac53effc268e153568c37db6a9b770ec3edef#61eac53effc268e153568c37db6a9b770ec3edef"
+version = "0.19.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0568e1f443aeaab901d6cbe5def0b5979eb8c37865bd86165c5783de90e80a31"
 dependencies = [
  "erased-serde",
  "fs4",
@@ -4077,8 +4078,9 @@ dependencies = [
 
 [[package]]
 name = "scientific-workflow-macros"
-version = "0.2.2"
-source = "git+https://github.com/dingyisun0101/Scientific-Workflow.git?rev=61eac53effc268e153568c37db6a9b770ec3edef#61eac53effc268e153568c37db6a9b770ec3edef"
+version = "0.2.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3873ddfdd9aef10a391978fe89732da421f937f51be3be4b3184afd715b31bed"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -4381,8 +4383,9 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
 name = "staged-compute"
-version = "0.1.0"
-source = "git+https://github.com/dingyisun0101/staged-compute?rev=90f6bb99d2b7d3a433ca5fc582f73a9fc490deba#90f6bb99d2b7d3a433ca5fc582f73a9fc490deba"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "da89c311def3d3822cab9685c21aebfb2194e6d0f07c73cc5fb3e8b2772a8c5f"
 dependencies = [
  "cubecl",
  "cubecl-environment",
@@ -4392,8 +4395,9 @@ dependencies = [
 
 [[package]]
 name = "staged-cubecl-cpu"
-version = "0.1.0"
-source = "git+https://github.com/dingyisun0101/staged-compute?rev=90f6bb99d2b7d3a433ca5fc582f73a9fc490deba#90f6bb99d2b7d3a433ca5fc582f73a9fc490deba"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2ec5b093449bc0356c5ed1c57dc54c4573e8bc9938aadf36479ac16c483c53a7"
 dependencies = [
  "bytemuck",
  "crossbeam-utils",
@@ -4415,8 +4419,9 @@ dependencies = [
 
 [[package]]
 name = "staged-math"
-version = "0.2.1"
-source = "git+https://github.com/dingyisun0101/staged-math?rev=bee204c9946d732e0f8b1ce9cdf5b8a8020ad08a#bee204c9946d732e0f8b1ce9cdf5b8a8020ad08a"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5a324d04d289d9131ed9728535e2d56dd463e6bcff0654f85e5e7b84d750bd60"
 dependencies = [
  "ahash",
  "nalgebra",

@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased — physical foundation
+## 0.1.0
+
+- Publish against staged-math 0.3.0. Add native force-shifted pairs and separable kick and drift maps.
 
 - Document composition-first ergonomics and deferred versus in-place effects on every
   physical effect builder; qualify the isolated network feature without import warnings.

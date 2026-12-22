@@ -7,7 +7,8 @@ description = "Composable physical state, laws, interactions and evolution over 
 license = "MIT"
 repository = "https://github.com/dingyisun0101/staged-physics"
 readme = "README.md"
-publish = false
+publish = ["crates-io"]
+include = ["src/**", "docs/*.md", "README.md", "Cargo.toml", "LICENSE", "CHANGELOG.md", "examples/*.rs"]
 
 [features]
 default = []
@@ -21,7 +22,7 @@ serde = ["staged-math/serde"]
 sparse = ["staged-math/sparse"]
 
 [dependencies]
-staged-math = { version = "=0.2.1", git = "https://github.com/dingyisun0101/staged-math", rev = "bee204c9946d732e0f8b1ce9cdf5b8a8020ad08a", default-features = false, features = ["deferred"] }
+staged-math = { version = "=0.3.0", default-features = false, features = ["deferred"] }
 num-traits = { version = "=0.2.19", default-features = false, features = ["std"] }
 
 [lints.rust]

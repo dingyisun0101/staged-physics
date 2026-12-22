@@ -10,7 +10,7 @@ license = "MIT"
 
 [dependencies]
 staged-physics = { path = "../..", features = ["cpu", "particles", "networks"] }
-scientific-workflow = { git = "https://github.com/dingyisun0101/Scientific-Workflow.git", rev = "61eac53effc268e153568c37db6a9b770ec3edef" }
+scientific-workflow = "=0.19.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

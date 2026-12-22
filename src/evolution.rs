@@ -9,3 +9,5 @@ pub use euler::{Euler, EulerScheme};
 mod langevin;
 #[cfg(all(feature = "particles", feature = "stochastic"))]
 pub use langevin::LangevinThermostat;
+#[cfg(feature = "particles")]
+pub mod splitting;
