@@ -1,0 +1,4049 @@
+{
+  "source_commit": "ab192e0cdcc7ca9cd03b75e78b1d2d23f725d137",
+  "started_utc": "2026-12-23T17:53:50.761795+00:00",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+  "rustflags": "-Ctarget-cpu=native",
+  "host": "Linux 7.0.0-48-generic x86_64",
+  "cpu": "13th Gen Intel(R) Core(TM) i9-13900KF",
+  "affinity": {
+    "cpu1": "2",
+    "cpu4": "0,2,4,6",
+    "cuda": "2",
+    "mixed": "0,2,4,6",
+    "automatic": "0,2,4,6"
+  },
+  "gpu": "NVIDIA GeForce RTX 4090, 580.196.07, 24564 MiB",
+  "nvrtc": "CUDA 12.4, fmad=false, ftz=false, prec-div=true",
+  "precision": "binary64",
+  "dt": 0.015625,
+  "energy_period": 64,
+  "rounds": 19,
+  "timing_units": "ns",
+  "cases": {
+    "compact": {
+      "sites": 65536,
+      "steps": 2048,
+      "warmup": [
+        {
+          "key": "native-cpu1",
+          "times": [
+            465386,
+            283364322,
+            52689,
+            283882397
+          ],
+          "dispatch": "",
+          "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "key": "native-cpu4",
+          "times": [
+            571771,
+            84236350,
+            55956,
+            84864077
+          ],
+          "dispatch": "",
+          "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "key": "native-cuda",
+          "times": [
+            249022747,
+            41179579,
+            51157869,
+            341360195
+          ],
+          "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+          "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "key": "native-mixed",
+          "times": [
+            153461880,
+            36790374,
+            46838527,
+            237090781
+          ],
+          "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+          "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "key": "staged-cpu1",
+          "times": [
+            710714,
+            221974207,
+            365622,
+            223050543
+          ],
+          "dispatch": "provider=host projection_ps=None storage_bytes=2097168",
+          "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "key": "staged-cpu4",
+          "times": [
+            776317,
+            76801950,
+            347767,
+            77926034
+          ],
+          "dispatch": "provider=rayon projection_ps=None storage_bytes=2097168",
+          "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "key": "staged-cuda",
+          "times": [
+            147143839,
+            25292270,
+            47148606,
+            219584715
+          ],
+          "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+          "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "key": "staged-automatic",
+          "times": [
+            149856194,
+            25294178,
+            46466796,
+            221617168
+          ],
+          "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+          "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        }
+      ],
+      "rounds": [
+        [
+          {
+            "key": "native-mixed",
+            "times": [
+              182471321,
+              37608155,
+              51029633,
+              271109109
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              583164,
+              84227341,
+              54370,
+              84864875
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              176848312,
+              25378102,
+              51172851,
+              253399265
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              1082830,
+              80808758,
+              345676,
+              82237264
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              155652939,
+              28595325,
+              47763361,
+              232011625
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              426393,
+              269546917,
+              40105,
+              270013415
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              150408852,
+              25565533,
+              50082255,
+              226056640
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              686274,
+              256259579,
+              332738,
+              257278591
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          }
+        ],
+        [
+          {
+            "key": "staged-cpu4",
+            "times": [
+              879283,
+              81821348,
+              367802,
+              83068433
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              639781,
+              104029910,
+              72360,
+              104742051
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              168059704,
+              30095840,
+              52246539,
+              250402083
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              156162698,
+              26262776,
+              48167353,
+              230592827
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              807144,
+              240765335,
+              444104,
+              242016583
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              158905485,
+              38352745,
+              47067217,
+              244325447
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              165749411,
+              25360732,
+              56363351,
+              247473494
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              404614,
+              243537498,
+              51391,
+              243993503
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          }
+        ],
+        [
+          {
+            "key": "staged-cuda",
+            "times": [
+              159619737,
+              32484298,
+              49678657,
+              241782692
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              730583,
+              221306850,
+              370157,
+              222407590
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              811240,
+              69206174,
+              395951,
+              70413365
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              133208870,
+              28564423,
+              45728276,
+              207501569
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              491163,
+              84554940,
+              477705,
+              85523808
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              111267329,
+              34526023,
+              48045153,
+              193838505
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              109043587,
+              25329477,
+              46560103,
+              180933167
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              373853,
+              240983435,
+              52118,
+              241409406
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          }
+        ],
+        [
+          {
+            "key": "native-cpu4",
+            "times": [
+              490776,
+              108662361,
+              61271,
+              109214408
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              117615160,
+              42620551,
+              46219787,
+              206455498
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              114732103,
+              25317513,
+              46815051,
+              186864667
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              336689,
+              237248075,
+              43218,
+              237627982
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              106206582,
+              28548623,
+              48224118,
+              182979323
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              110261791,
+              25320759,
+              46262678,
+              181845228
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              844351,
+              76724833,
+              380980,
+              77950164
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              685102,
+              227538339,
+              418613,
+              228642054
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          }
+        ],
+        [
+          {
+            "key": "native-cpu1",
+            "times": [
+              332347,
+              237736778,
+              51921,
+              238121046
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              111005127,
+              26220628,
+              47207426,
+              184433181
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              664038,
+              221288056,
+              322434,
+              222274528
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              427593,
+              80619368,
+              36596,
+              81083557
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              726342,
+              65425936,
+              315668,
+              66467946
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              118776115,
+              36397363,
+              49183621,
+              204357099
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              133448664,
+              23954060,
+              53907851,
+              211310575
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              113890390,
+              25417539,
+              51189860,
+              190497789
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          }
+        ],
+        [
+          {
+            "key": "staged-cuda",
+            "times": [
+              130612275,
+              24820102,
+              54508977,
+              209941354
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              387402,
+              240481214,
+              53001,
+              240921617
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              650002,
+              226238729,
+              379698,
+              227268429
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              128637014,
+              29910861,
+              66707678,
+              225255553
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              133360947,
+              42500224,
+              51595457,
+              227456628
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              489635,
+              72666899,
+              39544,
+              73196078
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              794398,
+              69657255,
+              365592,
+              70817245
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              118780485,
+              25408215,
+              47806160,
+              191994860
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          }
+        ],
+        [
+          {
+            "key": "native-mixed",
+            "times": [
+              106912480,
+              34246524,
+              48496959,
+              189655963
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              327302,
+              237308158,
+              39977,
+              237675437
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              425167,
+              77815607,
+              40566,
+              78281340
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              107422292,
+              25334438,
+              46969435,
+              179726165
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              115105823,
+              25330753,
+              47113477,
+              187550053
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              813073,
+              77194372,
+              354027,
+              78361472
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              731310,
+              225865811,
+              357502,
+              226954623
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              133099048,
+              32517314,
+              56859235,
+              222475597
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          }
+        ],
+        [
+          {
+            "key": "native-cuda",
+            "times": [
+              131228861,
+              30996792,
+              53774147,
+              215999800
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              150825159,
+              23483223,
+              44180269,
+              218488651
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              370452,
+              237689394,
+              41406,
+              238101252
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              478965,
+              76752654,
+              42315,
+              77273934
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              697343,
+              75776156,
+              332645,
+              76806144
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              102486945,
+              34946151,
+              43971754,
+              181404850
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              706396,
+              222185029,
+              341359,
+              223232784
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              109011507,
+              24794201,
+              45009869,
+              178815577
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          }
+        ],
+        [
+          {
+            "key": "native-cpu4",
+            "times": [
+              560955,
+              77567169,
+              57093,
+              78185217
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              732064,
+              227893671,
+              354429,
+              228980164
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              706515,
+              92609247,
+              342927,
+              93658689
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              113749914,
+              29859935,
+              50859744,
+              194469593
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              116549899,
+              37102751,
+              50786357,
+              204439007
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              136507932,
+              27176701,
+              47401238,
+              211085871
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              114214577,
+              26428173,
+              48463663,
+              189106413
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              335883,
+              237461903,
+              49641,
+              237847427
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          }
+        ],
+        [
+          {
+            "key": "staged-automatic",
+            "times": [
+              121489228,
+              26504337,
+              54825880,
+              202819445
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              124301930,
+              38413135,
+              50752282,
+              213467347
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              440847,
+              76630632,
+              51335,
+              77122814
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              793093,
+              86173743,
+              379645,
+              87346481
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              116394182,
+              29649343,
+              50156898,
+              196200423
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              377646,
+              239173918,
+              68894,
+              239620458
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              123326851,
+              26561965,
+              47491239,
+              197380055
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              698001,
+              222125081,
+              355427,
+              223178509
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          }
+        ],
+        [
+          {
+            "key": "native-mixed",
+            "times": [
+              121652619,
+              36378753,
+              49808435,
+              207839807
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              113352043,
+              29626411,
+              47099721,
+              190078175
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              351635,
+              239957535,
+              69254,
+              240378424
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              111553746,
+              26432463,
+              47055521,
+              185041730
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              110411094,
+              26402891,
+              47888676,
+              184702661
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              519522,
+              89350931,
+              55688,
+              89926141
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              711269,
+              118165346,
+              353197,
+              119229812
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              697158,
+              220327812,
+              365092,
+              221390062
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          }
+        ],
+        [
+          {
+            "key": "native-cpu1",
+            "times": [
+              342153,
+              237514362,
+              68980,
+              237925495
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              516786,
+              108949303,
+              58520,
+              109524609
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              109239658,
+              26409486,
+              47298628,
+              182947772
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              115411262,
+              26418552,
+              47717135,
+              189546949
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              828714,
+              92860617,
+              347574,
+              94036905
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              682167,
+              220815933,
+              386783,
+              221884883
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              115104246,
+              29624495,
+              46371140,
+              191099881
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              105631407,
+              36044720,
+              46234987,
+              187911114
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          }
+        ],
+        [
+          {
+            "key": "staged-cpu4",
+            "times": [
+              808962,
+              79354695,
+              363434,
+              80527091
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              127631736,
+              26412781,
+              47113605,
+              201158122
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              688986,
+              222149717,
+              366520,
+              223205223
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              115815561,
+              26423100,
+              50025785,
+              192264446
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              327645,
+              243087678,
+              48609,
+              243463932
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              430276,
+              81175650,
+              79298,
+              81685224
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              120930887,
+              37573802,
+              46838337,
+              205343026
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              107259676,
+              29615954,
+              49020088,
+              185895718
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          }
+        ],
+        [
+          {
+            "key": "native-cpu1",
+            "times": [
+              364060,
+              241206637,
+              54189,
+              241624886
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              108946089,
+              35409778,
+              47119740,
+              191475607
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              762982,
+              92929923,
+              391449,
+              94084354
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              111392449,
+              26418134,
+              46567602,
+              184378185
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              114585173,
+              26427138,
+              47669491,
+              188681802
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              112824820,
+              33705395,
+              47010138,
+              193540353
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              682189,
+              222703317,
+              384334,
+              223769840
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              472458,
+              85265152,
+              48827,
+              85786437
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          }
+        ],
+        [
+          {
+            "key": "native-mixed",
+            "times": [
+              107125659,
+              35988073,
+              77157496,
+              220271228
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              446261,
+              91384582,
+              50586,
+              91881429
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              122129603,
+              29220482,
+              51805428,
+              203155513
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              803188,
+              75622540,
+              422813,
+              76848541
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              144443827,
+              33154300,
+              54210289,
+              231808416
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              683574,
+              221570523,
+              348418,
+              222602515
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              107582785,
+              24509921,
+              45684850,
+              177777556
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              342733,
+              239666304,
+              44982,
+              240054019
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          }
+        ],
+        [
+          {
+            "key": "native-cuda",
+            "times": [
+              103290226,
+              27225562,
+              45484911,
+              176000699
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              672328,
+              221038184,
+              332899,
+              222043411
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              114162775,
+              26395989,
+              49526660,
+              190085424
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              486204,
+              82204081,
+              39241,
+              82729526
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              330748,
+              241236731,
+              38338,
+              241605817
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              761713,
+              76784320,
+              300147,
+              77846180
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              116977579,
+              27349055,
+              51174532,
+              195501166
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              113841369,
+              36479886,
+              54402594,
+              204723849
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          }
+        ],
+        [
+          {
+            "key": "native-cpu4",
+            "times": [
+              460587,
+              98569010,
+              41772,
+              99071369
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              125893839,
+              34772455,
+              47332489,
+              207998783
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              859623,
+              95829216,
+              321618,
+              97010457
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              122856338,
+              26400042,
+              46669415,
+              195925795
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              674043,
+              221001720,
+              315900,
+              221991663
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              115240877,
+              26419383,
+              47738744,
+              189399004
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              344166,
+              237906672,
+              47881,
+              238298719
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              113901201,
+              29623311,
+              48672941,
+              192197453
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          }
+        ],
+        [
+          {
+            "key": "native-cpu4",
+            "times": [
+              558195,
+              82742911,
+              42082,
+              83343188
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              120446303,
+              37205437,
+              47633143,
+              205284883
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              684843,
+              226216877,
+              357793,
+              227259513
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              736539,
+              86518492,
+              329400,
+              87584431
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              108056603,
+              29641719,
+              46326633,
+              184024955
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              113707733,
+              26430123,
+              55567831,
+              195705687
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              310247,
+              243794936,
+              35489,
+              244140672
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              121565415,
+              26441901,
+              50028006,
+              198035322
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          }
+        ],
+        [
+          {
+            "key": "staged-cuda",
+            "times": [
+              158975720,
+              24550958,
+              58637772,
+              242164450
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              2171638,
+              251797263,
+              497384,
+              254466285
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              159696581,
+              58900867,
+              67113998,
+              285711446
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              471175,
+              298120446,
+              74604,
+              298666225
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              175908803,
+              26196763,
+              61043202,
+              263148768
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([37078720, 13779520]) storage_bytes=4198420",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              160798153,
+              28582973,
+              64520118,
+              253901244
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              678812,
+              171528841,
+              74784,
+              172282437
+            ],
+            "dispatch": "",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              1050347,
+              286241990,
+              529990,
+              287822327
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=2097168",
+            "sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+          }
+        ]
+      ],
+      "medians": {
+        "native-cpu1": [
+          344166,
+          239957535,
+          49641,
+          240378424
+        ],
+        "native-cpu4": [
+          489635,
+          84227341,
+          51335,
+          84864875
+        ],
+        "native-cuda": [
+          115104246,
+          29626411,
+          48672941,
+          194469593
+        ],
+        "native-mixed": [
+          118776115,
+          36479886,
+          48496959,
+          205343026
+        ],
+        "staged-cpu1": [
+          686274,
+          222185029,
+          357793,
+          223232784
+        ],
+        "staged-cpu4": [
+          803188,
+          80808758,
+          354027,
+          82237264
+        ],
+        "staged-cuda": [
+          122129603,
+          26402891,
+          47888676,
+          198035322
+        ],
+        "staged-automatic": [
+          115105823,
+          26196763,
+          47806160,
+          191994860
+        ]
+      },
+      "comparisons": {
+        "cpu1/cpu1": {
+          "median": 0.9296950767128769,
+          "upper": 0.9507049156863479,
+          "upper_fraction": "256259579/269546917",
+          "pass": true
+        },
+        "cpu4/cpu1": {
+          "median": 0.3264447447640682,
+          "upper": 0.3852710031357885,
+          "upper_fraction": "92929923/241206637",
+          "pass": true
+        },
+        "cpu4/cpu4": {
+          "median": 0.9722043064042136,
+          "upper": 1.0456302655341676,
+          "upper_fraction": "86518492/82742911",
+          "pass": true
+        },
+        "cuda/cuda": {
+          "median": 0.8911943805815696,
+          "upper": 0.8920501877775712,
+          "upper_fraction": "8813967/9880573",
+          "pass": true
+        },
+        "automatic/cpu1": {
+          "median": 0.10674202359280038,
+          "upper": 0.11015475300661011,
+          "upper_fraction": "8810821/79985845",
+          "pass": true
+        },
+        "automatic/cpu4": {
+          "median": 0.30353009719254936,
+          "upper": 0.32550524695521377,
+          "upper_fraction": "176154/541171",
+          "pass": true
+        },
+        "automatic/cuda": {
+          "median": 0.8911914674223959,
+          "upper": 0.8921925440108153,
+          "upper_fraction": "26432463/29626411",
+          "pass": true
+        },
+        "automatic/mixed": {
+          "median": 0.7094973349139366,
+          "upper": 0.7326866736653801,
+          "upper_fraction": "13204743/18022360",
+          "pass": true
+        }
+      }
+    },
+    "large": {
+      "sites": 1048576,
+      "steps": 512,
+      "warmup": [
+        {
+          "key": "native-cpu1",
+          "times": [
+            6653630,
+            1090640953,
+            608982,
+            1097903565
+          ],
+          "dispatch": "",
+          "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "key": "native-cpu4",
+          "times": [
+            5230377,
+            273306892,
+            576368,
+            279113637
+          ],
+          "dispatch": "",
+          "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "key": "native-cuda",
+          "times": [
+            196917436,
+            107208552,
+            51831483,
+            355957471
+          ],
+          "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+          "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "key": "native-mixed",
+          "times": [
+            151468368,
+            76806357,
+            50000381,
+            278275106
+          ],
+          "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+          "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "key": "staged-cpu1",
+          "times": [
+            11127814,
+            913966968,
+            5601300,
+            930696082
+          ],
+          "dispatch": "provider=host projection_ps=None storage_bytes=33554448",
+          "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "key": "staged-cpu4",
+          "times": [
+            11087223,
+            312620541,
+            5798670,
+            329506434
+          ],
+          "dispatch": "provider=rayon projection_ps=None storage_bytes=33554448",
+          "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "key": "staged-cuda",
+          "times": [
+            159797608,
+            58559260,
+            77055007,
+            295411875
+          ],
+          "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+          "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "key": "staged-automatic",
+          "times": [
+            174375728,
+            63911127,
+            53772542,
+            292059397
+          ],
+          "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+          "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        }
+      ],
+      "rounds": [
+        [
+          {
+            "key": "staged-automatic",
+            "times": [
+              180006502,
+              65560775,
+              63776166,
+              309343443
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              165150674,
+              99487155,
+              51079588,
+              315717417
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              166299062,
+              85380187,
+              51067081,
+              302746330
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              162512153,
+              58592556,
+              53170711,
+              274275420
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              5476601,
+              992684305,
+              459267,
+              998620173
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              10932242,
+              285227205,
+              6769374,
+              302928821
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              10931410,
+              925456482,
+              5542153,
+              941930045
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              6624160,
+              295497513,
+              610886,
+              302732559
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          }
+        ],
+        [
+          {
+            "key": "staged-automatic",
+            "times": [
+              164073414,
+              63719096,
+              54060993,
+              281853503
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              10927818,
+              947480329,
+              5902960,
+              964311107
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              180439145,
+              104775533,
+              64275204,
+              349489882
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              164683287,
+              96245402,
+              48846610,
+              309775299
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              4986474,
+              284103246,
+              620995,
+              289710715
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              5423476,
+              976653516,
+              435259,
+              982512251
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              168281721,
+              63722227,
+              52912886,
+              284916834
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              10924055,
+              319357722,
+              6748589,
+              337030366
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          }
+        ],
+        [
+          {
+            "key": "native-cuda",
+            "times": [
+              150545906,
+              105181300,
+              50794543,
+              306521749
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              5520882,
+              300952860,
+              779581,
+              307253323
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              178681896,
+              58613875,
+              53701356,
+              290997127
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              153304733,
+              85030419,
+              49730381,
+              288065533
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              14212065,
+              277233161,
+              5824150,
+              297269376
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              5409077,
+              965818029,
+              434161,
+              971661267
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              162439224,
+              58570144,
+              53042951,
+              274052319
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              10915706,
+              895535555,
+              5929389,
+              912380650
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          }
+        ],
+        [
+          {
+            "key": "native-cpu4",
+            "times": [
+              5171105,
+              288997480,
+              969486,
+              295138071
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              120017407,
+              82440984,
+              54489581,
+              256947972
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              124383187,
+              58573222,
+              52281604,
+              235238013
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              121522477,
+              58560217,
+              85478182,
+              265560876
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              107847462,
+              99244074,
+              51952416,
+              259043952
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              11351206,
+              314528564,
+              5833718,
+              331713488
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              12370352,
+              942173983,
+              5864271,
+              960408606
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              5401178,
+              981132722,
+              503167,
+              987037067
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          }
+        ],
+        [
+          {
+            "key": "native-cpu4",
+            "times": [
+              5127818,
+              283956050,
+              679817,
+              289763685
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              5347203,
+              994840259,
+              533517,
+              1000720979
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              210971973,
+              63720473,
+              54681058,
+              329373504
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              11391157,
+              921504426,
+              5317604,
+              938213187
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              131678386,
+              64583556,
+              53654071,
+              249916013
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              118225348,
+              87221024,
+              52660004,
+              258106376
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              11035922,
+              259018940,
+              5207777,
+              275262639
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              112864848,
+              96482028,
+              52528795,
+              261875671
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          }
+        ],
+        [
+          {
+            "key": "staged-cpu4",
+            "times": [
+              11035747,
+              270741846,
+              5668728,
+              287446321
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              119123398,
+              104747860,
+              56125696,
+              279996954
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              123638705,
+              60877912,
+              52185539,
+              236702156
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              130219595,
+              58665906,
+              52315817,
+              241201318
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              5513187,
+              993395479,
+              414840,
+              999323506
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              4891868,
+              288432003,
+              646505,
+              293970376
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              119284690,
+              83414027,
+              51756915,
+              254455632
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              14532351,
+              954003056,
+              5294971,
+              973830378
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          }
+        ],
+        [
+          {
+            "key": "staged-cuda",
+            "times": [
+              127865269,
+              64069806,
+              65448419,
+              257383494
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              114892303,
+              112501700,
+              53602051,
+              280996054
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              136639001,
+              64333507,
+              71115568,
+              272088076
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              112016239,
+              80156930,
+              48990701,
+              241163870
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              4907170,
+              266127365,
+              363530,
+              271398065
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              10823341,
+              904210732,
+              5089958,
+              920124031
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              10794386,
+              246939297,
+              5186708,
+              262920391
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              5171015,
+              960571703,
+              332242,
+              966074960
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          }
+        ],
+        [
+          {
+            "key": "staged-automatic",
+            "times": [
+              114691639,
+              61102552,
+              54734720,
+              230528911
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              115256298,
+              58645183,
+              50937547,
+              224839028
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              5133681,
+              965199945,
+              343604,
+              970677230
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              10912301,
+              261604506,
+              5228442,
+              277745249
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              4807769,
+              272887477,
+              388366,
+              278083612
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              10985878,
+              912597972,
+              5866385,
+              929450235
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              137620031,
+              94779631,
+              75388139,
+              307787801
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              124569504,
+              106328932,
+              53159472,
+              284057908
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          }
+        ],
+        [
+          {
+            "key": "staged-automatic",
+            "times": [
+              123334322,
+              63889467,
+              50811628,
+              238035417
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              114935168,
+              84393686,
+              50115107,
+              249443961
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              5102414,
+              968281499,
+              441152,
+              973825065
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              126639855,
+              66292352,
+              55129238,
+              248061445
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              117611634,
+              106513399,
+              56377866,
+              280502899
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              10986856,
+              328274158,
+              5453779,
+              344714793
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              10597558,
+              909625358,
+              5146568,
+              925369484
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              4661088,
+              305740897,
+              619844,
+              311021829
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          }
+        ],
+        [
+          {
+            "key": "staged-cpu1",
+            "times": [
+              10825412,
+              929111562,
+              5740702,
+              945677676
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              125776415,
+              68266452,
+              52047646,
+              246090513
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              11568857,
+              275030480,
+              5506735,
+              292106072
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              122958104,
+              63283085,
+              51620980,
+              237862169
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              5484742,
+              966755523,
+              462851,
+              972703116
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              5062233,
+              345931247,
+              516346,
+              351509826
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              128269278,
+              112093284,
+              63925290,
+              304287852
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              121222750,
+              93621275,
+              54201830,
+              269045855
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          }
+        ],
+        [
+          {
+            "key": "staged-cuda",
+            "times": [
+              122519539,
+              63074773,
+              50676207,
+              236270519
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              10370012,
+              900362167,
+              4975056,
+              915707235
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              5127089,
+              443485712,
+              413001,
+              449025802
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              141142026,
+              108263547,
+              53701423,
+              303106996
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              125117066,
+              64277687,
+              51513795,
+              240908548
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              129661764,
+              152326478,
+              62182074,
+              344170316
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              11469012,
+              424013699,
+              5647673,
+              441130384
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              5535672,
+              969161788,
+              390315,
+              975087775
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          }
+        ],
+        [
+          {
+            "key": "staged-cpu1",
+            "times": [
+              14263964,
+              1121255358,
+              7322922,
+              1142842244
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              6694719,
+              977787180,
+              414648,
+              984896547
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              132907781,
+              89359724,
+              55516365,
+              277783870
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              113647122,
+              111578981,
+              52846294,
+              278072397
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              116625687,
+              62804481,
+              57146372,
+              236576540
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              11843552,
+              310817969,
+              5900992,
+              328562513
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              5102945,
+              294214382,
+              820627,
+              300137954
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              118027961,
+              62833843,
+              49373390,
+              230235194
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          }
+        ],
+        [
+          {
+            "key": "staged-automatic",
+            "times": [
+              120882949,
+              63667897,
+              50432592,
+              234983438
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              112325624,
+              92600296,
+              50822484,
+              255748404
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              129400041,
+              68602811,
+              52911739,
+              250914591
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              118249425,
+              109306602,
+              50408690,
+              277964717
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              5316626,
+              964352017,
+              492279,
+              970160922
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              5209324,
+              277796009,
+              770164,
+              283775497
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              11045341,
+              303353655,
+              5358496,
+              319757492
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              11023850,
+              897372350,
+              5690178,
+              914086378
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          }
+        ],
+        [
+          {
+            "key": "native-cuda",
+            "times": [
+              122286791,
+              111423391,
+              50341732,
+              284051914
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              11300834,
+              328919904,
+              5670685,
+              345891423
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              115467297,
+              87509502,
+              52625080,
+              255601879
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              5382599,
+              993449016,
+              495367,
+              999326982
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              130767589,
+              76175156,
+              56757941,
+              263700686
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              5425593,
+              269847432,
+              783218,
+              276056243
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              127844488,
+              62519316,
+              51151293,
+              241515097
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              10989805,
+              912343425,
+              5625272,
+              928958502
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          }
+        ],
+        [
+          {
+            "key": "staged-automatic",
+            "times": [
+              117385057,
+              62682476,
+              48836725,
+              228904258
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              5441143,
+              307312647,
+              807669,
+              313561459
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              11377373,
+              265505417,
+              5900159,
+              282782949
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              10907501,
+              926302790,
+              6118197,
+              943328488
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              5456059,
+              986079255,
+              512171,
+              992047485
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              141143985,
+              67470808,
+              52848109,
+              261462902
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              114792221,
+              124027930,
+              56680471,
+              295500622
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              126370876,
+              96753317,
+              52037967,
+              275162160
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          }
+        ],
+        [
+          {
+            "key": "native-cpu4",
+            "times": [
+              5481856,
+              260313611,
+              408326,
+              266203793
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              124377492,
+              90457457,
+              52000869,
+              266835818
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              119646361,
+              62088762,
+              68150883,
+              249886006
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              11041152,
+              952852348,
+              5294369,
+              969187869
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              5258680,
+              991355437,
+              299117,
+              996913234
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              155734062,
+              72778404,
+              59841151,
+              288353617
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              127643236,
+              107353363,
+              53359117,
+              288355716
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              11153627,
+              321831395,
+              6273633,
+              339258655
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          }
+        ],
+        [
+          {
+            "key": "native-cpu4",
+            "times": [
+              4926402,
+              268868165,
+              340998,
+              274135565
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              119197599,
+              64662647,
+              49230668,
+              233090914
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              115527299,
+              82713346,
+              49970439,
+              248211084
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              110671634,
+              102301116,
+              52053105,
+              265025855
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-automatic",
+            "times": [
+              125272509,
+              62634733,
+              55714907,
+              243622149
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              5502724,
+              988524638,
+              419244,
+              994446606
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              10722511,
+              330353964,
+              5648028,
+              346724503
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              10697674,
+              936414587,
+              5166553,
+              952278814
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          }
+        ],
+        [
+          {
+            "key": "staged-automatic",
+            "times": [
+              128204043,
+              68698026,
+              52000666,
+              248902735
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              11414746,
+              354001378,
+              5550514,
+              370966638
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              5298994,
+              979180074,
+              402960,
+              984882028
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              5867332,
+              373912357,
+              755467,
+              380535156
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              126076471,
+              112051780,
+              54187123,
+              292315374
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              11275865,
+              915421270,
+              6514720,
+              933211855
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              117724858,
+              112238073,
+              52741024,
+              282703955
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              121359968,
+              62542683,
+              50863761,
+              234766412
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          }
+        ],
+        [
+          {
+            "key": "staged-automatic",
+            "times": [
+              120200311,
+              62944884,
+              50699567,
+              233844762
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu1",
+            "times": [
+              5332995,
+              983274193,
+              619100,
+              989226288
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cuda",
+            "times": [
+              122634754,
+              62772137,
+              51111992,
+              236518883
+            ],
+            "dispatch": "provider=cuda-rk4 projection_ps=Some([548259520, 205472320]) storage_bytes=67174420",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu4",
+            "times": [
+              11993399,
+              274439994,
+              5628746,
+              292062139
+            ],
+            "dispatch": "provider=rayon projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cpu4",
+            "times": [
+              5152803,
+              258908894,
+              529325,
+              264591022
+            ],
+            "dispatch": "",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-cuda",
+            "times": [
+              126302458,
+              113723104,
+              74602773,
+              314628335
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "staged-cpu1",
+            "times": [
+              15696861,
+              1665241118,
+              8525597,
+              1689463576
+            ],
+            "dispatch": "provider=host projection_ps=None storage_bytes=33554448",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          },
+          {
+            "key": "native-mixed",
+            "times": [
+              175378033,
+              108657366,
+              67952279,
+              351987678
+            ],
+            "dispatch": "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+            "sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+          }
+        ]
+      ],
+      "medians": {
+        "native-cpu1": [
+          5401178,
+          979180074,
+          435259,
+          984896547
+        ],
+        "native-cpu4": [
+          5127818,
+          288432003,
+          620995,
+          293970376
+        ],
+        "native-cuda": [
+          119123398,
+          107353363,
+          52846294,
+          284051914
+        ],
+        "native-mixed": [
+          124377492,
+          89359724,
+          52625080,
+          269045855
+        ],
+        "staged-cpu1": [
+          10985878,
+          925456482,
+          5690178,
+          941930045
+        ],
+        "staged-cpu4": [
+          11153627,
+          303353655,
+          5648028,
+          319757492
+        ],
+        "staged-cuda": [
+          127865269,
+          63722227,
+          52848109,
+          248061445
+        ],
+        "staged-automatic": [
+          123638705,
+          62944884,
+          53042951,
+          241515097
+        ]
+      },
+      "comparisons": {
+        "cpu1/cpu1": {
+          "median": 0.9413255972209291,
+          "upper": 0.9603456792055725,
+          "upper_fraction": "954003056/993395479",
+          "pass": true
+        },
+        "cpu4/cpu1": {
+          "median": 0.31456734641744416,
+          "upper": 0.3269918315637334,
+          "upper_fraction": "53226287/162775586",
+          "pass": true
+        },
+        "cpu4/cpu4": {
+          "median": 0.965244012053665,
+          "upper": 1.0883436215429976,
+          "upper_fraction": "78632141/72249370",
+          "pass": true
+        },
+        "cuda/cuda": {
+          "median": 0.5889459398049929,
+          "upper": 0.6276181835750415,
+          "upper_fraction": "68602811/109306602",
+          "pass": true
+        },
+        "automatic/cpu1": {
+          "median": 0.06405095936110483,
+          "upper": 0.06598232752147214,
+          "upper_fraction": "63889467/968281499",
+          "pass": true
+        },
+        "automatic/cpu4": {
+          "median": 0.22186574206463794,
+          "upper": 0.2291893869504799,
+          "upper_fraction": "63667897/277796009",
+          "pass": true
+        },
+        "automatic/cuda": {
+          "median": 0.5811852576272203,
+          "upper": 0.5998256332050769,
+          "upper_fraction": "63889467/106513399",
+          "pass": true
+        },
+        "automatic/mixed": {
+          "median": 0.6888140113716246,
+          "upper": 0.7298282338053287,
+          "upper_fraction": "60877912/83414027",
+          "pass": true
+        }
+      }
+    }
+  },
+  "native_executable_sha256": "be5950242a2089d96260f6271f6d9beaf1b69a89e72b3b50c15d8e22934a2aa5",
+  "native_lock_sha256": "fdd67a2ecfe91d4acf70caeb1d576f8f3d65704684b60309d87ee2bfeef1b30a",
+  "staged_executable_sha256": "ab21adddf1ad2e6fcab6d86b5fe8275ed3340451c656d26dc945a7732056f455",
+  "staged_lock_sha256": "3177420e9a9c22d4cb7dbc2b258ceb0b64b142240f152b70a5f29f3018ba67a4",
+  "reference_record_sha256": "a5244bc68f591cc6bc9bdf76d30053d43cc0e4fb20f267d14822e96c21067a68",
+  "protocol_sha256": "1d538509a8521751bb8a9018e684da4c5215f81e550b04ec30a932d67b1af2bb",
+  "codegen_units": 1,
+  "shuffle_seed": 20261223,
+  "columns": [
+    "setup",
+    "recurring",
+    "completion",
+    "total"
+  ],
+  "upper_rank": 14,
+  "coverage": 0.9682159423828125,
+  "passed": true,
+  "finished_utc": "2026-12-23T17:55:42.107960+00:00",
+  "resources": {
+    "qualification": {
+      "visible_cpu_count": 32,
+      "allowed_cpus": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "resource_fraction": 0.3,
+      "exit_code": 0,
+      "usage": {
+        "cpu.stat": "usage_usec 149429951\nuser_usec 121759331\nsystem_usec 27670619\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 1115\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0",
+        "memory.peak": "196009984",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+      },
+      "verified": {
+        "cpu.max": [
+          900000,
+          100000
+        ],
+        "memory.max": 8589934592
+      }
+    },
+    "check-final": {
+      "visible_cpu_count": 32,
+      "allowed_cpus": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "resource_fraction": 0.3,
+      "exit_code": 0,
+      "usage": {
+        "cpu.stat": "usage_usec 29239750\nuser_usec 24336654\nsystem_usec 4903096\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 323\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0",
+        "memory.peak": "421900288",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+      },
+      "verified": {
+        "cpu.max": [
+          900000,
+          100000
+        ],
+        "memory.max": 8589934592
+      }
+    },
+    "native-final": {
+      "visible_cpu_count": 32,
+      "allowed_cpus": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "resource_fraction": 0.3,
+      "exit_code": 0,
+      "usage": {
+        "cpu.stat": "usage_usec 6613862\nuser_usec 4981211\nsystem_usec 1632651\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 83\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0",
+        "memory.peak": "202035200",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+      },
+      "verified": {
+        "cpu.max": [
+          900000,
+          100000
+        ],
+        "memory.max": 8589934592
+      }
+    },
+    "fetch-consumers": {
+      "visible_cpu_count": 32,
+      "allowed_cpus": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "resource_fraction": 0.3,
+      "exit_code": 0,
+      "usage": {
+        "cpu.stat": "usage_usec 10589845\nuser_usec 8128373\nsystem_usec 2461472\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 125\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0",
+        "memory.peak": "564908032",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+      },
+      "verified": {
+        "cpu.max": [
+          900000,
+          100000
+        ],
+        "memory.max": 8589934592
+      }
+    }
+  },
+  "external_consumers": {
+    "git_revisions": {
+      "staged-compute": "4e31b90ceefbdbeb11aa2edc6463733e0fa0b13e",
+      "staged-math": "83c50e93e856a25ebf1ca638c973868d08fcd370",
+      "staged-physics": "ab192e0cdcc7ca9cd03b75e78b1d2d23f725d137"
+    },
+    "manifests": {
+      "compute": {
+        "direct": "staged-compute",
+        "features": [],
+        "resolved": [
+          "staged-compute"
+        ]
+      },
+      "math": {
+        "direct": "staged-math",
+        "features": [],
+        "resolved": [
+          "staged-math"
+        ]
+      },
+      "math-tensor": {
+        "direct": "staged-math",
+        "features": [
+          "tensor",
+          "parallel"
+        ],
+        "resolved": [
+          "crossbeam-deque",
+          "crossbeam-epoch",
+          "crossbeam-utils",
+          "either",
+          "rayon",
+          "rayon-core",
+          "staged-compute",
+          "staged-math"
+        ]
+      },
+      "physics": {
+        "direct": "staged-physics",
+        "features": [],
+        "resolved": [
+          "staged-math",
+          "staged-physics"
+        ]
+      },
+      "physics-chain": {
+        "direct": "staged-physics",
+        "features": [
+          "chain"
+        ],
+        "resolved": [
+          "staged-compute",
+          "staged-math",
+          "staged-physics"
+        ]
+      },
+      "physics-parallel": {
+        "direct": "staged-physics",
+        "features": [
+          "parallel",
+          "cuda"
+        ],
+        "resolved": [
+          "cfg-if",
+          "crossbeam-deque",
+          "crossbeam-epoch",
+          "crossbeam-utils",
+          "cudarc",
+          "either",
+          "libloading",
+          "rayon",
+          "rayon-core",
+          "staged-compute",
+          "staged-math",
+          "staged-physics",
+          "windows-link"
+        ]
+      }
+    }
+  }
+}

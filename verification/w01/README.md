@@ -1,6 +1,6 @@
 # W01 native reference protocol
 
-This independent fixture measures the [open, tethered spring chain](https://github.com/dingyisun0101/staged-compute/blob/ba5683803ea6fa7b2377133c260c4814ce721ee3/docs/IMPLEMENTATION-PLAN.md#first-cross-library-workload). It has no staged dependencies. It supplies comparison data for the rewrite. A future staged comparison must measure fresh matched native runs.
+This independent fixture measures the [open, tethered spring chain](https://github.com/dingyisun0101/staged-compute/blob/ba5683803ea6fa7b2377133c260c4814ce721ee3/docs/IMPLEMENTATION-PLAN.md#first-cross-library-workload). It has no staged dependencies. It supplies comparison data for the rewrite. The [paired qualification](QUALIFICATION.md) uses fresh native runs and adds a split-domain comparator.
 
 ## Scientific contract
 
@@ -25,7 +25,7 @@ Before timing, verify each implementation against the independent full-state ref
 
 Setup includes host input generation, provider initialization, allocation, initial transfers, compilation, graph preparation and initial energy. Recurring wall time includes all steps, dispatch, reductions, synchronized scalar readbacks and validation of scheduled energies. Completion includes recovering final fields and dropping backend resources. Report their sum separately. Binary evidence export and independent comparisons follow the timers. Store the initial and scheduled energy trace followed by final q and v in little-endian binary64 order.
 
-The individual grants do not establish the best strategy for a combined CPU and GPU grant. No mixed implementation or staged measurement is implied. The [V02 and V03 requirements](https://github.com/dingyisun0101/staged-compute/blob/ba5683803ea6fa7b2377133c260c4814ce721ee3/docs/IMPLEMENTATION-PLAN.md#verification-and-performance-baselines) apply later to paired comparisons.
+These historical samples cover individual grants. See the [separate results](../../docs/W01-RESULTS.md) for the combined CPU and GPU grant. The [V02 and V03 requirements](https://github.com/dingyisun0101/staged-compute/blob/ba5683803ea6fa7b2377133c260c4814ce721ee3/docs/IMPLEMENTATION-PLAN.md#verification-and-performance-baselines) govern paired comparisons.
 
 ## Measured native baselines
 
