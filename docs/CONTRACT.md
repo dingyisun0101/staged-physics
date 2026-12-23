@@ -24,6 +24,25 @@ The selected plan then starts a separate run at coupling 0.25. Check the initial
 
 The [dimensional comparison](../tests/chain.rs) prepares two 513-site cases under [one common binary64 assignment](https://github.com/dingyisun0101/staged-compute/blob/2ca340dcd10426c6116f96f73ee1b82dbba205d3/docs/CONTRACT.md#one-choice-for-a-declared-sweep). Automatic placement chooses the host for one case. A GPU preference selects the resident CUDA provider for the other. This single permitted representation requires no calibration. The test compares displacement, velocity and energy bits after 1, 64 and 128 steps. The spring chain supports binary64 only.
 
+## Indexed replay across devices
+
+The [indexed CUDA test](../tests/indexed_cuda.rs) uses math's [versioned stream assignments and samplers](https://github.com/dingyisun0101/staged-math/blob/e6987626fb510e7e1ddd31ff15f46013d7d4d16d/docs/RANDOM.md) with the same CUDA driver and NVRTC interface as the spring-chain provider. The spring-chain model itself stays deterministic.
+
+The test covers 1,027 global items for each of two direct seeds, one independent case and two cases sharing a paired seed. Each item uses a logical component, step and draw. A second launch changes the block size from 128 to 256 and reverses the mapping from lanes to items. All output bits match across the launches, including both normal transforms. CPU and GPU agree exactly on raw words, both uniform widths, bounded selections including empty ranges, and 64 successive binary decisions per item.
+
+Cross-device normal samples use the check `abs(gpu - cpu) <= 16 * EPSILON * max(1, abs(cpu))` in their own precision. It allows small arithmetic differences in logarithm, square root and cosine. The observed results below count the paired seed twice. They cover this configuration and sample set only.
+
+| Width | Different normal bits out of 5,135 | Largest absolute difference |
+| --- | ---: | ---: |
+| f32 | 1,150 | 3.5762787e-7 |
+| f64 | 766 | 4.440892098500626e-16 |
+
+A paired seed determines the indexed words. Exact normal values across devices require a separately verified common transform. The test provides no statistical or sustained timing qualification.
+
+```sh
+python3 tools/limited_run.py --record target/indexed.json -- cargo test --locked --release --all-features --test indexed_cuda -- --ignored --nocapture
+```
+
 ## Full W01 comparisons
 
 Run the checker from a committed checkout. It builds the example in release mode with native CPU instructions, pins it to logical CPU 2 and checks the compact and large cases from the [W01 protocol](../verification/w01/README.md). It compares every energy reading and the digest of the entire little-endian payload, including both final fields, to the [native record](verification/w01-native.json). The optional second command repeats the check with a fresh byte-for-byte comparison against the independent solver. Use new receipt names each time.
