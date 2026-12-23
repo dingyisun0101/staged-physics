@@ -89,7 +89,7 @@ dependencies = [
 [[package]]
 name = "staged-math"
 version = "0.2.1"
-source = "git+https://github.com/dingyisun0101/staged-math?rev=2b87c64379598119be26d804c44a8a9a580cb61e#2b87c64379598119be26d804c44a8a9a580cb61e"
+source = "git+https://github.com/dingyisun0101/staged-math?rev=2fafab02ea8de089c47ed695dc8766b11b1b04de#2fafab02ea8de089c47ed695dc8766b11b1b04de"
 dependencies = [
  "staged-compute",
 ]
