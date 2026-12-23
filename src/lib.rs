@@ -1,5 +1,10 @@
 //! Physical laws and typed state for the open, tethered spring chain.
-//! The standalone spring law needs no execution context.
+//! Spring, impulse and bath laws need no execution context.
+
+mod parameters;
+pub use parameters::{FrictionRate, Impulse, Mass, Stiffness, ThermalEnergy, TimeStep};
+mod forcing;
+pub use forcing::{BathStep, InvalidForcing, LangevinBath};
 
 mod spring;
 pub use spring::{InvalidStiffness, LinearSpring};
@@ -15,10 +20,7 @@ pub use chain::{Dynamics, SpringChain};
 #[cfg(feature = "chain")]
 pub use math::{Axis, Error, Result, RungeKutta4, compute};
 #[cfg(feature = "chain")]
-pub use state::{
-    Convention, Dimensional, Dimensionless, Displacement, Mass, Model, Stiffness, TimeStep,
-    Velocity,
-};
+pub use state::{Convention, Dimensional, Dimensionless, Displacement, Model, Velocity};
 
 #[cfg(feature = "cuda")]
 mod cuda;

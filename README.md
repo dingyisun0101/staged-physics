@@ -2,7 +2,7 @@
 
 The first model on the refactor branch is an open chain of masses and springs. Declare displacement and velocity on a common site axis, choose the law and integrator, then prepare once. Each run binds its own initial values and coupling strength.
 
-The default build provides [Hooke's law](src/spring.rs) without an execution context. Enable `chain` for typed state, live and initial energy, and fixed-step classical RK4. The [complete example](examples/spring_chain.rs) uses only the physics crate directly. Its lower libraries are pinned in the [manifest](Cargo.toml) and [lockfile](Cargo.lock).
+The default build provides [Hooke's law](src/spring.rs), [momentum jumps and the isolated Langevin bath](docs/STOCHASTIC.md) without an execution context. Enable `chain` for typed state, live and initial energy, and fixed-step classical RK4. The [complete example](examples/spring_chain.rs) uses only the physics crate directly. Its lower libraries are pinned in the [manifest](Cargo.toml) and [lockfile](Cargo.lock).
 
 ```rust
 let chain = model.spring_chain(1.0, 1.0)?;

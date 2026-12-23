@@ -1,21 +1,11 @@
 //! Model conventions and independently bindable physical roles.
 
 use crate::{
-    Axis, Error, Result,
+    Axis, Error, Mass, Result, Stiffness, TimeStep,
     compute::{Field, Inputs, Source},
     math::{Real, Vector},
 };
 use std::marker::PhantomData;
-
-/// A mass magnitude in the model's consistent system of units.
-#[derive(Clone, Copy, Debug)]
-pub struct Mass(pub f64);
-/// A spring stiffness in mass per time squared.
-#[derive(Clone, Copy, Debug)]
-pub struct Stiffness(pub f64);
-/// A physical time increment.
-#[derive(Clone, Copy, Debug)]
-pub struct TimeStep(pub f64);
 
 mod private {
     pub trait Sealed {}
