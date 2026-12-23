@@ -414,3 +414,102 @@ fn dimensional_gpu_matches_serial_and_respects_preferences() -> Result<()> {
     }
     Ok(())
 }
+
+#[cfg(feature = "cuda")]
+#[test]
+#[ignore = "requires the CUDA driver, NVRTC and a GPU"]
+fn setup_calibration_is_isolated_across_real_cpu_and_cuda_plans() -> Result<()> {
+    use staged_physics::compute::{Automatic, Calibration, CostSource, Fixture, Projection};
+    use std::{sync::Arc, time::Duration};
+
+    let model = Model::declare(Dimensionless);
+    let sites = Axis::with_length(257)?;
+    let mut q = Displacement::declare(&model, &sites)?;
+    let mut v = Velocity::declare(&model, &sites)?;
+    let chain = Arc::new(model.spring_chain(1.0, 1.0)?);
+    let energy = chain.energy(&q, &v)?;
+    let initial = energy.at_initialization();
+    let dt = 1.0 / 64.0;
+    let mut alternative = |device| -> Result<Program> {
+        let step = chain.dynamics(&mut q, &mut v)?.integrate(RungeKutta4, dt)?;
+        let law = Arc::clone(&chain);
+        let fixture = Fixture::new("chain-257-energy-v1")
+            .input(q.field(), || Ok(State::initial(257).q))
+            .input(v.field(), || Ok(State::initial(257).v))
+            .bind(move |data| law.bind_coupling(data, 1.0))
+            .observe(&energy);
+        Ok(Program::declare()
+            .transition(step)
+            .retain(&initial)
+            .retain(&energy)
+            .select_device(Required(device))
+            .with_fixture(fixture))
+    };
+    let cpu = alternative(Cpu)?;
+    let gpu = alternative(Gpu)?;
+    let choices = [(Cpu, &cpu), (Gpu, &gpu)];
+    let context = ExecutionContext::declare()
+        .grant_gpu(Projection {
+            cpu_ps: 2000,
+            gpu_ps: 200,
+            cpu_fixed_ns: 0,
+            gpu_fixed_ns: 2000,
+        })
+        .with_calibration(Calibration::new(
+            "chain-cpu-cuda-test",
+            8,
+            64,
+            Duration::from_secs(10),
+        )?);
+    let prepare = || {
+        context.prepare_alternatives(Automatic, choices, |device, plan| {
+            assert_eq!(
+                plan.provider(),
+                if device == Cpu { "host" } else { "cuda-rk4" }
+            );
+            None
+        })
+    };
+    let selected = prepare()?;
+    assert_eq!(selected.assessments.len(), 2);
+    assert_eq!(selected.calibration.as_ref().unwrap().executed_steps, 64);
+    assert!(
+        selected
+            .assessments
+            .iter()
+            .all(|a| matches!(a.source, Some(CostSource::Measured(_))))
+    );
+    let reused = prepare()?;
+    assert_eq!(reused.choice, selected.choice);
+    assert_eq!(reused.calibration.unwrap().executed_steps, 0);
+    assert!(
+        reused
+            .assessments
+            .iter()
+            .all(|a| matches!(a.source, Some(CostSource::Cached(_))))
+    );
+
+    // The real run uses a different coupling, with its own baseline at step zero.
+    let mut state = State::initial(257);
+    let mut inputs = Inputs::new();
+    q.bind(&mut inputs, &state.q[..])?;
+    v.bind(&mut inputs, &state.v[..])?;
+    chain.bind_coupling(&mut inputs, 0.25)?;
+    let mut run = selected.plan.instantiate(inputs)?;
+    assert_eq!(run.completed_steps(), 0);
+    assert_eq!(
+        run.observe(&initial)?.to_bits(),
+        reference::energy(&state, 0.25).to_bits()
+    );
+    run.execute_steps(8)?;
+    for _ in 0..8 {
+        reference::step(&mut state, 0.25, dt);
+    }
+    assert_eq!(bits(&run.observe(q.field())?), bits(&state.q));
+    assert_eq!(bits(&run.observe(v.field())?), bits(&state.v));
+    assert_eq!(
+        run.observe(&energy)?.to_bits(),
+        reference::energy(&state, 0.25).to_bits()
+    );
+    Ok(())
+}

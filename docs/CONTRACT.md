@@ -14,6 +14,12 @@ The live energy sums ½ (m vᵢ² + k qᵢ² + c (qᵢ₊₁ − qᵢ)²) over s
 
 The [tests](../tests/chain.rs) use the [independent discrete solver](../verification/w01/src/reference.rs) at every step through step 64, including a 257-site case with a partial reduction block. They also check checkpoint replay and the three-site continuous solution at t = 1 through the same discrete reference at 16, 32 and 64 steps. The library and [example](../examples/spring_chain.rs) have no dependency on the solver.
 
+## Setup calibration
+
+The [CPU and CUDA calibration test](../tests/chain.rs) offers two complete binary64 programs with a required device on each. In the absence of comparable estimates for those alternatives, [compute](https://github.com/dingyisun0101/staged-compute/blob/548e22538a9a14ae497cf5c3ae16913fcae1e1d9/docs/CONTRACT.md#bounded-calibration-at-setup) runs private fixtures. Each uses 257 sites, coupling 1 and an energy observation every eight steps. The total budget covers one warmup and three measured batches on each provider. Repreparing the same alternatives in this context reuses both readings.
+
+The selected plan then starts a separate run at coupling 0.25. Check the initial energy and the first eight steps against the discrete reference regardless of the selected provider. This exercises setup and replay isolation. It establishes no sustained timing bound. Ordinary single-program placement continues to use the configured device projection.
+
 ## Full W01 comparisons
 
 Run the checker from a committed checkout. It builds the example in release mode with native CPU instructions, pins it to logical CPU 2 and checks the compact and large cases from the [W01 protocol](../verification/w01/README.md). It compares every energy reading and the digest of the entire little-endian payload, including both final fields, to the [native record](verification/w01-native.json). The optional second command repeats the check with a fresh byte-for-byte comparison against the independent solver. Use new receipt names each time.
