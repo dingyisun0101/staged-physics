@@ -1,0 +1,23 @@
+[package]
+name = "w01-native"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+# A measurement fixture, deliberately independent of all staged libraries.
+[workspace]
+
+[features]
+cuda = ["dep:cudarc"]
+
+[dependencies]
+rayon = "=1.12.0"
+cudarc = { version = "=0.19.10", optional = true, default-features = false, features = ["std", "nvrtc", "driver", "dynamic-loading", "cuda-12040"] }
+
+[profile.release]
+codegen-units = 1
+
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "deny"
