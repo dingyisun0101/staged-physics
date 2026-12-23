@@ -26,18 +26,20 @@ The [dimensional comparison](../tests/chain.rs) prepares two 513-site cases unde
 
 ## Indexed replay across devices
 
-The [indexed CUDA test](../tests/indexed_cuda.rs) uses math's [versioned stream assignments and samplers](https://github.com/dingyisun0101/staged-math/blob/e6987626fb510e7e1ddd31ff15f46013d7d4d16d/docs/RANDOM.md) with the same CUDA driver and NVRTC interface as the spring-chain provider. The spring-chain model itself stays deterministic.
+The [indexed CUDA test](../tests/indexed_cuda.rs) uses math's [versioned stream assignments and samplers](https://github.com/dingyisun0101/staged-math/blob/bba87d8b0ce9ea792c40b51a97f2cc847f18c2c3/docs/RANDOM.md) with the same CUDA driver and NVRTC interface as the spring-chain provider. The spring-chain model itself stays deterministic.
 
-The test covers 1,027 global items for each of two direct seeds, one independent case and two cases sharing a paired seed. Each item uses a logical component, step and draw. A second launch changes the block size from 128 to 256 and reverses the mapping from lanes to items. All output bits match across the launches, including both normal transforms. CPU and GPU agree exactly on raw words, both uniform widths, bounded selections including empty ranges, and 64 successive binary decisions per item.
+The direct comparison covers 1,027 global items for each of two direct seeds and three independent cases. Each item uses a logical component, step and draw. A second launch changes the block size from 128 to 256 and reverses the mapping from lanes to items. All output bits match across the launches, including both normal transforms. CPU and GPU agree exactly on raw words, both uniform widths, bounded selections including empty ranges, and 64 successive binary decisions per item.
 
-Cross-device normal samples use the check `abs(gpu - cpu) <= 16 * EPSILON * max(1, abs(cpu))` in their own precision. It allows small arithmetic differences in logarithm, square root and cosine. The observed results below count the paired seed twice. They cover this configuration and sample set only.
+Cross-device normal samples use the check `abs(gpu - cpu) <= 16 * EPSILON * max(1, abs(cpu))` in their own precision. It allows small arithmetic differences in logarithm, square root and cosine. These measurements cover this configuration and sample set only. This tolerance applies only to the comparison of distinct native implementations.
 
 | Width | Different normal bits out of 5,135 | Largest absolute difference |
 | --- | ---: | ---: |
-| f32 | 1,150 | 3.5762787e-7 |
-| f64 | 766 | 4.440892098500626e-16 |
+| f32 | 1,125 | 3.5762787e-7 |
+| f64 | 808 | 4.440892098500626e-16 |
 
-A paired seed determines the indexed words. Exact normal values across devices require a separately verified common transform. The test provides no statistical or sustained timing qualification.
+The paired comparison requires exact final sample bits. It restores the experiment record for the second case and changes both launch shape and lane order. For each of 1,027 items, both cases agree on the indexed word, f32 and f64 uniforms, a bounded selection, both CUDA normal widths and a host f64 normal transferred to the GPU. The test also compares the portable results against host samplers and both CUDA normals against their declared device functions. The CUDA cases share one compilation on the same device with contraction and flushing to zero disabled and precise division enabled.
+
+Requesting the other native transform for either paired normal fails during setup. Independent cases can use either implementation. These checks establish replay for this configuration. Statistical quality and sustained timing require separate qualification.
 
 ```sh
 python3 tools/limited_run.py --record target/indexed.json -- cargo test --locked --release --all-features --test indexed_cuda -- --ignored --nocapture
