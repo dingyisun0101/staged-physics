@@ -52,7 +52,7 @@ let mut resumed = verified.import(&saved)?.into_run()?;
 
 The [257-site chain test](../tests/chain.rs) exercises both directions independently. It records a fixture with reversed initial fields, then saves a separate production run at step 19. The original plan and device storage are dropped before the destination is prepared. The destination qualifies the initial boundary, one step and a further 64-step batch. It compares the resumed fields, original energy and live energy to the independent solver at steps 19, 20 and 84. The final results also match the uninterrupted source trajectory bitwise.
 
-A [separate indexed test](../tests/support/indexed_migration.rs) exercises the [math sampling contract](https://github.com/dingyisun0101/staged-math/blob/a7bb24215dca25ee3259e75aaf31acc4eb64f324/docs/RANDOM.md#verified-migration). It changes providers at step 19 and compares the complete 64-bit decision history and next draw coordinate for each of 1,027 items. Both directions match uninterrupted execution and direct indexed evaluation. The device reverses the site order. A host-only normal sampler is ineligible for inline generation on the GPU.
+A [separate indexed test](../tests/support/indexed_migration.rs) exercises the [math sampling contract](https://github.com/dingyisun0101/staged-math/blob/78aa039a94ce7ef3c11c7b58e783a2f3df9060cd/docs/RANDOM.md#verified-migration). It changes providers at step 19 and compares the complete 64-bit decision history and next draw coordinate for each of 1,027 items. Both directions match uninterrupted execution and direct indexed evaluation. The device reverses the site order. A host-only normal sampler is ineligible for inline generation on the GPU.
 
 These results cover the named models and tested environment. Qualification is a setup cost. A new destination preparation must qualify again. Persistent storage remains the application's responsibility.
 
@@ -70,7 +70,7 @@ The sweep checks both a fixed initial state and an independently reconstructed p
 
 ## Indexed replay across devices
 
-The [indexed CUDA test](../tests/indexed_cuda.rs) uses math's [versioned stream assignments and samplers](https://github.com/dingyisun0101/staged-math/blob/a7bb24215dca25ee3259e75aaf31acc4eb64f324/docs/RANDOM.md) with the same CUDA driver and NVRTC interface as the spring-chain provider. The spring-chain model itself stays deterministic.
+The [indexed CUDA test](../tests/indexed_cuda.rs) uses math's [versioned stream assignments and samplers](https://github.com/dingyisun0101/staged-math/blob/78aa039a94ce7ef3c11c7b58e783a2f3df9060cd/docs/RANDOM.md) with the same CUDA driver and NVRTC interface as the spring-chain provider. The W01 benchmark stays deterministic. The [stochastic transitions](STOCHASTIC.md) are separate, opt-in operations.
 
 The direct comparison covers 1,027 global items for each of two direct seeds and three independent cases. Each item uses a logical component, step and draw. A second launch changes the block size from 128 to 256 and reverses the mapping from lanes to items. All output bits match across the launches, including both normal transforms. CPU and GPU agree exactly on raw words, both uniform widths, bounded selections including empty ranges, and 64 successive binary decisions per item.
 

@@ -17,6 +17,8 @@ let program = Program::declare()
     .retain(&energy);
 ```
 
+For stochastic evolution, [declare a signed impulse or a Langevin bath substep](docs/STOCHASTIC.md#declaring-the-two-effects). Each host transition updates velocity and its own event coordinate together. The bath substep holds displacement fixed.
+
 Run the three-site example and the [public API checks](tests/chain.rs) from the repository root on Linux with a user systemd session.
 
 ```sh

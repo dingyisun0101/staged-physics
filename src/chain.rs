@@ -1,8 +1,10 @@
 //! Independent local and neighboring force contributions for the W01 chain.
 
 use crate::{
-    Convention, Displacement, Error, LinearSpring, Model, Result, RungeKutta4, Velocity,
+    Convention, Displacement, Error, LangevinBath, LinearSpring, Mass, Model, Result, RungeKutta4,
+    TimeStep, Velocity,
     compute::{CheckpointSchema, Inputs, Measurement, Transition},
+    math::random::{IndexedEvents, RandomEvent},
     math::{NewObject, Real, ResultIn, Scalar, ThisObject},
 };
 use std::marker::PhantomData;
@@ -76,6 +78,62 @@ impl<M: Convention> SpringChain<M> {
     /// must also identify the fixed mass, tether, units and integration rule.
     pub fn checkpoint_coupling(&self, schema: &mut CheckpointSchema, key: &str) -> Result<()> {
         schema.field(key, self.coupling.field())
+    }
+
+    /// Apply one signed momentum impulse per site at an explicit program
+    /// boundary. The pure law maps the declared sample to momentum units.
+    /// This transition has no effect on displacement or on other purposes.
+    ///
+    /// ```compile_fail
+    /// use staged_physics::{Axis,Model,Mass,Dimensional,Stiffness,Velocity,math::random::Purpose};
+    /// let model = Model::declare(Dimensional);
+    /// let mut v = Velocity::declare(&model, &Axis::with_length(1).unwrap()).unwrap();
+    /// let chain = model.spring_chain(Mass(1.0), Stiffness(1.0)).unwrap();
+    /// let mut events = Purpose::named("sign").word(0).events().unwrap();
+    /// chain.impulses(&mut v, &mut events, |_| 0.25).unwrap();
+    /// ```
+    pub fn impulses<F, S>(
+        &self,
+        velocity: &mut Velocity<M>,
+        events: &mut IndexedEvents<'_, F>,
+        law: impl Fn(S) -> M::Impulse + Send + Sync + 'static,
+    ) -> Result<Transition>
+    where
+        F: Fn(RandomEvent) -> S + Copy + Send + Sync + 'static,
+    {
+        let mass = Mass(self.law.mass);
+        events.transition(&mut velocity.0, "momentum impulse", move |v, sample| {
+            M::impulse(law(sample))
+                .apply(mass, v)
+                .map_err(|_| Error::Kernel("invalid momentum impulse or velocity"))
+        })
+    }
+
+    /// Evolve only the Langevin bath for the supplied interval. A complete
+    /// integrator also schedules deterministic motion. The indexed sampler
+    /// must declare a binary64 standard normal. Each call advances its own
+    /// event number once, even when the noise amplitude is zero.
+    pub fn bath_step<F>(
+        &self,
+        velocity: &mut Velocity<M>,
+        events: &mut IndexedEvents<'_, F>,
+        rate: M::Rate,
+        energy: M::ThermalEnergy,
+        interval: M::Step,
+    ) -> Result<Transition>
+    where
+        F: Fn(RandomEvent) -> f64 + Copy + Send + Sync + 'static,
+    {
+        if events.normal_transform_f64().is_none() {
+            return Err(Error::Kernel("Langevin bath requires standard normal f64"));
+        }
+        let bath = LangevinBath::new(M::rate(rate), M::thermal(energy))
+            .and_then(|b| b.velocity_step(Mass(self.law.mass), TimeStep(M::step(interval))))
+            .map_err(|_| Error::Kernel("invalid Langevin bath parameters"))?;
+        events.transition(&mut velocity.0, "Langevin bath", move |v, z| {
+            bath.apply(v, z)
+                .map_err(|_| Error::Kernel("invalid bath velocity"))
+        })
     }
 
     /// Derive a live scalar without advancing either field. Retain its

@@ -1,7 +1,7 @@
 //! Model conventions and independently bindable physical roles.
 
 use crate::{
-    Axis, Error, Mass, Result, Stiffness, TimeStep,
+    Axis, Error, FrictionRate, Impulse, Mass, Result, Stiffness, ThermalEnergy, TimeStep,
     compute::{Field, Inputs, Source},
     math::{Real, Vector},
 };
@@ -19,6 +19,18 @@ pub trait Convention: private::Sealed {
     type Stiffness;
     /// Time increment for prescribed steps.
     type Step;
+    /// Signed momentum jump for a single site.
+    type Impulse;
+    /// Velocity relaxation rate of a heat bath.
+    type Rate;
+    /// Bath energy k_B T.
+    type ThermalEnergy;
+    #[doc(hidden)]
+    fn impulse(j: Self::Impulse) -> Impulse;
+    #[doc(hidden)]
+    fn rate(gamma: Self::Rate) -> FrictionRate;
+    #[doc(hidden)]
+    fn thermal(theta: Self::ThermalEnergy) -> ThermalEnergy;
     #[doc(hidden)]
     fn mass(m: Self::Mass) -> f64;
     #[doc(hidden)]
@@ -37,6 +49,18 @@ impl Convention for Dimensional {
     type Mass = Mass;
     type Stiffness = Stiffness;
     type Step = TimeStep;
+    type Impulse = Impulse;
+    type Rate = FrictionRate;
+    type ThermalEnergy = ThermalEnergy;
+    fn impulse(j: Impulse) -> Impulse {
+        j
+    }
+    fn rate(gamma: FrictionRate) -> FrictionRate {
+        gamma
+    }
+    fn thermal(theta: ThermalEnergy) -> ThermalEnergy {
+        theta
+    }
     fn mass(m: Mass) -> f64 {
         m.0
     }
@@ -51,6 +75,18 @@ impl Convention for Dimensionless {
     type Mass = f64;
     type Stiffness = f64;
     type Step = f64;
+    type Impulse = f64;
+    type Rate = f64;
+    type ThermalEnergy = f64;
+    fn impulse(j: f64) -> Impulse {
+        Impulse(j)
+    }
+    fn rate(gamma: f64) -> FrictionRate {
+        FrictionRate(gamma)
+    }
+    fn thermal(theta: f64) -> ThermalEnergy {
+        ThermalEnergy(theta)
+    }
     fn mass(m: f64) -> f64 {
         m
     }

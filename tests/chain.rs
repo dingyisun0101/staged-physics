@@ -8,6 +8,8 @@ use staged_physics::{
 };
 
 // Only tests import the original whole-array reference. The staged library uses no fixture code.
+#[path = "support/forcing.rs"]
+mod forcing;
 #[path = "../verification/w01/src/reference.rs"]
 mod reference;
 
