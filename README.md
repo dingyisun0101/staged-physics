@@ -25,6 +25,6 @@ python3 tools/limited_run.py --record target/tests.json -- cargo test --locked -
 python3 tools/check_docs.py
 ```
 
-See the [model contract and full comparison commands](docs/CONTRACT.md). The staged implementation currently runs on one CPU thread. The [independent native fixture](verification/w01/README.md) also has multicore and CUDA implementations. Its measurements describe those native implementations only.
+See the [model contract and full comparison commands](docs/CONTRACT.md). The staged implementation currently runs on one CPU thread. [Both full workloads](docs/verification/w01-staged.json) matched the independent solver byte for byte. The [independent native fixture](verification/w01/README.md) also has multicore and CUDA implementations. Its measurements describe those native implementations only.
 
 The [previous library](legacy/README.md) is archived outside the active workspace. Neither it nor the independent solver is a runtime dependency.

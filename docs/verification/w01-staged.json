@@ -1,0 +1,116 @@
+{
+  "source_commit": "68ff2c850ef945971c8e433fee64906a4846e2ee",
+  "scope": "single CPU thread, correctness only",
+  "logical_cpu": 2,
+  "cpu": "13th Gen Intel(R) Core(TM) i9-13900KF",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+  "rustflags": "-Ctarget-cpu=native",
+  "lock_sha256": "9a9c139ebbe086b7a3a12e3b90881628e9df161f6f0aec202420a8a3f32274ee",
+  "executable_sha256": "4eb9260db3806ef3167fbf01119634aab22648c6a6cead28a53b39da6759660d",
+  "reference_record_sha256": "a5244bc68f591cc6bc9bdf76d30053d43cc0e4fb20f267d14822e96c21067a68",
+  "oracle_executable_sha256": "700a4758706b35c79fdd23c881ca7fd92101b73330cda4856dd23c3babe524e3",
+  "dt": 0.015625,
+  "energy_period": 64,
+  "cases": {
+    "compact": {
+      "sites": 65536,
+      "steps": 2048,
+      "energy_count": 33,
+      "final_field_values": 131072,
+      "max_relative_energy_drift": 1.187737130869948e-08,
+      "payload_sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac",
+      "matches_archived_digest_and_trace": true,
+      "matches_fresh_reference_bytes": true
+    },
+    "large": {
+      "sites": 1048576,
+      "steps": 512,
+      "energy_count": 9,
+      "final_field_values": 2097152,
+      "max_relative_energy_drift": 2.9695572667520764e-09,
+      "payload_sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f",
+      "matches_archived_digest_and_trace": true,
+      "matches_fresh_reference_bytes": true
+    }
+  },
+  "repeat": {
+    "executable_sha256": "49a4f803208b44c310660ead48db8f6a3f8f43e491e08b9253a29e8b8a844fec",
+    "runs_after_rebuild_with_fresh_cargo_home": 2,
+    "matches_both_payload_digests_on_each_run": true
+  },
+  "resources": {
+    "full-chain": {
+      "cpu.max": [
+        900000,
+        100000
+      ],
+      "memory.max": 8589934592,
+      "memory.peak": 171675648,
+      "exit_code": 0
+    },
+    "repeat-verified": {
+      "cpu.max": [
+        900000,
+        100000
+      ],
+      "memory.max": 8589934592,
+      "memory.peak": 186560512,
+      "exit_code": 0
+    },
+    "same-build": {
+      "cpu.max": [
+        900000,
+        100000
+      ],
+      "memory.max": 8589934592,
+      "memory.peak": 115859456,
+      "exit_code": 0
+    },
+    "consumers": {
+      "cpu.max": [
+        900000,
+        100000
+      ],
+      "memory.max": 8589934592,
+      "memory.peak": 176857088,
+      "exit_code": 0
+    },
+    "final-tests": {
+      "cpu.max": [
+        900000,
+        100000
+      ],
+      "memory.max": 8589934592,
+      "memory.peak": 135819264,
+      "exit_code": 0
+    }
+  },
+  "standalone_consumers": {
+    "revisions": {
+      "staged-compute": "e3b0be26b6d0375f9cf4ab8f80b196b8d83853a9",
+      "staged-math": "6b0b9e7e8c7111c495303bbb3cce32a20278c3a0",
+      "staged-physics": "68ff2c850ef945971c8e433fee64906a4846e2ee"
+    },
+    "dependencies_in_order_from_only_direct_dependency": {
+      "compute": [
+        "staged-compute"
+      ],
+      "math": [
+        "staged-math"
+      ],
+      "math-tensor": [
+        "staged-math",
+        "staged-compute"
+      ],
+      "physics": [
+        "staged-physics",
+        "staged-math"
+      ],
+      "physics-chain": [
+        "staged-physics",
+        "staged-math",
+        "staged-compute"
+      ]
+    }
+  }
+}

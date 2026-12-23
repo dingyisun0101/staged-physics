@@ -26,3 +26,16 @@ python3 tools/limited_run.py --record target/compare.json -- python3 tools/check
 ```
 
 These checks cover deterministic binary64 arithmetic on a single CPU thread. They establish no timing bound or cross-device replay guarantee. A required GPU placement currently fails at preparation.
+
+## Verified single-thread results
+
+The [comparison record](verification/w01-staged.json) identifies the [tested source](https://github.com/dingyisun0101/staged-physics/tree/68ff2c850ef945971c8e433fee64906a4846e2ee), compiler, executables, input protocol and output digests. The staged example matched fresh reference bytes for every observation and both final fields.
+
+| Sites | Steps | Energies including initial | Final field values | Maximum relative energy drift |
+| ---: | ---: | ---: | ---: | ---: |
+| 65,536 | 2,048 | 33 | 131,072 | 1.19 × 10⁻⁸ |
+| 1,048,576 | 512 | 9 | 2,097,152 | 2.97 × 10⁻⁹ |
+
+The record includes two additional runs after rebuilding with a fresh Cargo home. The rebuilt executable had a different file digest. Both runs reproduced both original numerical payload digests. For the three-site test, the maximum absolute errors at t = 1 with step 1/64 were 4.14 × 10⁻¹⁰ at c = 0 and 4.74 × 10⁻⁹ at c = 1.
+
+Five external consumers each declared one direct Git dependency. The compute consumer ran its own operations. Native math and the standalone spring used no compute provider. The tensor consumer exercised paired updates and reductions. The physics chain used the complete example. Cargo metadata confirmed that all library sources came from the pinned Git checkouts. The record includes their dependency chains and resource limits.
