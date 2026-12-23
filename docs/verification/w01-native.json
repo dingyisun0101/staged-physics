@@ -1,0 +1,638 @@
+{
+  "source_commit": "26231f6d46fe476a4199a36c82d028496d4bf8b3",
+  "started_utc": "2026-12-23T10:20:48.260214+00:00",
+  "executable_sha256": "700a4758706b35c79fdd23c881ca7fd92101b73330cda4856dd23c3babe524e3",
+  "lock_sha256": "fdd67a2ecfe91d4acf70caeb1d576f8f3d65704684b60309d87ee2bfeef1b30a",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+  "rustflags": "-Ctarget-cpu=native",
+  "host": "Linux 7.0.0-48-generic x86_64",
+  "cpu": "13th Gen Intel(R) Core(TM) i9-13900KF",
+  "affinity": {
+    "oracle": "2",
+    "cpu1": "2",
+    "cpu4": "0,2,4,6",
+    "cuda": "2"
+  },
+  "gpu": "NVIDIA GeForce RTX 4090, 580.196.07, 24564 MiB",
+  "nvrtc": "CUDA 12.4, fmad=false, ftz=false, prec-div=true",
+  "precision": "binary64",
+  "dt": 0.015625,
+  "energy_period": 64,
+  "rounds": 7,
+  "timing_units": "ns",
+  "cases": {
+    "compact": {
+      "sites": 65536,
+      "steps": 2048,
+      "reference_sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac",
+      "energy": [
+        19126.655319213867,
+        19126.655312114668,
+        19126.65530501547,
+        19126.655297916266,
+        19126.655290817067,
+        19126.655283717868,
+        19126.655276618672,
+        19126.65526951947,
+        19126.65526242027,
+        19126.655255321068,
+        19126.65524822187,
+        19126.65524112267,
+        19126.65523402347,
+        19126.65522692427,
+        19126.655219825072,
+        19126.65521272587,
+        19126.655205626674,
+        19126.65519852747,
+        19126.65519142827,
+        19126.655184329073,
+        19126.655177229874,
+        19126.655170130674,
+        19126.65516303147,
+        19126.655155932276,
+        19126.655148833073,
+        19126.655141733878,
+        19126.655134634675,
+        19126.655127535476,
+        19126.655120436277,
+        19126.655113337078,
+        19126.65510623788,
+        19126.655099138676,
+        19126.65509203948
+      ],
+      "max_relative_energy_drift": 1.187737130869948e-08,
+      "warmup": [
+        {
+          "backend": "cpu1",
+          "setup": 396087,
+          "recurring": 286028091,
+          "completion": 61738,
+          "total": 286485916,
+          "digest": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "backend": "cpu4",
+          "setup": 513230,
+          "recurring": 74871245,
+          "completion": 37314,
+          "total": 75421789,
+          "digest": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "backend": "cuda",
+          "setup": 212360560,
+          "recurring": 28604964,
+          "completion": 48042740,
+          "total": 289008264,
+          "digest": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        }
+      ],
+      "samples": [
+        {
+          "round": 1,
+          "backend": "cpu1",
+          "setup": 451910,
+          "recurring": 284532860,
+          "completion": 98888,
+          "total": 285083658,
+          "digest": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "round": 1,
+          "backend": "cpu4",
+          "setup": 488796,
+          "recurring": 75990895,
+          "completion": 35682,
+          "total": 76515373,
+          "digest": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "round": 1,
+          "backend": "cuda",
+          "setup": 173753605,
+          "recurring": 26256841,
+          "completion": 44661355,
+          "total": 244671801,
+          "digest": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "round": 2,
+          "backend": "cpu4",
+          "setup": 461314,
+          "recurring": 74973416,
+          "completion": 35244,
+          "total": 75469974,
+          "digest": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "round": 2,
+          "backend": "cuda",
+          "setup": 167366312,
+          "recurring": 26253531,
+          "completion": 45010920,
+          "total": 238630763,
+          "digest": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "round": 2,
+          "backend": "cpu1",
+          "setup": 461325,
+          "recurring": 282481181,
+          "completion": 56082,
+          "total": 282998588,
+          "digest": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "round": 3,
+          "backend": "cuda",
+          "setup": 147960831,
+          "recurring": 28554161,
+          "completion": 48385279,
+          "total": 224900271,
+          "digest": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "round": 3,
+          "backend": "cpu1",
+          "setup": 354810,
+          "recurring": 239712726,
+          "completion": 83489,
+          "total": 240151025,
+          "digest": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "round": 3,
+          "backend": "cpu4",
+          "setup": 481634,
+          "recurring": 78691430,
+          "completion": 63592,
+          "total": 79236656,
+          "digest": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "round": 4,
+          "backend": "cpu1",
+          "setup": 355151,
+          "recurring": 239374072,
+          "completion": 47049,
+          "total": 239776272,
+          "digest": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "round": 4,
+          "backend": "cpu4",
+          "setup": 530280,
+          "recurring": 78891406,
+          "completion": 32851,
+          "total": 79454537,
+          "digest": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "round": 4,
+          "backend": "cuda",
+          "setup": 151721858,
+          "recurring": 28552395,
+          "completion": 45771082,
+          "total": 226045335,
+          "digest": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "round": 5,
+          "backend": "cpu4",
+          "setup": 502160,
+          "recurring": 75878205,
+          "completion": 41678,
+          "total": 76422043,
+          "digest": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "round": 5,
+          "backend": "cuda",
+          "setup": 139660422,
+          "recurring": 26185573,
+          "completion": 44161931,
+          "total": 210007926,
+          "digest": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "round": 5,
+          "backend": "cpu1",
+          "setup": 333504,
+          "recurring": 242884461,
+          "completion": 33804,
+          "total": 243251769,
+          "digest": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "round": 6,
+          "backend": "cuda",
+          "setup": 142786600,
+          "recurring": 26190313,
+          "completion": 42902701,
+          "total": 211879614,
+          "digest": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "round": 6,
+          "backend": "cpu1",
+          "setup": 355339,
+          "recurring": 243029632,
+          "completion": 39407,
+          "total": 243424378,
+          "digest": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "round": 6,
+          "backend": "cpu4",
+          "setup": 454701,
+          "recurring": 78100041,
+          "completion": 39740,
+          "total": 78594482,
+          "digest": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "round": 7,
+          "backend": "cpu1",
+          "setup": 344963,
+          "recurring": 237430206,
+          "completion": 35306,
+          "total": 237810475,
+          "digest": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "round": 7,
+          "backend": "cpu4",
+          "setup": 460665,
+          "recurring": 76479968,
+          "completion": 32553,
+          "total": 76973186,
+          "digest": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        },
+        {
+          "round": 7,
+          "backend": "cuda",
+          "setup": 148628125,
+          "recurring": 26185513,
+          "completion": 44717011,
+          "total": 219530649,
+          "digest": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+        }
+      ],
+      "medians": {
+        "cpu1": {
+          "setup": 355151,
+          "recurring": 242884461,
+          "completion": 47049,
+          "total": 243251769,
+          "recurring_range": [
+            237430206,
+            284532860
+          ]
+        },
+        "cpu4": {
+          "setup": 481634,
+          "recurring": 76479968,
+          "completion": 35682,
+          "total": 76973186,
+          "recurring_range": [
+            74973416,
+            78891406
+          ]
+        },
+        "cuda": {
+          "setup": 148628125,
+          "recurring": 26253531,
+          "completion": 44717011,
+          "total": 224900271,
+          "recurring_range": [
+            26185513,
+            28554161
+          ]
+        }
+      }
+    },
+    "large": {
+      "sites": 1048576,
+      "steps": 512,
+      "reference_sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f",
+      "energy": [
+        306048.23904418945,
+        306048.23893058597,
+        306048.2388169825,
+        306048.23870337906,
+        306048.2385897755,
+        306048.2384761721,
+        306048.2383625686,
+        306048.2382489651,
+        306048.2381353617
+      ],
+      "max_relative_energy_drift": 2.9695572667520764e-09,
+      "warmup": [
+        {
+          "backend": "cpu1",
+          "setup": 6716661,
+          "recurring": 1141255564,
+          "completion": 1145540,
+          "total": 1149117765,
+          "digest": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "backend": "cpu4",
+          "setup": 5532146,
+          "recurring": 272916311,
+          "completion": 526543,
+          "total": 278975000,
+          "digest": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "backend": "cuda",
+          "setup": 209775424,
+          "recurring": 104727699,
+          "completion": 59533691,
+          "total": 374036814,
+          "digest": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        }
+      ],
+      "samples": [
+        {
+          "round": 1,
+          "backend": "cpu1",
+          "setup": 6896433,
+          "recurring": 1134094515,
+          "completion": 771288,
+          "total": 1141762236,
+          "digest": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "round": 1,
+          "backend": "cpu4",
+          "setup": 5211406,
+          "recurring": 272873768,
+          "completion": 658902,
+          "total": 278744076,
+          "digest": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "round": 1,
+          "backend": "cuda",
+          "setup": 181741970,
+          "recurring": 104776033,
+          "completion": 54808935,
+          "total": 341326938,
+          "digest": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "round": 2,
+          "backend": "cpu4",
+          "setup": 5753881,
+          "recurring": 274665110,
+          "completion": 687812,
+          "total": 281106803,
+          "digest": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "round": 2,
+          "backend": "cuda",
+          "setup": 168376437,
+          "recurring": 96250697,
+          "completion": 54224350,
+          "total": 318851484,
+          "digest": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "round": 2,
+          "backend": "cpu1",
+          "setup": 5311300,
+          "recurring": 968268896,
+          "completion": 539227,
+          "total": 974119423,
+          "digest": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "round": 3,
+          "backend": "cuda",
+          "setup": 149207012,
+          "recurring": 104463867,
+          "completion": 49458213,
+          "total": 303129092,
+          "digest": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "round": 3,
+          "backend": "cpu1",
+          "setup": 5404858,
+          "recurring": 966792458,
+          "completion": 535065,
+          "total": 972732381,
+          "digest": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "round": 3,
+          "backend": "cpu4",
+          "setup": 5135279,
+          "recurring": 273203681,
+          "completion": 503170,
+          "total": 278842130,
+          "digest": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "round": 4,
+          "backend": "cpu1",
+          "setup": 5403941,
+          "recurring": 959345094,
+          "completion": 511423,
+          "total": 965260458,
+          "digest": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "round": 4,
+          "backend": "cpu4",
+          "setup": 5004574,
+          "recurring": 269714565,
+          "completion": 527227,
+          "total": 275246366,
+          "digest": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "round": 4,
+          "backend": "cuda",
+          "setup": 153603422,
+          "recurring": 104722833,
+          "completion": 51230752,
+          "total": 309557007,
+          "digest": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "round": 5,
+          "backend": "cpu4",
+          "setup": 5418210,
+          "recurring": 271923219,
+          "completion": 511607,
+          "total": 277853036,
+          "digest": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "round": 5,
+          "backend": "cuda",
+          "setup": 145532784,
+          "recurring": 96253635,
+          "completion": 49922065,
+          "total": 291708484,
+          "digest": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "round": 5,
+          "backend": "cpu1",
+          "setup": 5440406,
+          "recurring": 963185518,
+          "completion": 516815,
+          "total": 969142739,
+          "digest": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "round": 6,
+          "backend": "cuda",
+          "setup": 148903806,
+          "recurring": 104105471,
+          "completion": 51136434,
+          "total": 304145711,
+          "digest": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "round": 6,
+          "backend": "cpu1",
+          "setup": 5391700,
+          "recurring": 961145302,
+          "completion": 520834,
+          "total": 967057836,
+          "digest": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "round": 6,
+          "backend": "cpu4",
+          "setup": 5610058,
+          "recurring": 272961607,
+          "completion": 816687,
+          "total": 279388352,
+          "digest": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "round": 7,
+          "backend": "cpu1",
+          "setup": 5384426,
+          "recurring": 962290551,
+          "completion": 522586,
+          "total": 968197563,
+          "digest": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "round": 7,
+          "backend": "cpu4",
+          "setup": 5119523,
+          "recurring": 268319103,
+          "completion": 516247,
+          "total": 273954873,
+          "digest": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        },
+        {
+          "round": 7,
+          "backend": "cuda",
+          "setup": 171069572,
+          "recurring": 104730106,
+          "completion": 51146736,
+          "total": 326946414,
+          "digest": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+        }
+      ],
+      "medians": {
+        "cpu1": {
+          "setup": 5403941,
+          "recurring": 963185518,
+          "completion": 522586,
+          "total": 969142739,
+          "recurring_range": [
+            959345094,
+            1134094515
+          ]
+        },
+        "cpu4": {
+          "setup": 5211406,
+          "recurring": 272873768,
+          "completion": 527227,
+          "total": 278744076,
+          "recurring_range": [
+            268319103,
+            274665110
+          ]
+        },
+        "cuda": {
+          "setup": 153603422,
+          "recurring": 104463867,
+          "completion": 51146736,
+          "total": 309557007,
+          "recurring_range": [
+            96250697,
+            104776033
+          ]
+        }
+      }
+    }
+  },
+  "checks": {
+    "cpu1": {
+      "continuous_errors": [
+        "coupling=0 max_errors=[1.0327279542643453e-7, 6.573270705523271e-9, 4.1443226628246066e-10]",
+        "coupling=1 max_errors=[1.2506950832769093e-6, 7.661995921059983e-8, 4.735217162821215e-9]"
+      ],
+      "device": []
+    },
+    "cpu4": {
+      "continuous_errors": [
+        "coupling=0 max_errors=[1.0327279542643453e-7, 6.573270705523271e-9, 4.1443226628246066e-10]",
+        "coupling=1 max_errors=[1.2506950832769093e-6, 7.661995921059983e-8, 4.735217162821215e-9]"
+      ],
+      "device": []
+    },
+    "cuda": {
+      "continuous_errors": [
+        "coupling=0 max_errors=[1.0327279542643453e-7, 6.573270705523271e-9, 4.1443226628246066e-10]",
+        "coupling=1 max_errors=[1.2506950832769093e-6, 7.661995921059983e-8, 4.735217162821215e-9]"
+      ],
+      "device": [
+        "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+        "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+        "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+        "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89",
+        "CUDA device 0: NVIDIA GeForce RTX 4090 sm_89"
+      ]
+    }
+  },
+  "finished_utc": "2026-12-23T10:21:32.460688+00:00",
+  "resources": {
+    "visible_cpu_count": 32,
+    "allowed_cpus": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "usage": {
+      "cpu.stat": "usage_usec 51875143\nuser_usec 31379370\nsystem_usec 20495773\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 443\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0",
+      "memory.peak": "143679488",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+    },
+    "exit_code": 0,
+    "verified": {
+      "cpu.max": [
+        900000,
+        100000
+      ],
+      "memory.max": 8589934592
+    }
+  }
+}

@@ -1,5 +1,7 @@
 # staged-physics
 
+The [W01 reference and native baselines](verification/w01/README.md) cover the refactor’s first spring-chain workload. The library described below is the earlier implementation. The reference is independent of that library.
+
 Composable physical state, laws, interactions and evolution over staged mathematics.
 MIT licensed; independent repository. The physical layers support the migrated
 OmniFluid, DSES and Fandong numerical cores. Qualification receipts distinguish
