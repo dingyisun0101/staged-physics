@@ -81,7 +81,7 @@ dependencies = [
 [[package]]
 name = "staged-compute"
 version = "0.1.0"
-source = "git+https://github.com/dingyisun0101/staged-compute?rev=1e864efebc4c92749696da6abc8683cfaa494f1c#1e864efebc4c92749696da6abc8683cfaa494f1c"
+source = "git+https://github.com/dingyisun0101/staged-compute?rev=db777a379025dfe6bf94e4f1c2cb418a59c24ab8#db777a379025dfe6bf94e4f1c2cb418a59c24ab8"
 dependencies = [
  "rayon",
 ]
@@ -89,7 +89,7 @@ dependencies = [
 [[package]]
 name = "staged-math"
 version = "0.2.1"
-source = "git+https://github.com/dingyisun0101/staged-math?rev=cf741ee37b93a8be15388c78bdf3a3dd02553068#cf741ee37b93a8be15388c78bdf3a3dd02553068"
+source = "git+https://github.com/dingyisun0101/staged-math?rev=a23b949f0eaf4fd6d1de269d97c0c6d3e20387fe#a23b949f0eaf4fd6d1de269d97c0c6d3e20387fe"
 dependencies = [
  "staged-compute",
 ]

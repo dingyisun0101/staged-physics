@@ -254,8 +254,22 @@ fn check_provider(context: ExecutionContext, expected_provider: &str) -> Result<
             .dynamics(&mut x, &mut v)?
             .integrate(RungeKutta4, 1.0 / 64.0)?;
         let program = Program::declare().transition(step).retain(&init).retain(&e);
-        let plan = program.prepare(&context)?;
+        // Common state is the two host bindings, coupling and initial energy.
+        // Host private outputs are unnecessary for the resident implementation.
+        let common = (2 * n + 2) * size_of::<f64>();
+        let private = match expected_provider {
+            "cuda-rk4" => (4 * n + 2 * n.div_ceil(256)) * size_of::<f64>() + size_of::<u32>(),
+            "rayon" => 2 * n * size_of::<f64>(),
+            _ => unreachable!(),
+        };
+        let bytes = common + private;
+        assert!(
+            matches!(program.prepare(&context.clone().memory_limit(bytes-1)),
+            Err(Error::MemoryLimit{required,limit}) if required==bytes && limit==bytes-1)
+        );
+        let plan = program.prepare(&context.clone().memory_limit(bytes))?;
         assert_eq!(plan.provider(), expected_provider);
+        assert_eq!(plan.storage_bytes(), bytes);
         for c in [0.0, 1.0, 0.25] {
             let mut state = State::initial(n);
             let baseline = reference::energy(&state, c);
