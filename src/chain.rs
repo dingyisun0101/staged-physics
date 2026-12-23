@@ -1,8 +1,8 @@
 //! Independent local and neighboring force contributions for the W01 chain.
 
 use crate::{
-    Convention, Displacement, Error, LangevinBath, LinearSpring, Mass, Model, Result, RungeKutta4,
-    TimeStep, Velocity,
+    Baoab, Convention, Displacement, Error, LangevinBath, LinearSpring, Mass, Model, Result,
+    RungeKutta4, TimeStep, Velocity,
     compute::{CheckpointSchema, Inputs, Measurement, Transition},
     math::random::{IndexedEvents, RandomEvent},
     math::{NewObject, Real, ResultIn, Scalar, ThisObject},
@@ -213,6 +213,75 @@ impl<M: Convention> Dynamics<'_, M> {
             }
         };
         Ok(transition)
+    }
+}
+
+/// A spring chain coupled to a constant Langevin bath. Selecting the law
+/// leaves the time discretization and indexed event sequence to integration.
+pub struct LangevinDynamics<'a, M: Convention> {
+    dynamics: Dynamics<'a, M>,
+    bath: LangevinBath,
+}
+
+impl<'a, M: Convention> Dynamics<'a, M> {
+    /// Add linear drag and thermal diffusion to the conservative equations.
+    /// The rate has units of reciprocal time. Energy is k_B T.
+    ///
+    /// ```compile_fail
+    /// use staged_physics::{Axis, Dimensional, Displacement, Mass, Model, Stiffness,
+    ///     ThermalEnergy, FrictionRate, Velocity};
+    /// let m = Model::declare(Dimensional);
+    /// let chain = m.spring_chain(Mass(1.0), Stiffness(1.0)).unwrap();
+    /// let axis = Axis::with_length(1).unwrap();
+    /// let mut q = Displacement::declare(&m, &axis).unwrap();
+    /// let mut v = Velocity::declare(&m, &axis).unwrap();
+    /// chain.dynamics(&mut q, &mut v).unwrap()
+    ///     .langevin(ThermalEnergy(2.0), FrictionRate(0.5)).unwrap();
+    /// ```
+    pub fn langevin(
+        self,
+        rate: M::Rate,
+        energy: M::ThermalEnergy,
+    ) -> Result<LangevinDynamics<'a, M>> {
+        let bath = LangevinBath::new(M::rate(rate), M::thermal(energy))
+            .map_err(|_| Error::Kernel("invalid Langevin bath parameters"))?;
+        Ok(LangevinDynamics {
+            dynamics: self,
+            bath,
+        })
+    }
+}
+
+impl<M: Convention> LangevinDynamics<'_, M> {
+    /// Declare a complete prescribed BAOAB step. One registered normal
+    /// belongs to each site and event, including in the zero-amplitude limit.
+    /// The returned host transition can precede a separate discrete impulse.
+    pub fn integrate<F>(
+        self,
+        method: Baoab,
+        step: M::Step,
+        events: &mut IndexedEvents<'_, F>,
+    ) -> Result<Transition>
+    where
+        F: Fn(RandomEvent) -> f64 + Copy + Send + Sync + 'static,
+    {
+        let Dynamics { chain, x, v } = self.dynamics;
+        let law = chain.law;
+        let dt = M::step(step);
+        let method = method
+            .prepare(dt)
+            .map_err(|_| Error::Kernel("invalid BAOAB interval"))?;
+        let bath = self
+            .bath
+            .velocity_step(Mass(law.mass), TimeStep(dt))
+            .map_err(|_| Error::Kernel("invalid Langevin bath parameters"))?;
+        method.transition(
+            (&mut x.0, &mut v.0),
+            &chain.coupling,
+            events,
+            move |window, c| law.acceleration(window, c),
+            move |velocity, draw| bath.apply(velocity, draw).ok(),
+        )
     }
 }
 

@@ -2,7 +2,7 @@
 
 The first model on the refactor branch is an open chain of masses and springs. Declare displacement and velocity on a common site axis, choose the law and integrator, then prepare once. Each run binds its own initial values and coupling strength.
 
-The default build provides [Hooke's law](src/spring.rs), [momentum jumps and the isolated Langevin bath](docs/STOCHASTIC.md) without an execution context. Enable `chain` for typed state, live and initial energy, and fixed-step classical RK4. The [complete example](examples/spring_chain.rs) uses only the physics crate directly. Its lower libraries are pinned in the [manifest](Cargo.toml) and [lockfile](Cargo.lock).
+The default build provides [Hooke's law](src/spring.rs), [momentum jumps and the isolated Langevin bath](docs/STOCHASTIC.md) without an execution context. Enable `chain` for typed state, live and initial energy, and fixed-step RK4 or Langevin integration. The [complete example](examples/spring_chain.rs) uses only the physics crate directly. Its lower libraries are pinned in the [manifest](Cargo.toml) and [lockfile](Cargo.lock).
 
 ```rust
 let chain = model.spring_chain(1.0, 1.0)?;
@@ -17,17 +17,24 @@ let program = Program::declare()
     .retain(&energy);
 ```
 
-For stochastic evolution, [declare a signed impulse or a Langevin bath substep](docs/STOCHASTIC.md#declaring-the-two-effects). Each host transition updates velocity and its own event coordinate together. The bath substep holds displacement fixed.
+For [Langevin dynamics](docs/STOCHASTIC.md#full-langevin-integration-with-baoab), choose the bath and then the integration method. Each host step publishes both fields and the next event together. The [runnable example](examples/langevin.rs) also applies a separate signed impulse after each step and supports checkpoint restart.
+
+```rust
+let evolution = chain.dynamics(&mut q, &mut v)?
+    .langevin(0.5, 2.0)?
+    .integrate(Baoab, 1.0 / 64.0, &mut heat)?;
+```
 
 Run the three-site example and the [public API checks](tests/chain.rs) from the repository root on Linux with a user systemd session.
 
 ```sh
 python3 tools/limited_run.py --record target/demo.json -- cargo run --locked --release --features chain --example spring_chain
+python3 tools/limited_run.py --record target/langevin.json -- cargo run --locked --features chain --example langevin
 python3 tools/limited_run.py --record target/tests.json -- cargo test --locked --all-features
 python3 tools/check_docs.py
 ```
 
-See the [model contract and full comparison commands](docs/CONTRACT.md). The `parallel` feature enables a compute-owned CPU pool. The `cuda` feature supplies a resident device implementation. CPU execution is the default. A GPU request needs an explicit grant and a compatible provider. The [W01 results](docs/W01-RESULTS.md) cover both workloads on the tested i9-13900KF and RTX 4090. See the [qualification protocol](verification/w01/QUALIFICATION.md) for the matched native comparisons, including a mixed CPU and GPU reference.
+See the [model contract and full comparison commands](docs/CONTRACT.md). The `parallel` feature enables a compute-owned CPU pool. The `cuda` feature supplies resident RK4 execution. BAOAB and discrete impulses currently run on the host. CPU execution is the default. A GPU request needs an explicit grant and a compatible provider. The [W01 results](docs/W01-RESULTS.md) cover both workloads on the tested i9-13900KF and RTX 4090. See the [qualification protocol](verification/w01/QUALIFICATION.md) for the matched native comparisons, including a mixed CPU and GPU reference.
 
 Use [verified migration](docs/CONTRACT.md#migration-between-cpu-and-cuda) when changing providers at a checkpoint. The destination replays a separate reference trajectory before accepting the saved simulation.
 

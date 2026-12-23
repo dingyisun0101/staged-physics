@@ -16,9 +16,9 @@ mod chain;
 #[cfg(feature = "chain")]
 mod state;
 #[cfg(feature = "chain")]
-pub use chain::{Dynamics, SpringChain};
+pub use chain::{Dynamics, LangevinDynamics, SpringChain};
 #[cfg(feature = "chain")]
-pub use math::{Axis, Error, Result, RungeKutta4, compute};
+pub use math::{Axis, Baoab, Error, Result, RungeKutta4, compute};
 #[cfg(feature = "chain")]
 pub use state::{Convention, Dimensional, Dimensionless, Displacement, Model, Velocity};
 

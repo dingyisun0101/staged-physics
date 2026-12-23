@@ -22,6 +22,26 @@ $$a=e^{-\gamma h},\qquad b=\sqrt{(1-e^{-2\gamma h})\theta/m},\qquad v_i'=a v_i+b
 
 This substep is exact in distribution for the isolated bath. A finite step combining the bath with spring forces is a numerical approximation. With the bath alone, the conditional mean is $a v_i$ and the conditional variance is $b^2$. An incoming equilibrium velocity with variance $\theta/m$ retains that variance. At zero relaxation the bath is the identity. At zero thermal energy only damping remains. Mechanical energy can change under either forcing law.
 
+## Full Langevin integration with BAOAB
+
+The prescribed [BAOAB splitting](https://docs.lammps.org/stable/fix_baoab.html) advances the complete Langevin equation above over one positive, finite time increment $h$. The spring law supplies the acceleration $f_i(q)=F_i(q)/m$. Prepare the decay $a$ and scale $b$ for the full interval $h$ once. Let $d=h/2$. For each site, use the following order.
+
+| Stage | Update |
+| --- | --- |
+| B | $u_i=v_i+d f_i(q)$ |
+| A | $r_i=q_i+d u_i$ |
+| O | $w_i=a u_i+b Z_i$ |
+| A | $q_i'=r_i+d w_i$ |
+| B | $v_i'=w_i+d f_i(q')$ |
+
+Both force evaluations use the open-chain boundary convention. The second one reads the complete new displacement field, including both neighbors where present. Use the two drift additions in the stated order even at zero relaxation. In that limit the equations reduce to velocity Verlet. Rounding can differ from a single full drift. Thermal energy zero with positive relaxation retains damping.
+
+One successful step uses one registered binary64 standard normal per site at the current bath event and component zero. The event advances once even when the amplitude vanishes. A failed stage leaves both fields, the event number and the completed step count at their last accepted values. A discrete impulse may follow the final B with its own purpose. All effects in one program step publish together. The elapsed time per completed step remains $h$.
+
+The model owner selects a stable step for the force law and records the method, $h$, mass, stiffness, relaxation rate, thermal energy, arithmetic policy and event mapping. Positive finite inputs alone do not establish stability. A checkpoint at a completed boundary needs no intermediate stage or pending draw. Retain the coupling, both state fields, any initial observations, resolved seed and next event with the experiment identity.
+
+The [verification cases](#running-the-complete-model) address a fixed-step numerical method and reproducible draws. They do not establish long-run equilibrium accuracy.
+
 ## Sampling and replay
 
 The caller owns the indexed experiment record. A jump and a bath draw at the same step and site use distinct purposes. Use global site indices and logical components, independent of the execution order. A step with two different draws for the same component must distinguish their coordinates. Keep the next event coordinate with accepted state. Observations and failed attempts cannot consume an event. A retry of the same prescribed step reuses its draws.
@@ -34,7 +54,7 @@ The [component tests](../tests/forcing.rs) check momentum and energy jumps, cond
 
 The host model can declare a jump, a bath interval or both as separate transitions. A single ordered program publishes all fields and counters together. For one jump per integration step, bind the first event to zero and append the jump after integration. The first event then acts on the velocity at the end of the first interval. For a bath operation, supply its own interval and a registered binary64 standard normal. A fresh event belongs to each invocation of the bath, including each substep if the integrator splits the interval. Reuse the same event sequence for successive substeps of a single bath.
 
-The [indexed vector operation](https://github.com/dingyisun0101/staged-math/blob/78aa039a94ce7ef3c11c7b58e783a2f3df9060cd/docs/RANDOM.md#indexed-vector-transitions) stores a resolved seed and an unsigned 64-bit event number for each sequence. The map is fixed when declaring the program. Bindings select the replicate and starting coordinates for each independent run. Register both event fields in the checkpoint, including when the current amplitude is zero. Preserve the sampling record and include phase order, interval lengths, impulse law and bath parameters in the model identity.
+The [indexed vector operation](https://github.com/dingyisun0101/staged-math/blob/f7bb198f4e7b090f42c2bb8e912942656da5d07a/docs/RANDOM.md#indexed-vector-transitions) stores a resolved seed and an unsigned 64-bit event number for each sequence. The map is fixed when declaring the program. Bindings select the replicate and starting coordinates for each independent run. Register both event fields in the checkpoint, including when the current amplitude is zero. Preserve the sampling record and include phase order, interval lengths, impulse law and bath parameters in the model identity.
 
 For the discrete verification case, the chain has unit mass and tether stiffness, coupling 0.25, time increment 1/64 and three sites. Initially only the first site is displaced by one unit and all velocities are zero. After each RK4 step apply a signed impulse of magnitude 1/32 per site. The high bit of indexed word zero chooses positive for one and negative for zero. This is a test law. Callers supply their own map from the registered sample to signed impulse.
 
@@ -92,8 +112,45 @@ assert_eq!(other.observe(heat.next_event())?, [1]);
 assert_eq!(run.observe(jumps.next_event())?, [64]);
 ```
 
-The bath advances only velocity and its event coordinate. Its place relative to drift and conservative force updates belongs to the integration method. The current operations expose the bath substep and leave that ordering explicit. A dimensional chain requires `Impulse`, `FrictionRate`, `ThermalEnergy` and `TimeStep` at the corresponding boundaries. A uniform draw cannot stand in for the required normal even if both use binary64.
+The bath advances only velocity and its event coordinate. Its place relative to drift and conservative force updates belongs to the integration method. BAOAB schedules that substep between its two half drifts. A dimensional chain requires `Impulse`, `FrictionRate`, `ThermalEnergy` and `TimeStep` at the corresponding boundaries. A uniform draw cannot stand in for the required normal even if both use binary64.
 
 The [schedule tests](../tests/support/forcing.rs) compare all 64 post-jump states and energies against independent RK4 and direct indexed words. A step-19 restart must produce the same final archive as an uninterrupted batch. For the separate thermal test, paired runs use identical draws and different observation schedules. Both must match the analytic recurrence within rounding error and finish with identical archive bytes. Failure of the last operation must preserve the previous state and both event coordinates.
 
-These new transitions run on the CPU. Requiring a GPU for a program containing them fails preparation. The existing CUDA RK4 and indexed sampling tests cover separate operations. The W01 timing results apply to the deterministic workloads only.
+## Running the complete model
+
+The [Langevin example](../examples/langevin.rs) combines the continuous heat bath and a signed impulse in every step. After the two declarations above, a third independent program can use the same fields and bindings. Recreate the impulse transition because the earlier program owns its declaration.
+
+```rust
+use staged_physics::Baoab;
+let step = chain.dynamics(&mut q, &mut v)?
+    .langevin(0.5, 2.0)?
+    .integrate(Baoab, 1.0 / 64.0, &mut heat)?;
+let kick = chain.impulses(&mut v, &mut jumps, |word| {
+    if word >> 63 == 0 { -1.0 / 32.0 } else { 1.0 / 32.0 }
+})?;
+let plan = Program::declare().transition(step).transition(kick).prepare(&context)?;
+let mut combined = plan.instantiate(&inputs)?;
+combined.execute_steps(64)?;
+assert_eq!(combined.observe(heat.next_event())?, [64]);
+assert_eq!(combined.observe(jumps.next_event())?, [64]);
+```
+
+Omit the second transition to integrate only the Langevin equation. The [mathematical method](https://github.com/dingyisun0101/staged-math/blob/f7bb198f4e7b090f42c2bb8e912942656da5d07a/docs/CONTRACT.md#baoab-splitting) evaluates the stages in two passes using the two unpublished output fields. Physics supplies the conservative force and prepares the bath coefficients once. There is no per-step allocation of a noise array.
+
+The executable uses a fixed experiment and the v2 schema for a same-provider restart. The schema checks the canonical experiment record and both active purposes. Use a fresh directory and compare the full final archives in separate processes.
+
+```sh
+python3 tools/limited_run.py --record target/langevin-build.json -- cargo build --locked --features chain --example langevin
+d=$(mktemp -d)
+bin=target/debug/examples/langevin
+"$bin" reference > "$d/uninterrupted"
+"$bin" save "$d/step19"
+"$bin" resume "$d/step19" > "$d/resumed"
+cmp "$d/uninterrupted" "$d/resumed"
+```
+
+The [BAOAB tests](../tests/support/baoab.rs) use a separate five-pass implementation with unit mass and stiffness, coupling 1/4 and interval 1/16. Setting $\gamma h=\log 2$ and $\theta=1$ gives $a=1/2$ and $b=\sqrt{3/4}$. The reference visits each bond once and applies these known coefficients directly. The tests compare the exact displacement, velocity and energy bits after each of 64 steps for lengths 1, 2, 3 and 257. They check a step-19 restart against uninterrupted paired runs, including cases with post-step impulses. Exhausting the impulse counter after the bath must roll back both counters and both fields.
+
+A dimensional check with mass 2 and thermal energy 6 exercises the non-unit noise scale. The undamped unit oscillator starts at rest at displacement 1. At physical time 1, halving the increment from 1/16 to 1/32 and then to 1/64 must reduce the joint position and velocity error by a factor between 3.95 and 4.05 each time.
+
+These stochastic transitions run on the CPU. Requiring a GPU for a program containing them fails preparation. The existing CUDA RK4 and indexed sampling tests cover separate operations. The W01 timing results apply to the deterministic workloads only.
