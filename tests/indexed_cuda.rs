@@ -10,6 +10,9 @@ use staged_math::random::{
     ExperimentRng, INDEXED_CUDA, IndexedRng, NormalTransform, Purpose, RandomError, Stream,
 };
 
+#[path = "support/indexed_migration.rs"]
+mod migration;
+
 const ITEMS: u32 = 1027;
 const WIDTH: usize = 8;
 

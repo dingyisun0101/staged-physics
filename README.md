@@ -27,4 +27,6 @@ python3 tools/check_docs.py
 
 See the [model contract and full comparison commands](docs/CONTRACT.md). The `parallel` feature enables a compute-owned CPU pool. The `cuda` feature supplies a resident device implementation. CPU execution is the default. A GPU request needs an explicit grant and a compatible provider. The [W01 results](docs/W01-RESULTS.md) cover both workloads on the tested i9-13900KF and RTX 4090. See the [qualification protocol](verification/w01/QUALIFICATION.md) for the matched native comparisons, including a mixed CPU and GPU reference.
 
+Use [verified migration](docs/CONTRACT.md#migration-between-cpu-and-cuda) when changing providers at a checkpoint. The destination replays a separate reference trajectory before accepting the saved simulation.
+
 The [previous library](legacy/README.md) is archived outside the active workspace. Neither it nor the independent solver is a runtime dependency.

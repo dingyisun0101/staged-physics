@@ -578,10 +578,19 @@ fn setup_calibration_is_isolated_across_real_cpu_and_cuda_plans() -> Result<()> 
     Ok(())
 }
 
-/// Save after an odd step and resume past a full 64-step device graph.
-/// Rebuild every declaration, including the private per-run coupling.
-fn check_portable_restart(context: ExecutionContext, provider: &str) -> Result<()> {
-    let declare = || -> Result<_> {
+/// Complete public declarations for a restart with a new preparation.
+struct RestartChain {
+    plan: staged_physics::compute::Plan,
+    schema: staged_physics::compute::CheckpointSchema,
+    chain: staged_physics::SpringChain<Dimensionless>,
+    q: Displacement<Dimensionless>,
+    v: Velocity<Dimensionless>,
+    energy: staged_physics::compute::Measurement<f64>,
+    initial: staged_physics::compute::Measurement<f64>,
+}
+
+impl RestartChain {
+    fn new(context: &ExecutionContext, provider: &str) -> Result<Self> {
         let model = Model::declare(Dimensionless);
         let axis = Axis::with_length(257)?;
         let mut q = Displacement::declare(&model, &axis)?;
@@ -596,30 +605,55 @@ fn check_portable_restart(context: ExecutionContext, provider: &str) -> Result<(
             .transition(step)
             .retain(&energy)
             .retain(&initial)
-            .prepare(&context)?;
+            .prepare(context)?;
         assert_eq!(plan.provider(), provider);
         let mut schema = plan.checkpoint_schema("unit-chain-rk4-dt-1-64", 1)?;
         schema.field("displacement", q.field())?;
         schema.field("velocity", v.field())?;
         chain.checkpoint_coupling(&mut schema, "coupling")?;
         schema.initial("initial-energy", &initial)?;
-        Ok((plan, schema, chain, q, v, energy, initial))
-    };
+        Ok(Self {
+            plan,
+            schema,
+            chain,
+            q,
+            v,
+            energy,
+            initial,
+        })
+    }
+
+    fn run(&self, state: &State) -> Result<staged_physics::compute::Run> {
+        let mut inputs = Inputs::new();
+        self.q.bind(&mut inputs, state.q.as_slice())?;
+        self.v.bind(&mut inputs, state.v.as_slice())?;
+        self.chain.bind_coupling(&mut inputs, 0.25)?;
+        self.plan.instantiate(inputs)
+    }
+}
+
+/// Save after an odd step and resume past a full 64-step device graph.
+/// Rebuild every declaration, including the private per-run coupling.
+fn check_portable_restart(context: ExecutionContext, provider: &str) -> Result<()> {
     let mut expected = State::initial(257);
     let baseline = reference::energy(&expected, 0.25).to_bits();
     let (saved, final_bytes) = {
-        let (plan, schema, chain, q, v, _, _) = declare()?;
-        let mut inputs = Inputs::new();
-        q.bind(&mut inputs, expected.q.clone())?;
-        v.bind(&mut inputs, expected.v.clone())?;
-        chain.bind_coupling(&mut inputs, 0.25)?;
-        let mut run = plan.instantiate(inputs)?;
+        let model = RestartChain::new(&context, provider)?;
+        let mut run = model.run(&expected)?;
+        let schema = &model.schema;
         run.execute_steps(19)?;
         let saved = schema.export(&run.checkpoint()?)?;
         run.execute_steps(65)?;
         (saved, schema.export(&run.checkpoint()?)?)
     };
-    let (_, schema, _, q, v, energy, initial) = declare()?;
+    let RestartChain {
+        schema,
+        q,
+        v,
+        energy,
+        initial,
+        ..
+    } = RestartChain::new(&context, provider)?;
     let mut resumed = schema.import(&saved)?.into_run()?;
     assert_eq!(resumed.completed_steps(), 19);
     assert_eq!(resumed.observe(&initial)?.to_bits(), baseline);
@@ -667,4 +701,94 @@ fn cuda_portable_restart() -> Result<()> {
         })
         .select_device(Required(Gpu));
     check_portable_restart(ctx, "cuda-rk4")
+}
+
+/// Verify a short independent fixture, then migrate a different production
+/// trajectory after dropping the original plan and all its device state.
+#[cfg(feature = "cuda")]
+#[test]
+#[ignore = "requires the CUDA driver, NVRTC and a GPU"]
+fn cross_provider_migration() -> Result<()> {
+    use staged_physics::compute::{MigrationSampling, Projection};
+    let cpu = ExecutionContext::declare().select_device(Required(Cpu));
+    let gpu = ExecutionContext::declare()
+        .grant_gpu(Projection {
+            cpu_ps: 2000,
+            gpu_ps: 200,
+            cpu_fixed_ns: 0,
+            gpu_fixed_ns: 2000,
+        })
+        .select_device(Required(Gpu));
+    let numerical = "dimensionless/m=k=1/rk4-dt=1-64/f64/no-contraction/v1";
+    for ((source, from), (target, to)) in [
+        ((&cpu, "host"), (&gpu, "cuda-rk4")),
+        ((&gpu, "cuda-rk4"), (&cpu, "host")),
+    ] {
+        let mut expected = State::initial(257);
+        let baseline = reference::energy(&expected, 0.25).to_bits();
+        let (provider, start, one, batch, saved, final_q, final_v, final_energy) = {
+            let model = RestartChain::new(source, from)?;
+            let archive = model
+                .schema
+                .bitwise_migration(numerical, MigrationSampling::Deterministic)?;
+            let mut input = expected.clone();
+            input.q.reverse();
+            input.v.reverse();
+            let mut fixture = model.run(&input)?;
+            let start = archive.export(&fixture.checkpoint()?)?;
+            fixture.execute()?;
+            let one = archive.export(&fixture.checkpoint()?)?;
+            fixture.execute_steps(64)?;
+            let batch = archive.export(&fixture.checkpoint()?)?;
+            drop(fixture);
+            let mut production = model.run(&expected)?;
+            production.execute_steps(19)?;
+            let saved = archive.export(&production.checkpoint()?)?;
+            production.execute_steps(65)?;
+            (
+                archive.provider(),
+                start,
+                one,
+                batch,
+                saved,
+                bits(&production.observe(model.q.field())?),
+                bits(&production.observe(model.v.field())?),
+                production.observe(&model.energy)?.to_bits(),
+            )
+        };
+        let model = RestartChain::new(target, to)?;
+        let archive = model
+            .schema
+            .bitwise_migration(numerical, MigrationSampling::Deterministic)?;
+        assert!(matches!(
+            archive.import(&saved),
+            Err(Error::IncompatibleCheckpoint)
+        ));
+        let route = archive.qualify_from(provider, &start, &[(1, &one), (64, &batch)])?;
+        let mut resumed = route.import(&saved)?.into_run()?;
+        for _ in 0..19 {
+            reference::step(&mut expected, 0.25, 1.0 / 64.0);
+        }
+        for n in [0, 1, 64] {
+            resumed.execute_steps(n)?;
+            for _ in 0..n {
+                reference::step(&mut expected, 0.25, 1.0 / 64.0);
+            }
+            assert_eq!(bits(&resumed.observe(model.q.field())?), bits(&expected.q));
+            assert_eq!(bits(&resumed.observe(model.v.field())?), bits(&expected.v));
+            assert_eq!(resumed.observe(&model.initial)?.to_bits(), baseline);
+            assert_eq!(
+                resumed.observe(&model.energy)?.to_bits(),
+                reference::energy(&expected, 0.25).to_bits()
+            );
+        }
+        assert_eq!(resumed.completed_steps(), 84);
+        assert_eq!(bits(&expected.q), final_q);
+        assert_eq!(bits(&expected.v), final_v);
+        assert_eq!(reference::energy(&expected, 0.25).to_bits(), final_energy);
+        let reexport = archive.export(&resumed.checkpoint()?)?;
+        assert!(route.import(&reexport).is_err());
+        assert_eq!(archive.import(&reexport)?.completed_steps(), 84);
+    }
+    Ok(())
 }
