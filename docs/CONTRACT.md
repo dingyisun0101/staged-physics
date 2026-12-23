@@ -22,11 +22,13 @@ The selected plan then starts a separate run at coupling 0.25. Check the initial
 
 ## Placement within a sweep
 
-The [dimensional comparison](../tests/chain.rs) prepares two 513-site cases under [one common binary64 assignment](https://github.com/dingyisun0101/staged-compute/blob/2ca340dcd10426c6116f96f73ee1b82dbba205d3/docs/CONTRACT.md#one-choice-for-a-declared-sweep). Automatic placement chooses the host for one case. A GPU preference selects the resident CUDA provider for the other. This single permitted representation requires no calibration. The test compares displacement, velocity and energy bits after 1, 64 and 128 steps. The spring chain supports binary64 only.
+The [dimensional comparison](../tests/chain.rs) prepares two 513-site cases under [one common binary64 assignment](https://github.com/dingyisun0101/staged-compute/blob/2ca340dcd10426c6116f96f73ee1b82dbba205d3/docs/CONTRACT.md#one-choice-for-a-declared-sweep). Automatic placement chooses the host for one case. A GPU preference selects the resident CUDA provider for the other. This single permitted representation requires no calibration. The test compares displacement, velocity and energy bits at initialization and after 1, 64 and 128 steps. The spring chain supports binary64 only.
+
+The sweep checks both a fixed initial state and an independently reconstructed pair of initial states. The baseline draws host f64 normals for displacement and velocity in site order, using a distinct purpose for each quantity. The variant restores the indexed record and visits sites and purposes in reverse order. Both start with identical field bits and retain matching observations at all four boundaries on the tested CPU and GPU. This checks randomized initial conditions for the existing deterministic model.
 
 ## Indexed replay across devices
 
-The [indexed CUDA test](../tests/indexed_cuda.rs) uses math's [versioned stream assignments and samplers](https://github.com/dingyisun0101/staged-math/blob/bba87d8b0ce9ea792c40b51a97f2cc847f18c2c3/docs/RANDOM.md) with the same CUDA driver and NVRTC interface as the spring-chain provider. The spring-chain model itself stays deterministic.
+The [indexed CUDA test](../tests/indexed_cuda.rs) uses math's [versioned stream assignments and samplers](https://github.com/dingyisun0101/staged-math/blob/91da7670ccb9f60c00e3865240876c839d9424c1/docs/RANDOM.md) with the same CUDA driver and NVRTC interface as the spring-chain provider. The spring-chain model itself stays deterministic.
 
 The direct comparison covers 1,027 global items for each of two direct seeds and three independent cases. Each item uses a logical component, step and draw. A second launch changes the block size from 128 to 256 and reverses the mapping from lanes to items. All output bits match across the launches, including both normal transforms. CPU and GPU agree exactly on raw words, both uniform widths, bounded selections including empty ranges, and 64 successive binary decisions per item.
 

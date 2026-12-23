@@ -16,7 +16,7 @@ cuda = ["chain", "staged-math/cuda", "dep:cudarc"]
 
 [dependencies]
 cudarc = { version = "=0.19.10", optional = true, default-features = false, features = ["std", "nvrtc", "driver", "dynamic-loading", "cuda-12040"] }
-staged-math = { git = "https://github.com/dingyisun0101/staged-math", rev = "bba87d8b0ce9ea792c40b51a97f2cc847f18c2c3", default-features = false }
+staged-math = { git = "https://github.com/dingyisun0101/staged-math", rev = "91da7670ccb9f60c00e3865240876c839d9424c1", default-features = false }
 
 [lints.rust]
 missing_docs = "deny"

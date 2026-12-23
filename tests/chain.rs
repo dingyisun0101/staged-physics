@@ -363,10 +363,53 @@ fn cuda_graph_and_replay() -> Result<()> {
     Ok(())
 }
 
+/// Build each side of a dimensional sweep independently. Each sample is an
+/// initial value in the caller's chosen units. The force law stays deterministic.
+#[cfg(feature = "cuda")]
+fn paired_initial_states(n: usize) -> std::result::Result<[State; 2], Box<dyn std::error::Error>> {
+    use staged_physics::math::random::{ExperimentRng, NormalTransform, Purpose, Stream};
+
+    let q = Purpose::named("chain.initial.displacement").standard_normal_f64(NormalTransform::Host);
+    let v = Purpose::named("chain.initial.velocity").standard_normal_f64(NormalTransform::Host);
+    let assignment = ExperimentRng::splitmix64_v1(
+        17,
+        [
+            Stream::paired("baseline", 0, "placement"),
+            Stream::paired("variant", 0, "placement"),
+        ],
+        [q.purpose(), v.purpose()],
+    )?;
+    let saved = assignment.record();
+    let mut a = State::zeros(n);
+    let qa = assignment.bind("baseline", 0, q)?.host()?.at(0);
+    let va = assignment.bind("baseline", 0, v)?.host()?.at(0);
+    for j in 0..n {
+        let item = u64::try_from(j)?;
+        a.q[j] = qa.sample(item, 0);
+        a.v[j] = va.sample(item, 0);
+    }
+
+    // Restore only the indexed assignment. Traverse both sites and purposes
+    // in the other order, with no copy of the first case's sampled arrays.
+    let replay = ExperimentRng::restore(&saved)?;
+    let mut b = State::zeros(n);
+    let vb = replay.bind("variant", 0, v)?.host()?.at(0);
+    let qb = replay.bind("variant", 0, q)?.host()?.at(0);
+    for j in (0..n).rev() {
+        let item = u64::try_from(j)?;
+        b.v[j] = vb.sample(item, 0);
+        b.q[j] = qb.sample(item, 0);
+    }
+    assert_eq!(bits(&a.q), bits(&b.q));
+    assert_eq!(bits(&a.v), bits(&b.v));
+    Ok([a, b])
+}
+
 #[cfg(feature = "cuda")]
 #[test]
 #[ignore = "requires the CUDA driver, NVRTC and a GPU"]
-fn dimensional_gpu_matches_serial_and_respects_preferences() -> Result<()> {
+fn dimensional_gpu_matches_serial_and_respects_preferences()
+-> std::result::Result<(), Box<dyn std::error::Error>> {
     use staged_physics::compute::{Automatic, Preferred, Projection, SweepCase, prepare_sweep};
     use staged_physics::math::F64;
     let model = Model::declare(Dimensional);
@@ -386,11 +429,13 @@ fn dimensional_gpu_matches_serial_and_respects_preferences() -> Result<()> {
         gpu_fixed_ns: 10000,
     });
     assert_eq!(program.prepare(&context)?.provider(), "host");
-    let mut data = Inputs::new();
-    let state = State::initial(513);
-    x.bind(&mut data, state.q)?;
-    v.bind(&mut data, state.v)?;
-    chain.bind_coupling(&mut data, Stiffness(0.3))?;
+    let inputs = |state: State| -> Result<_> {
+        let mut data = Inputs::new();
+        x.bind(&mut data, state.q)?;
+        v.bind(&mut data, state.v)?;
+        chain.bind_coupling(&mut data, Stiffness(0.3))?;
+        Ok(data)
+    };
     // One numerical choice permits independent device placement in each case.
     let host = context.clone().select_device(Automatic);
     let device = context.select_device(Preferred(Gpu));
@@ -406,23 +451,30 @@ fn dimensional_gpu_matches_serial_and_respects_preferences() -> Result<()> {
     assert_eq!(sweep.cases[0].plan.provider(), "host");
     assert_eq!(sweep.cases[1].plan.provider(), "cuda-rk4");
     assert!(sweep.cases.iter().all(|case| case.calibration.is_none()));
-    let mut cpu = sweep.cases[0].plan.instantiate(&data)?;
-    let mut gpu = sweep.cases[1].plan.instantiate(data)?;
-    for count in [1, 63, 64] {
-        cpu.execute_steps(count)?;
-        gpu.execute_steps(count)?;
-        assert_eq!(
-            bits(&cpu.observe(x.field())?),
-            bits(&gpu.observe(x.field())?)
-        );
-        assert_eq!(
-            bits(&cpu.observe(v.field())?),
-            bits(&gpu.observe(v.field())?)
-        );
-        assert_eq!(
-            cpu.observe(&energy)?.to_bits(),
-            gpu.observe(&energy)?.to_bits()
-        );
+    for [a, b] in [
+        [State::initial(513), State::initial(513)],
+        paired_initial_states(513)?,
+    ] {
+        let mut cpu = sweep.cases[0].plan.instantiate(inputs(a)?)?;
+        let mut gpu = sweep.cases[1].plan.instantiate(inputs(b)?)?;
+        for count in [0, 1, 63, 64] {
+            if count > 0 {
+                cpu.execute_steps(count)?;
+                gpu.execute_steps(count)?;
+            }
+            assert_eq!(
+                bits(&cpu.observe(x.field())?),
+                bits(&gpu.observe(x.field())?)
+            );
+            assert_eq!(
+                bits(&cpu.observe(v.field())?),
+                bits(&gpu.observe(v.field())?)
+            );
+            assert_eq!(
+                cpu.observe(&energy)?.to_bits(),
+                gpu.observe(&energy)?.to_bits()
+            );
+        }
     }
     Ok(())
 }
