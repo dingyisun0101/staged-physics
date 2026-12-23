@@ -367,7 +367,8 @@ fn cuda_graph_and_replay() -> Result<()> {
 #[test]
 #[ignore = "requires the CUDA driver, NVRTC and a GPU"]
 fn dimensional_gpu_matches_serial_and_respects_preferences() -> Result<()> {
-    use staged_physics::compute::{Automatic, Preferred, Projection};
+    use staged_physics::compute::{Automatic, Preferred, Projection, SweepCase, prepare_sweep};
+    use staged_physics::math::F64;
     let model = Model::declare(Dimensional);
     let axis = Axis::with_length(513)?;
     let mut x = Displacement::declare(&model, &axis)?;
@@ -390,12 +391,23 @@ fn dimensional_gpu_matches_serial_and_respects_preferences() -> Result<()> {
     x.bind(&mut data, state.q)?;
     v.bind(&mut data, state.v)?;
     chain.bind_coupling(&mut data, Stiffness(0.3))?;
-    let mut cpu = program
-        .prepare(&context.clone().select_device(Automatic))?
-        .instantiate(&data)?;
-    let plan = program.prepare(&context.select_device(Preferred(Gpu)))?;
-    assert_eq!(plan.provider(), "cuda-rk4");
-    let mut gpu = plan.instantiate(data)?;
+    // One numerical choice permits independent device placement in each case.
+    let host = context.clone().select_device(Automatic);
+    let device = context.select_device(Preferred(Gpu));
+    let sweep = prepare_sweep(
+        Automatic,
+        [
+            SweepCase::new([(F64.key(), Ok(&program))], &host, 128),
+            SweepCase::new([(F64.key(), Ok(&program))], &device, 128),
+        ],
+        |_, _, _| None,
+    )?;
+    assert_eq!(sweep.choice, F64.key());
+    assert_eq!(sweep.cases[0].plan.provider(), "host");
+    assert_eq!(sweep.cases[1].plan.provider(), "cuda-rk4");
+    assert!(sweep.cases.iter().all(|case| case.calibration.is_none()));
+    let mut cpu = sweep.cases[0].plan.instantiate(&data)?;
+    let mut gpu = sweep.cases[1].plan.instantiate(data)?;
     for count in [1, 63, 64] {
         cpu.execute_steps(count)?;
         gpu.execute_steps(count)?;

@@ -16,9 +16,13 @@ The [tests](../tests/chain.rs) use the [independent discrete solver](../verifica
 
 ## Setup calibration
 
-The [CPU and CUDA calibration test](../tests/chain.rs) offers two complete binary64 programs with a required device on each. In the absence of comparable estimates for those alternatives, [compute](https://github.com/dingyisun0101/staged-compute/blob/548e22538a9a14ae497cf5c3ae16913fcae1e1d9/docs/CONTRACT.md#bounded-calibration-at-setup) runs private fixtures. Each uses 257 sites, coupling 1 and an energy observation every eight steps. The total budget covers one warmup and three measured batches on each provider. Repreparing the same alternatives in this context reuses both readings.
+The [CPU and CUDA calibration test](../tests/chain.rs) offers two complete binary64 programs with a required device on each. In the absence of comparable estimates for those alternatives, [compute](https://github.com/dingyisun0101/staged-compute/blob/2ca340dcd10426c6116f96f73ee1b82dbba205d3/docs/CONTRACT.md#bounded-calibration-at-setup) runs private fixtures. Each uses 257 sites, coupling 1 and an energy observation every eight steps. The total budget covers one warmup and three measured batches on each provider. Repreparing the same alternatives in this context reuses both readings.
 
 The selected plan then starts a separate run at coupling 0.25. Check the initial energy and the first eight steps against the discrete reference regardless of the selected provider. This exercises setup and replay isolation. It establishes no sustained timing bound. Ordinary single-program placement continues to use the configured device projection.
+
+## Placement within a sweep
+
+The [dimensional comparison](../tests/chain.rs) prepares two 513-site cases under [one common binary64 assignment](https://github.com/dingyisun0101/staged-compute/blob/2ca340dcd10426c6116f96f73ee1b82dbba205d3/docs/CONTRACT.md#one-choice-for-a-declared-sweep). Automatic placement chooses the host for one case. A GPU preference selects the resident CUDA provider for the other. This single permitted representation requires no calibration. The test compares displacement, velocity and energy bits after 1, 64 and 128 steps. The spring chain supports binary64 only.
 
 ## Full W01 comparisons
 
