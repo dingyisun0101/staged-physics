@@ -577,3 +577,94 @@ fn setup_calibration_is_isolated_across_real_cpu_and_cuda_plans() -> Result<()> 
     );
     Ok(())
 }
+
+/// Save after an odd step and resume past a full 64-step device graph.
+/// Rebuild every declaration, including the private per-run coupling.
+fn check_portable_restart(context: ExecutionContext, provider: &str) -> Result<()> {
+    let declare = || -> Result<_> {
+        let model = Model::declare(Dimensionless);
+        let axis = Axis::with_length(257)?;
+        let mut q = Displacement::declare(&model, &axis)?;
+        let mut v = Velocity::declare(&model, &axis)?;
+        let chain = model.spring_chain(1.0, 1.0)?;
+        let energy = chain.energy(&q, &v)?;
+        let initial = energy.at_initialization();
+        let step = chain
+            .dynamics(&mut q, &mut v)?
+            .integrate(RungeKutta4, 1.0 / 64.0)?;
+        let plan = Program::declare()
+            .transition(step)
+            .retain(&energy)
+            .retain(&initial)
+            .prepare(&context)?;
+        assert_eq!(plan.provider(), provider);
+        let mut schema = plan.checkpoint_schema("unit-chain-rk4-dt-1-64", 1)?;
+        schema.field("displacement", q.field())?;
+        schema.field("velocity", v.field())?;
+        chain.checkpoint_coupling(&mut schema, "coupling")?;
+        schema.initial("initial-energy", &initial)?;
+        Ok((plan, schema, chain, q, v, energy, initial))
+    };
+    let mut expected = State::initial(257);
+    let baseline = reference::energy(&expected, 0.25).to_bits();
+    let (saved, final_bytes) = {
+        let (plan, schema, chain, q, v, _, _) = declare()?;
+        let mut inputs = Inputs::new();
+        q.bind(&mut inputs, expected.q.clone())?;
+        v.bind(&mut inputs, expected.v.clone())?;
+        chain.bind_coupling(&mut inputs, 0.25)?;
+        let mut run = plan.instantiate(inputs)?;
+        run.execute_steps(19)?;
+        let saved = schema.export(&run.checkpoint()?)?;
+        run.execute_steps(65)?;
+        (saved, schema.export(&run.checkpoint()?)?)
+    };
+    let (_, schema, _, q, v, energy, initial) = declare()?;
+    let mut resumed = schema.import(&saved)?.into_run()?;
+    assert_eq!(resumed.completed_steps(), 19);
+    assert_eq!(resumed.observe(&initial)?.to_bits(), baseline);
+    resumed.execute_steps(65)?;
+    assert_eq!(resumed.completed_steps(), 84);
+    assert_eq!(schema.export(&resumed.checkpoint()?)?, final_bytes);
+    for _ in 0..84 {
+        reference::step(&mut expected, 0.25, 1.0 / 64.0);
+    }
+    assert_eq!(bits(&resumed.observe(q.field())?), bits(&expected.q));
+    assert_eq!(bits(&resumed.observe(v.field())?), bits(&expected.v));
+    assert_eq!(resumed.observe(&initial)?.to_bits(), baseline);
+    assert_eq!(
+        resumed.observe(&energy)?.to_bits(),
+        reference::energy(&expected, 0.25).to_bits()
+    );
+    Ok(())
+}
+
+#[test]
+fn host_portable_restart() -> Result<()> {
+    check_portable_restart(ExecutionContext::declare(), "host")
+}
+
+#[cfg(feature = "parallel")]
+#[test]
+fn parallel_portable_restart() -> Result<()> {
+    check_portable_restart(
+        ExecutionContext::declare().cpu_workers(4.try_into().unwrap())?,
+        "rayon",
+    )
+}
+
+#[cfg(feature = "cuda")]
+#[test]
+#[ignore = "requires the CUDA driver, NVRTC and a GPU"]
+fn cuda_portable_restart() -> Result<()> {
+    use staged_physics::compute::Projection;
+    let ctx = ExecutionContext::declare()
+        .grant_gpu(Projection {
+            cpu_ps: 2000,
+            gpu_ps: 200,
+            cpu_fixed_ns: 0,
+            gpu_fixed_ns: 2000,
+        })
+        .select_device(Required(Gpu));
+    check_portable_restart(ctx, "cuda-rk4")
+}

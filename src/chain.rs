@@ -2,7 +2,7 @@
 
 use crate::{
     Convention, Displacement, Error, LinearSpring, Model, Result, RungeKutta4, Velocity,
-    compute::{Inputs, Measurement, Transition},
+    compute::{CheckpointSchema, Inputs, Measurement, Transition},
     math::{NewObject, Real, ResultIn, Scalar, ThisObject},
 };
 use std::marker::PhantomData;
@@ -69,6 +69,13 @@ impl<M: Convention> SpringChain<M> {
         let link =
             LinearSpring::new(M::stiffness(c)).map_err(|_| Error::Kernel("invalid coupling"))?;
         self.coupling.bind(inputs, link.0)
+    }
+
+    /// Register this chain's per-run coupling in a portable snapshot without
+    /// exposing its private field for unchecked binding. The model revision
+    /// must also identify the fixed mass, tether, units and integration rule.
+    pub fn checkpoint_coupling(&self, schema: &mut CheckpointSchema, key: &str) -> Result<()> {
+        schema.field(key, self.coupling.field())
     }
 
     /// Derive a live scalar without advancing either field. Retain its

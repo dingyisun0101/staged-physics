@@ -14,21 +14,38 @@ The live energy sums ½ (m vᵢ² + k qᵢ² + c (qᵢ₊₁ − qᵢ)²) over s
 
 The [tests](../tests/chain.rs) use the [independent discrete solver](../verification/w01/src/reference.rs) at every step through step 64, including a 257-site case with a partial reduction block. They also check checkpoint replay and the three-site continuous solution at t = 1 through the same discrete reference at 16, 32 and 64 steps. The library and [example](../examples/spring_chain.rs) have no dependency on the solver.
 
+## Portable restart
+
+For a [portable checkpoint](https://github.com/dingyisun0101/staged-compute/blob/eec32aa460508eb4e89ac617ba206697a40fed0d/docs/CONTRACT.md#portable-checkpoints), register the fields and the original energy measurement on the prepared plan. The [chain](../src/chain.rs) registers its private coupling without making it available for arbitrary writes.
+
+```rust
+let mut schema = plan.checkpoint_schema("unit-chain-rk4-dt-1-64", 1)?;
+schema.field("displacement", q.field())?;
+schema.field("velocity", v.field())?;
+chain.checkpoint_coupling(&mut schema, "coupling")?;
+schema.initial("initial-energy", &initial)?;
+let bytes = schema.export(&run.checkpoint()?)?;
+```
+
+Use the same logical names and model revision in a fresh preparation. Resume with `let mut resumed = schema.import(&bytes)?.into_run()?;`. The caller owns the revision and must distinguish changes to the dimensional convention, mass, tether stiffness, integration method, time step, site interpretation and numerical environment. The coupling value is a per-run binding carried in the archive. Live energy is evaluated on demand. V1 requires the same execution provider and device kind. The archive contains no CPU work buffers or device handles.
+
+The [restart tests](../tests/chain.rs) rebuild the 257-site model after step 19 and run through step 84. Each provider is checked separately against uninterrupted execution and the independent solver, including the restored initial energy and coupling of 0.25.
+
 ## Setup calibration
 
-The [CPU and CUDA calibration test](../tests/chain.rs) offers two complete binary64 programs with a required device on each. In the absence of comparable estimates for those alternatives, [compute](https://github.com/dingyisun0101/staged-compute/blob/2ca340dcd10426c6116f96f73ee1b82dbba205d3/docs/CONTRACT.md#bounded-calibration-at-setup) runs private fixtures. Each uses 257 sites, coupling 1 and an energy observation every eight steps. The total budget covers one warmup and three measured batches on each provider. Repreparing the same alternatives in this context reuses both readings.
+The [CPU and CUDA calibration test](../tests/chain.rs) offers two complete binary64 programs with a required device on each. In the absence of comparable estimates for those alternatives, [compute](https://github.com/dingyisun0101/staged-compute/blob/eec32aa460508eb4e89ac617ba206697a40fed0d/docs/CONTRACT.md#bounded-calibration-at-setup) runs private fixtures. Each uses 257 sites, coupling 1 and an energy observation every eight steps. The total budget covers one warmup and three measured batches on each provider. Repreparing the same alternatives in this context reuses both readings.
 
 The selected plan then starts a separate run at coupling 0.25. Check the initial energy and the first eight steps against the discrete reference regardless of the selected provider. This exercises setup and replay isolation. It establishes no sustained timing bound. Ordinary single-program placement continues to use the configured device projection.
 
 ## Placement within a sweep
 
-The [dimensional comparison](../tests/chain.rs) prepares two 513-site cases under [one common binary64 assignment](https://github.com/dingyisun0101/staged-compute/blob/2ca340dcd10426c6116f96f73ee1b82dbba205d3/docs/CONTRACT.md#one-choice-for-a-declared-sweep). Automatic placement chooses the host for one case. A GPU preference selects the resident CUDA provider for the other. This single permitted representation requires no calibration. The test compares displacement, velocity and energy bits at initialization and after 1, 64 and 128 steps. The spring chain supports binary64 only.
+The [dimensional comparison](../tests/chain.rs) prepares two 513-site cases under [one common binary64 assignment](https://github.com/dingyisun0101/staged-compute/blob/eec32aa460508eb4e89ac617ba206697a40fed0d/docs/CONTRACT.md#one-choice-for-a-declared-sweep). Automatic placement chooses the host for one case. A GPU preference selects the resident CUDA provider for the other. This single permitted representation requires no calibration. The test compares displacement, velocity and energy bits at initialization and after 1, 64 and 128 steps. The spring chain supports binary64 only.
 
 The sweep checks both a fixed initial state and an independently reconstructed pair of initial states. The baseline draws host f64 normals for displacement and velocity in site order, using a distinct purpose for each quantity. The variant restores the indexed record and visits sites and purposes in reverse order. Both start with identical field bits and retain matching observations at all four boundaries on the tested CPU and GPU. This checks randomized initial conditions for the existing deterministic model.
 
 ## Indexed replay across devices
 
-The [indexed CUDA test](../tests/indexed_cuda.rs) uses math's [versioned stream assignments and samplers](https://github.com/dingyisun0101/staged-math/blob/91da7670ccb9f60c00e3865240876c839d9424c1/docs/RANDOM.md) with the same CUDA driver and NVRTC interface as the spring-chain provider. The spring-chain model itself stays deterministic.
+The [indexed CUDA test](../tests/indexed_cuda.rs) uses math's [versioned stream assignments and samplers](https://github.com/dingyisun0101/staged-math/blob/e3080fda60742a09f7b01b883b6b575d855f7495/docs/RANDOM.md) with the same CUDA driver and NVRTC interface as the spring-chain provider. The spring-chain model itself stays deterministic.
 
 The direct comparison covers 1,027 global items for each of two direct seeds and three independent cases. Each item uses a logical component, step and draw. A second launch changes the block size from 128 to 256 and reverses the mapping from lanes to items. All output bits match across the launches, including both normal transforms. CPU and GPU agree exactly on raw words, both uniform widths, bounded selections including empty ranges, and 64 successive binary decisions per item.
 
