@@ -120,6 +120,11 @@ pub struct BathStep {
     scale: f64,
 }
 impl BathStep {
+    #[cfg(feature = "cuda")]
+    pub(crate) fn coefficients(self) -> (f64, f64) {
+        (self.decay, self.scale)
+    }
+
     /// Apply the bath to one component using a supplied standard normal.
     /// A zero scale preserves pure damping, including the zero-rate identity.
     #[inline]

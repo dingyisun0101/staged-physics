@@ -36,7 +36,7 @@ The prescribed [BAOAB splitting](https://docs.lammps.org/stable/fix_baoab.html) 
 
 Both force evaluations use the open-chain boundary convention. The second one reads the complete new displacement field, including both neighbors where present. Use the two drift additions in the stated order even at zero relaxation. In that limit the equations reduce to velocity Verlet. Rounding can differ from a single full drift. Thermal energy zero with positive relaxation retains damping.
 
-One successful step uses one registered binary64 standard normal per site at the current bath event and component zero. The event advances once even when the amplitude vanishes. A failed stage leaves both fields, the event number and the completed step count at their last accepted values. A discrete impulse may follow the final B with its own purpose. All effects in one program step publish together. The elapsed time per completed step remains $h$.
+One successful step uses one registered binary64 standard normal per site at the current bath event and component zero. The event advances once even when the amplitude vanishes. On the host a failed stage leaves both fields, the event number and the completed step count at their last accepted values. A failed CUDA batch invalidates the run until restoration. A discrete impulse may follow the final B with its own purpose. All effects in one program step publish together. The elapsed time per completed step remains $h$.
 
 The model owner selects a stable step for the force law and records the method, $h$, mass, stiffness, relaxation rate, thermal energy, arithmetic policy and event mapping. Positive finite inputs alone do not establish stability. A checkpoint at a completed boundary needs no intermediate stage or pending draw. Retain the coupling, both state fields, any initial observations, resolved seed and next event with the experiment identity.
 
@@ -54,7 +54,7 @@ The [component tests](../tests/forcing.rs) check momentum and energy jumps, cond
 
 The host model can declare a jump, a bath interval or both as separate transitions. A single ordered program publishes all fields and counters together. For one jump per integration step, bind the first event to zero and append the jump after integration. The first event then acts on the velocity at the end of the first interval. For a bath operation, supply its own interval and a registered binary64 standard normal. A fresh event belongs to each invocation of the bath, including each substep if the integrator splits the interval. Reuse the same event sequence for successive substeps of a single bath.
 
-The [indexed vector operation](https://github.com/dingyisun0101/staged-math/blob/f7bb198f4e7b090f42c2bb8e912942656da5d07a/docs/RANDOM.md#indexed-vector-transitions) stores a resolved seed and an unsigned 64-bit event number for each sequence. The map is fixed when declaring the program. Bindings select the replicate and starting coordinates for each independent run. Register both event fields in the checkpoint, including when the current amplitude is zero. Preserve the sampling record and include phase order, interval lengths, impulse law and bath parameters in the model identity.
+The [indexed vector operation](https://github.com/dingyisun0101/staged-math/blob/219878eb0d6d2851482c6c08a68ed00bddb25316/docs/RANDOM.md#indexed-vector-transitions) stores a resolved seed and an unsigned 64-bit event number for each sequence. The map is fixed when declaring the program. Bindings select the replicate and starting coordinates for each independent run. Register both event fields in the checkpoint, including when the current amplitude is zero. Preserve the sampling record and include phase order, interval lengths, impulse law and bath parameters in the model identity.
 
 For the discrete verification case, the chain has unit mass and tether stiffness, coupling 0.25, time increment 1/64 and three sites. Initially only the first site is displaced by one unit and all velocities are zero. After each RK4 step apply a signed impulse of magnitude 1/32 per site. The high bit of indexed word zero chooses positive for one and negative for zero. This is a test law. Callers supply their own map from the registered sample to signed impulse.
 
@@ -135,7 +135,7 @@ assert_eq!(combined.observe(heat.next_event())?, [64]);
 assert_eq!(combined.observe(jumps.next_event())?, [64]);
 ```
 
-Omit the second transition to integrate only the Langevin equation. The [mathematical method](https://github.com/dingyisun0101/staged-math/blob/f7bb198f4e7b090f42c2bb8e912942656da5d07a/docs/CONTRACT.md#baoab-splitting) evaluates the stages in two passes using the two unpublished output fields. Physics supplies the conservative force and prepares the bath coefficients once. There is no per-step allocation of a noise array.
+Omit the second transition to integrate only the Langevin equation. The [mathematical method](https://github.com/dingyisun0101/staged-math/blob/219878eb0d6d2851482c6c08a68ed00bddb25316/docs/CONTRACT.md#baoab-splitting) evaluates the stages in two passes using the two unpublished output fields. Physics supplies the conservative force and prepares the bath coefficients once. There is no per-step allocation of a noise array.
 
 The executable uses a fixed experiment and the v2 schema for a same-provider restart. The schema checks the canonical experiment record and both active purposes. Use a fresh directory and compare the full final archives in separate processes.
 
@@ -153,4 +153,31 @@ The [BAOAB tests](../tests/support/baoab.rs) use a separate five-pass implementa
 
 A dimensional check with mass 2 and thermal energy 6 exercises the non-unit noise scale. The undamped unit oscillator starts at rest at displacement 1. At physical time 1, halving the increment from 1/16 to 1/32 and then to 1/64 must reduce the joint position and velocity error by a factor between 3.95 and 4.05 each time.
 
-These stochastic transitions run on the CPU. Requiring a GPU for a program containing them fails preparation. The existing CUDA RK4 and indexed sampling tests cover separate operations. The W01 timing results apply to the deterministic workloads only.
+## Resident CUDA execution
+
+Enable `cuda` and use `events_for` to resolve the sampling constraint before placement. The original `events()` form keeps the host implementation. For the independent case above the context can choose either device. This example requires a GPU and uses illustrative projection rates. Supply measured workload rates before using automatic placement for performance comparisons.
+
+```rust
+use staged_physics::compute::{Gpu, Projection, Required};
+let mut thermal_events = normal.events_for(&experiment, "chain", 0)?;
+let thermal_step = chain.dynamics(&mut q, &mut v)?
+    .langevin(0.5, 2.0)?
+    .integrate(Baoab, 1.0 / 64.0, &mut thermal_events)?;
+let gpu = ExecutionContext::declare().grant_gpu(Projection {
+    cpu_ps: 10, gpu_ps: 1, cpu_fixed_ns: 0, gpu_fixed_ns: 0,
+}).select_device(Required(Gpu));
+let plan = Program::declare().transition(thermal_step).prepare(&gpu)?;
+assert_eq!(plan.provider(), "cuda-baoab");
+thermal_events.bind(&mut inputs, &experiment, "chain", 0, 0)?;
+let mut thermal_run = plan.instantiate(&inputs)?;
+thermal_run.execute_steps(131)?;
+assert_eq!(thermal_run.observe(thermal_events.next_event())?, [131]);
+```
+
+A paired normal requires the transform registered for its purpose. A paired CUDA normal therefore requires CUDA. A paired host normal stays on CPU. A compatible replicate may reuse the plan with its own seed and initial event. Both coordinates retain all 64 integer bits. Native host and CUDA normals can differ. For bitwise replay, keep the same transform, hardware and numerical environment.
+
+The [BAOAB provider](../src/cuda.rs) prepares the force, bath, indexed sampler and energy code once. A run captures 64 steps in one graph. Each step reads its current device counter. Only the final kick increments it, after all sites have sampled. The [isolated bath](../src/cuda_bath.rs) takes the same event declaration through `chain.bath_step`. Its [kernel](../src/bath.cu) advances up to 128 independent intervals per site in each launch. The provider supplies the starting coordinate by value and publishes the final coordinate after the batch completes. Both paths reject counter exhaustion before dispatch. A failed batch requires restoring a saved checkpoint.
+
+A separate impulse accepts an arbitrary Rust function. There is no resident implementation for that callback. Adding it to a program requires a host-compatible sampler for every transition. Requiring CUDA for such a program fails during preparation.
+
+The [hardware checks](../tests/support/baoab_cuda.rs) start at event $2^{55}+3$. They generate normals in an independent CUDA launch and feed them to the native solver. The checks compare all 257 sites after each of 131 steps, then compare entire archives after graph replay and restart. They also exercise a cold bath, automatic placement, an overflowing counter, a non-finite stage and an isolated bath crossing a launch boundary. The W01 timing results apply only to the deterministic workloads.

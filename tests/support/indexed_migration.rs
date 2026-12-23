@@ -6,8 +6,8 @@ use cudarc::driver::{
 };
 use staged_math::{
     compute::{
-        Cpu, DevicePair, Error, ExecutionContext, Field, Gpu, Inputs, PairCapability, PairFactory,
-        PairField, Program, Projection, Required, Result, Transition,
+        Cpu, DeviceBindings, DeviceBlock, Error, ExecutionContext, Field, Gpu, Inputs, Program,
+        Projection, Required, Result, Transition,
     },
     random::{ExperimentRng, NormalTransform, Purpose, Stream},
 };
@@ -42,7 +42,7 @@ fn failure(error: impl std::fmt::Display) -> Error {
     Error::Provider(error.to_string())
 }
 
-impl DevicePair<u64> for History {
+impl DeviceBlock for History {
     fn advance(&mut self, steps: u64) -> Result<()> {
         let end = self
             .max_tick
@@ -67,22 +67,11 @@ impl DevicePair<u64> for History {
         self.max_tick = end;
         Ok(())
     }
-
-    fn read(&self, field: PairField) -> Result<Vec<u64>> {
-        let buffer = match field {
-            PairField::First => &self.bits,
-            PairField::Second => &self.tick,
-        };
-        self.queue.clone_dtoh(buffer).map_err(failure)
-    }
-
-    fn reduce(&self) -> Result<u64> {
-        Err(Error::Kernel("no reduction registered"))
-    }
 }
+type Create = Arc<dyn Fn(&[u64], &[u64], u64) -> Result<History> + Send + Sync>;
 
 /// Compile once per preparation. Restart always creates fresh device buffers.
-fn factory(source: &str, expected_seed: u64) -> Result<PairFactory<u64>> {
+fn factory(source: &str, expected_seed: u64) -> Result<Create> {
     let ctx = CudaContext::new(0).map_err(failure)?;
     let ptx = compile(&ctx, &format!("{source}\n{KERNEL}")).map_err(failure)?;
     let function = ctx
@@ -105,7 +94,7 @@ fn factory(source: &str, expected_seed: u64) -> Result<PairFactory<u64>> {
             seed,
         };
         device.queue.synchronize().map_err(failure)?;
-        Ok(Box::new(device))
+        Ok(device)
     }))
 }
 
@@ -128,6 +117,10 @@ fn indexed_decisions_continue_across_device_changes()
     let mut bits = Field::<u64>::new([n])?;
     let mut tick = Field::<u64>::new([n])?;
     let key = Field::<u64>::new([])?;
+    let mut fields = DeviceBindings::<History>::new("cuda-indexed", n, n * 16);
+    let history = fields.state(&bits, [n], |g| g.queue.clone_dtoh(&g.bits).map_err(failure))?;
+    let clock = fields.state(&tick, [n], |g| g.queue.clone_dtoh(&g.tick).map_err(failure))?;
+    let input = fields.input(&key, [])?;
     let advance = Transition::simultaneous((&mut bits, &mut tick), |(mut x, mut t)| {
         x.update_pair_with(
             &mut t,
@@ -146,12 +139,10 @@ fn indexed_decisions_continue_across_device_changes()
             },
         )
     })?
-    .with_device_pair(
-        &PairCapability::default(),
-        (&bits, &tick, &key),
-        "cuda-indexed",
-        n * 16,
+    .with_device_block(
+        fields,
         move || factory(cuda.source(), seed),
+        move |create, data| create(data.get(&history)?, data.get(&clock)?, data.get(&input)?[0]),
     )?;
     let program = Program::declare().transition(advance);
     let prepare = |device| -> Result<_> {

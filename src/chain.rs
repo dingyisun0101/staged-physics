@@ -40,7 +40,7 @@ impl Law {
 pub struct SpringChain<M: Convention> {
     law: Law,
     coupling: Scalar<Real>,
-    key: crate::compute::PairCapability<f64>,
+    key: crate::compute::ReductionKey<f64>,
     mode: PhantomData<M>,
 }
 impl<M: Convention> Model<M> {
@@ -130,10 +130,17 @@ impl<M: Convention> SpringChain<M> {
         let bath = LangevinBath::new(M::rate(rate), M::thermal(energy))
             .and_then(|b| b.velocity_step(Mass(self.law.mass), TimeStep(M::step(interval))))
             .map_err(|_| Error::Kernel("invalid Langevin bath parameters"))?;
-        events.transition(&mut velocity.0, "Langevin bath", move |v, z| {
+        let step = events.transition(&mut velocity.0, "Langevin bath", move |v, z| {
             bath.apply(v, z)
                 .map_err(|_| Error::Kernel("invalid bath velocity"))
-        })
+        })?;
+        #[cfg(feature = "cuda")]
+        let step = if let Some(sampler) = events.cuda(0) {
+            crate::cuda_bath::offer(step, velocity.field(), sampler, bath)?
+        } else {
+            step
+        };
+        Ok(step)
     }
 
     /// Derive a live scalar without advancing either field. Retain its
@@ -198,20 +205,13 @@ impl<M: Convention> Dynamics<'_, M> {
             }
         })?;
         #[cfg(feature = "cuda")]
-        let transition = {
-            let n = self.x.0.axis().length();
-            if n <= crate::cuda::MAX_LENGTH {
-                transition.with_device_pair(
-                    &self.chain.key,
-                    (self.x.field(), self.v.field(), self.chain.coupling.field()),
-                    "cuda-rk4",
-                    crate::cuda::storage(n)?,
-                    move || crate::cuda::prepare(law.mass, law.tether.0, dt),
-                )?
-            } else {
-                transition
-            }
-        };
+        let transition = crate::cuda::offer(
+            transition,
+            &self.chain.key,
+            (self.x.field(), self.v.field(), self.chain.coupling.field()),
+            (law.mass, law.tether.0, dt),
+            None,
+        )?;
         Ok(transition)
     }
 }
@@ -255,7 +255,7 @@ impl<'a, M: Convention> Dynamics<'a, M> {
 impl<M: Convention> LangevinDynamics<'_, M> {
     /// Declare a complete prescribed BAOAB step. One registered normal
     /// belongs to each site and event, including in the zero-amplitude limit.
-    /// The returned host transition can precede a separate discrete impulse.
+    /// The returned transition can precede a separate discrete impulse.
     pub fn integrate<F>(
         self,
         method: Baoab,
@@ -275,13 +275,26 @@ impl<M: Convention> LangevinDynamics<'_, M> {
             .bath
             .velocity_step(Mass(law.mass), TimeStep(dt))
             .map_err(|_| Error::Kernel("invalid Langevin bath parameters"))?;
-        method.transition(
+        let transition = method.transition(
             (&mut x.0, &mut v.0),
             &chain.coupling,
             events,
             move |window, c| law.acceleration(window, c),
             move |velocity, draw| bath.apply(velocity, draw).ok(),
-        )
+        )?;
+        #[cfg(feature = "cuda")]
+        let transition = if let Some(sampler) = events.cuda(0) {
+            crate::cuda::offer(
+                transition,
+                &chain.key,
+                (x.field(), v.field(), chain.coupling.field()),
+                (law.mass, law.tether.0, dt),
+                Some((sampler, bath)),
+            )?
+        } else {
+            transition
+        };
+        Ok(transition)
     }
 }
 

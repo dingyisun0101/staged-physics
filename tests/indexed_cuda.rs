@@ -1,5 +1,5 @@
 //! Verify the public math CUDA source with the physics provider's driver.
-//! Run explicitly on a CUDA host. No stochastic law is added to the spring chain.
+//! Run explicitly on a CUDA host.
 #![cfg(feature = "cuda")]
 
 use cudarc::{
@@ -10,6 +10,8 @@ use staged_math::random::{
     ExperimentRng, INDEXED_CUDA, IndexedRng, NormalTransform, Purpose, RandomError, Stream,
 };
 
+#[path = "support/baoab_cuda.rs"]
+mod baoab;
 #[path = "support/indexed_migration.rs"]
 mod migration;
 

@@ -17,7 +17,7 @@ let program = Program::declare()
     .retain(&energy);
 ```
 
-For [Langevin dynamics](docs/STOCHASTIC.md#full-langevin-integration-with-baoab), choose the bath and then the integration method. Each host step publishes both fields and the next event together. The [runnable example](examples/langevin.rs) also applies a separate signed impulse after each step and supports checkpoint restart.
+For [Langevin dynamics](docs/STOCHASTIC.md#full-langevin-integration-with-baoab), choose the bath and then the integration method. Each successful step publishes both fields and the next event together. The [runnable example](examples/langevin.rs) also applies a separate signed impulse after each step and supports checkpoint restart.
 
 ```rust
 let evolution = chain.dynamics(&mut q, &mut v)?
@@ -34,7 +34,7 @@ python3 tools/limited_run.py --record target/tests.json -- cargo test --locked -
 python3 tools/check_docs.py
 ```
 
-See the [model contract and full comparison commands](docs/CONTRACT.md). The `parallel` feature enables a compute-owned CPU pool. The `cuda` feature supplies resident RK4 execution. BAOAB and discrete impulses currently run on the host. CPU execution is the default. A GPU request needs an explicit grant and a compatible provider. The [W01 results](docs/W01-RESULTS.md) cover both workloads on the tested i9-13900KF and RTX 4090. See the [qualification protocol](verification/w01/QUALIFICATION.md) for the matched native comparisons, including a mixed CPU and GPU reference.
+See the [model contract and full comparison commands](docs/CONTRACT.md). The `parallel` feature enables a compute-owned CPU pool. The `cuda` feature supplies resident RK4, [BAOAB and isolated bath execution](docs/STOCHASTIC.md#resident-cuda-execution). Programs with discrete impulse callbacks use the host. CPU execution is the default. A GPU request needs an explicit grant and a compatible provider. The [W01 results](docs/W01-RESULTS.md) cover both workloads on the tested i9-13900KF and RTX 4090. See the [qualification protocol](verification/w01/QUALIFICATION.md) for the matched native comparisons, including a mixed CPU and GPU reference.
 
 Use [verified migration](docs/CONTRACT.md#migration-between-cpu-and-cuda) when changing providers at a checkpoint. The destination replays a separate reference trajectory before accepting the saved simulation.
 

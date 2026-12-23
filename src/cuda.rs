@@ -1,15 +1,16 @@
-//! Resident paired provider adapted from verification/w01/src/gpu.rs at 26231f6.
+//! Resident chain provider adapted from verification/w01/src/gpu.rs at 26231f6.
 //! The plan owns compiled code. Each run owns its stream, graph and checked storage.
 #![allow(unsafe_code)]
 
 use crate::{
-    Error,
-    compute::{DevicePair, PairFactory, PairField},
+    BathStep, Error,
+    compute::{DeviceBindings, DeviceBlock, Field, ReductionKey, Transition},
+    math::random::CudaEvents,
 };
 use cudarc::{
     driver::{
-        CudaContext, CudaFunction, CudaGraph, CudaSlice, CudaStream, LaunchConfig, PushKernelArg,
-        sys,
+        CudaContext, CudaFunction, CudaGraph, CudaModule, CudaSlice, CudaStream, LaunchConfig,
+        PushKernelArg, sys,
     },
     nvrtc::{CompileOptions, compile_ptx_with_opts},
 };
@@ -17,7 +18,7 @@ use std::sync::Arc;
 
 use std::cell::RefCell;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
-fn provider(error: Box<dyn std::error::Error>) -> Error {
+pub(super) fn provider(error: Box<dyn std::error::Error>) -> Error {
     Error::Provider(error.to_string())
 }
 
@@ -26,14 +27,14 @@ pub(super) const MAX_LENGTH: usize = 1_073_741_823;
 const PERIOD: u64 = 64;
 
 /// Four full arrays, two partial-sum arrays and a sticky 32-bit error flag.
-pub(super) fn storage(n: usize) -> crate::Result<usize> {
+fn storage(n: usize) -> crate::Result<usize> {
     n.checked_mul(32)
         .and_then(|b| n.div_ceil(256).checked_mul(16)?.checked_add(b))
         .and_then(|b| b.checked_add(4))
         .ok_or(Error::SizeOverflow)
 }
 /// Each block writes one partial sum. The CUDA tree uses exactly 256 threads.
-fn config(n: i32) -> LaunchConfig {
+pub(super) fn config(n: i32) -> LaunchConfig {
     LaunchConfig {
         grid_dim: (u32::try_from(n).unwrap().div_ceil(256), 1, 1),
         block_dim: (256, 1, 1),
@@ -41,12 +42,72 @@ fn config(n: i32) -> LaunchConfig {
     }
 }
 
-/// Compile once for the granted device. Only trusted, versioned kernels enter NVRTC.
-pub(super) fn prepare(mass: f64, tether: f64, dt: f64) -> crate::Result<PairFactory<f64>> {
-    compile(mass, tether, dt).map_err(provider)
+type Create =
+    Arc<dyn Fn(&[f64], &[f64], f64, Option<(u64, u64)>) -> crate::Result<Gpu> + Send + Sync>;
+
+/// Offer the complete chain only when the declared sampler allows it.
+pub(super) fn offer(
+    transition: Transition,
+    key: &ReductionKey<f64>,
+    (x, v, c): (&Field<f64>, &Field<f64>, &Field<f64>),
+    (mass, tether, dt): (f64, f64, f64),
+    thermal: Option<(CudaEvents<'_>, BathStep)>,
+) -> crate::Result<Transition> {
+    let n = x.shape()[0];
+    if n > MAX_LENGTH {
+        return Ok(transition);
+    }
+    let (name, bytes) = if thermal.is_some() {
+        (
+            "cuda-baoab",
+            storage(n)?
+                .checked_add(size_of::<u64>())
+                .ok_or(Error::SizeOverflow)?,
+        )
+    } else {
+        ("cuda-rk4", storage(n)?)
+    };
+    let mut fields = DeviceBindings::<Gpu>::new(name, n, bytes);
+    let q = fields.state(x, [n], |g| g.read(&g.q))?;
+    let u = fields.state(v, [n], |g| g.read(&g.v))?;
+    let coupling = fields.input(c, [])?;
+    fields.reduction(key, (x, v, c), Gpu::reduce)?;
+    let (bath, clock) = if let Some((events, rule)) = thermal {
+        let clock = events.register(&mut fields, Gpu::clock)?;
+        (
+            Some(bath_source(&events, rule, crate::math::BAOAB_CUDA)),
+            Some(clock),
+        )
+    } else {
+        (None, None)
+    };
+    transition.with_device_block(
+        fields,
+        move || compile(mass, tether, dt, bath.as_deref()).map_err(provider),
+        move |create, data| {
+            let event = match &clock {
+                Some((seed, tick)) => Some((data.get(seed)?[0], data.get(tick)?[0])),
+                None => None,
+            };
+            create(data.get(&q)?, data.get(&u)?, data.get(&coupling)?[0], event)
+        },
+    )
 }
 
-fn compile(mass: f64, tether: f64, dt: f64) -> Result<PairFactory<f64>> {
+/// Both integrators use the same prepared coefficients and sampler.
+pub(super) fn bath_source(events: &CudaEvents<'_>, bath: BathStep, kernel: &str) -> String {
+    let (decay, scale) = bath.coefficients();
+    format!(
+        "{}\n{}\n__device__ __forceinline__ double bath(double u,double z) {{\n\
+            const double mean = {decay:.17e} * u;\n\
+            return {scale:.17e} == 0.0 ? mean : mean + {scale:.17e} * z;\n}}\n{kernel}",
+        crate::math::random::INDEXED_CUDA,
+        events.source()
+    )
+}
+
+/// Compile trusted operation code with the same arithmetic on every chain path.
+pub(super) fn load(source: String) -> Result<(Arc<CudaContext>, Arc<CudaModule>)> {
     // SAFETY: probe the same installed driver and NVRTC libraries cudarc will load.
     if !unsafe { sys::is_culib_present() && cudarc::nvrtc::sys::is_culib_present() } {
         return Err("CUDA driver or NVRTC unavailable".into());
@@ -59,11 +120,6 @@ fn compile(mass: f64, tether: f64, dt: f64) -> Result<PairFactory<f64>> {
     unsafe {
         ctx.disable_event_tracking();
     }
-    let source = format!(
-        "#define MASS {mass:.17e}\n#define TETHER {tether:.17e}\n{}\n{}",
-        include_str!("law.cu"),
-        crate::math::RK4_CUDA
-    );
     let ptx = compile_ptx_with_opts(
         source,
         CompileOptions {
@@ -75,16 +131,44 @@ fn compile(mass: f64, tether: f64, dt: f64) -> Result<PairFactory<f64>> {
         },
     )?;
     let module = ctx.load_module(ptx)?;
-    let step = module.load_function("step")?;
+    Ok((ctx, module))
+}
+
+/// Compile once for the granted device. Only trusted, versioned kernels enter NVRTC.
+fn compile(mass: f64, tether: f64, dt: f64, bath: Option<&str>) -> Result<Create> {
+    let source = format!(
+        "#define MASS {mass:.17e}\n#define TETHER {tether:.17e}\n{}\n{}",
+        include_str!("law.cu"),
+        bath.unwrap_or(crate::math::RK4_CUDA)
+    );
+    let (ctx, module) = load(source)?;
+    let (step, kick) = if bath.is_some() {
+        (
+            module.load_function("baoa")?,
+            Some(module.load_function("last_kick")?),
+        )
+    } else {
+        (module.load_function("step")?, None)
+    };
     let energy = module.load_function("energy")?;
     let total = module.load_function("total")?;
-    Ok(Arc::new(move |q, v, c| {
-        let create = || -> Result<Box<dyn DevicePair<f64>>> {
+    Ok(Arc::new(move |q, v, c, event| {
+        let create = || -> Result<Gpu> {
             let stream = ctx.new_stream()?;
             let n = i32::try_from(q.len())?;
             let blocks = q.len().div_ceil(256);
             let mut gpu = Gpu {
                 graph: None,
+                bath: match (&kick, event) {
+                    (Some(kick), Some((seed, tick))) => Some(Thermal {
+                        kick: kick.clone(),
+                        seed,
+                        next: stream.clone_htod(&[tick])?,
+                        remaining: u64::MAX - tick,
+                    }),
+                    (None, None) => None,
+                    _ => return Err("incompatible event fields".into()),
+                },
                 step: step.clone(),
                 energy: energy.clone(),
                 total: total.clone(),
@@ -116,15 +200,25 @@ fn compile(mass: f64, tether: f64, dt: f64) -> Result<PairFactory<f64>> {
                 gpu.stream.synchronize()?;
                 gpu.graph = Some(graph);
             }
-            Ok(Box::new(gpu))
+            Ok(gpu)
         };
         create().map_err(provider)
     }))
 }
 
+/// The graph captures the address of next. It reads a new coordinate
+/// on every replay. Remaining capacity permits one overflow check per batch.
+struct Thermal {
+    kick: CudaFunction,
+    seed: u64,
+    next: CudaSlice<u64>,
+    remaining: u64,
+}
+
 /// Drop the graph before its functions and buffers. All reads synchronize this stream.
 struct Gpu {
     graph: Option<CudaGraph>,
+    bath: Option<Thermal>,
     step: CudaFunction,
     energy: CudaFunction,
     total: CudaFunction,
@@ -143,24 +237,56 @@ struct Gpu {
 
 impl Gpu {
     fn dispatch(&mut self) -> Result<()> {
-        // SAFETY: four distinct n-element double buffers, then int, two doubles and a single u32
-        // match step's ABI. Each 256-thread block owns 254 output elements. Its
-        // end lanes only supply stage neighbors. All input indices are clamped.
-        unsafe {
-            self.stream
-                .launch_builder(&self.step)
-                .arg(&self.q)
-                .arg(&self.v)
-                .arg(&mut self.next_q)
-                .arg(&mut self.next_v)
-                .arg(&self.n)
-                .arg(&self.c)
-                .arg(&self.dt)
-                .arg(&mut self.failed)
-                .launch(LaunchConfig {
-                    grid_dim: (u32::try_from(self.n)?.div_ceil(254), 1, 1),
-                    ..config(self.n)
-                })?;
+        if let Some(bath) = &mut self.bath {
+            let half = 0.5 * self.dt;
+            // SAFETY: baoa reads the two current arrays and a single u64
+            // coordinate. Only last_kick writes the coordinate. Each kernel
+            // checks i<n and owns its i-th output on this same stream.
+            unsafe {
+                self.stream
+                    .launch_builder(&self.step)
+                    .arg(&self.q)
+                    .arg(&self.v)
+                    .arg(&mut self.next_q)
+                    .arg(&mut self.next_v)
+                    .arg(&self.n)
+                    .arg(&self.c)
+                    .arg(&half)
+                    .arg(&bath.seed)
+                    .arg(&bath.next)
+                    .arg(&mut self.failed)
+                    .launch(config(self.n))?;
+                self.stream
+                    .launch_builder(&bath.kick)
+                    .arg(&self.next_q)
+                    .arg(&mut self.next_v)
+                    .arg(&self.n)
+                    .arg(&self.c)
+                    .arg(&half)
+                    .arg(&mut bath.next)
+                    .arg(&mut self.failed)
+                    .launch(config(self.n))?;
+            }
+        } else {
+            // SAFETY: four distinct n-element double buffers, then int, two doubles and a single u32
+            // match step's ABI. Each 256-thread block owns 254 output elements. Its
+            // end lanes only supply stage neighbors. All input indices are clamped.
+            unsafe {
+                self.stream
+                    .launch_builder(&self.step)
+                    .arg(&self.q)
+                    .arg(&self.v)
+                    .arg(&mut self.next_q)
+                    .arg(&mut self.next_v)
+                    .arg(&self.n)
+                    .arg(&self.c)
+                    .arg(&self.dt)
+                    .arg(&mut self.failed)
+                    .launch(LaunchConfig {
+                        grid_dim: (u32::try_from(self.n)?.div_ceil(254), 1, 1),
+                        ..config(self.n)
+                    })?;
+            }
         }
         self.odd = !self.odd;
         std::mem::swap(&mut self.q, &mut self.next_q);
@@ -185,7 +311,7 @@ impl Gpu {
         self.stream.memcpy_dtoh(&self.failed, &mut failed)?;
         self.stream.synchronize()?;
         if failed[0] != 0 {
-            return Err("non-finite RK4 output".into());
+            return Err("non-finite chain stage".into());
         }
         Ok(())
     }
@@ -227,9 +353,32 @@ impl Gpu {
     }
 }
 
-impl DevicePair<f64> for Gpu {
+impl DeviceBlock for Gpu {
     fn advance(&mut self, count: u64) -> crate::Result<()> {
-        self.execute(count).map_err(provider)
+        if self.bath.as_ref().is_some_and(|b| count > b.remaining) {
+            return Err(Error::StepOverflow);
+        }
+        self.execute(count).map_err(provider)?;
+        if let Some(bath) = &mut self.bath {
+            bath.remaining -= count;
+        }
+        Ok(())
+    }
+}
+impl Gpu {
+    fn clock(&self) -> crate::Result<u64> {
+        let bath = self.bath.as_ref().ok_or(Error::IncompatibleProvider)?;
+        let value = self
+            .stream
+            .clone_dtoh(&bath.next)
+            .map_err(|e| Error::Provider(e.to_string()))?;
+        self.stream
+            .synchronize()
+            .map_err(|e| Error::Provider(e.to_string()))?;
+        if value[0] != u64::MAX - bath.remaining {
+            return Err(Error::Kernel("event coordinate mismatch"));
+        }
+        Ok(value[0])
     }
     fn reduce(&self) -> crate::Result<f64> {
         let value = self.energy().map_err(provider)?;
@@ -239,12 +388,8 @@ impl DevicePair<f64> for Gpu {
             Err(Error::Kernel("non-finite site sum"))
         }
     }
-    fn read(&self, field: PairField) -> crate::Result<Vec<f64>> {
+    fn read(&self, input: &CudaSlice<f64>) -> crate::Result<Vec<f64>> {
         let read = || -> Result<Vec<f64>> {
-            let input = match field {
-                PairField::First => &self.q,
-                PairField::Second => &self.v,
-            };
             let values = self.stream.clone_dtoh(input)?;
             self.stream.synchronize()?;
             Ok(values)
