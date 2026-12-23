@@ -1,20 +1,21 @@
-//! Independently usable physical state, laws, interactions and evolution.
-//!
-//! Numerical objects and execution use the unchanged staged-math lifecycle.
-//! See the repository's docs/CONTRACT.md for scientific and ownership contracts.
-//! Implementation modules are not extension points:
-//!
-//! ```compile_fail
-//! use staged_physics::native::IntegerKind;
-//! ```
-pub mod evolution;
-pub mod interaction;
-pub mod law;
-pub mod model;
-mod native;
-pub mod observable;
-pub mod prelude;
-pub mod state;
-/// The underlying mathematical API, with the original type identities.
+//! Physical laws and typed state for the open, tethered spring chain.
+//! The standalone spring law needs no execution context.
+
+mod spring;
+pub use spring::{InvalidStiffness, LinearSpring};
+/// Shared mathematical types, including the selected runtime when enabled.
 pub use staged_math as math;
-pub use staged_math::{Error, ErrorKind, Result};
+
+#[cfg(feature = "chain")]
+mod chain;
+#[cfg(feature = "chain")]
+mod state;
+#[cfg(feature = "chain")]
+pub use chain::{Dynamics, SpringChain};
+#[cfg(feature = "chain")]
+pub use math::{Axis, Error, Result, RungeKutta4, compute};
+#[cfg(feature = "chain")]
+pub use state::{
+    Convention, Dimensional, Dimensionless, Displacement, Mass, Model, Stiffness, TimeStep,
+    Velocity,
+};

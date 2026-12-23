@@ -1,94 +1,28 @@
-# Physical contract and qualification scope
+# Open spring chain
 
-Approved scope: physical contracts, independently usable layers and focused working
-components for OmniFluid, DSES and Fandong. The three project numerical cores now compose these layers. Performance/release
-qualification remains a separate gate; numerical migration does not establish a
-production campaign cutover.
+## Data and physical roles
 
-## Ownership and independent layers
+Select `Model::declare(Dimensionless)` for reduced values or `Model::declare(Dimensional)` for typed parameters. In dimensional mode supply `Mass`, `Stiffness` and `TimeStep` in one consistent system of units. The caller chooses the scales. There is no automatic rescaling or implicit numeric conversion. Displacement and velocity are separate types in both modes. Bind finite binary64 field values in site order. Both declarations must use the same axis identity, even for equal lengths.
 
-Compute owns execution; math owns numerical domains, axes, storage, graphs,
-neighbor search, random mappings, binding, initialization and canonical codecs.
-Physics adds physical meanings, law admissibility, state invariants, interactions,
-physical evolution and observables. Projects own their specific scientific models,
-remodeling/target policies, masks and Ising mapping/campaign definitions. Scientific
-Workflow owns scheduling and experiment/artifact lifecycle.
+The [chain](../src/chain.rs) has a shared positive mass m and tether stiffness k, fixed at declaration. Each run supplies a nonnegative coupling c. All parameters and the positive step size must be finite. Reuse the prepared plan with c = 0 to run independent oscillators.
 
-Within physics: native/state have no upward imports; laws may use native/state;
-interactions may use native/state/law; evolution may use those lower layers;
-observables may use native/state/law; composed models may use all public lower
-layers. Internal code never imports the application prelude. Lower layers work
-without creating higher-layer types. Audits check import direction as well as Rust
-visibility, since pub(crate) alone cannot enforce sibling independence.
+## Dynamics and observations
 
-## Construction and effects
+For each site i, q′ is v. Start the force at −k qᵢ. Add c (qⱼ − qᵢ) for each adjacent site j in left-to-right order, then divide by m to obtain v′. At an open end the missing neighbor takes the endpoint value at that RK4 stage, contributing zero force. The integrator evaluates both fields from one starting state. A failed step publishes neither output.
 
-Physical components enter through `declare`. Parameter/state accessors return
-original mathematical handles; attach values using math's `with_initializer`,
-immediately via mutable accessors or later through an `Initializers` batch.
-Representation selection uses math's `with_representation`. There is no physical
-copy of the initializer, binding, observation, materialization or serialization API.
-Programs are ordinary math `UpdatePlan`s. Methods returning `Update` describe
-side effects without executing them. Laws use operation-first destination completion.
+The live energy sums ½ (m vᵢ² + k qᵢ² + c (qᵢ₊₁ − qᵢ)²) over sites. The last bond term is zero. This counts each connecting spring once. The math layer uses a fixed reduction tree with groups of 256. Retain `energy.at_initialization()` to preserve an independent scalar for each run. Observing energy never advances the state.
 
-Kinetic and Ising reductions also convert into math's `ObservationDefinition`.
-`PreparedState::prepare_observation` or `PreparedStateProgram::prepare_observation`
-binds their live inputs once; `run.observe(&measurement)` evaluates on demand,
-without committing a result or advancing evolution. Per-run derived workspace
-initializes on the first request. Ising's read-only result uses the checked i128
-working range; input ABIs remain independent. Ordinary `write_result_to` remains
-the composition for an explicitly retained energy owner.
+The [tests](../tests/chain.rs) use the [independent discrete solver](../verification/w01/src/reference.rs) at every step through step 64, including a 257-site case with a partial reduction block. They also check checkpoint replay and the three-site continuous solution at t = 1 through the same discrete reference at 16, 32 and 64 steps. The library and [example](../examples/spring_chain.rs) have no dependency on the solver.
 
-Physical kernels revalidate schemas and required physical domains after explicit
-math edits. Coupled results validate before publication. Numerical failure poisons
-the run under math's contract; no general rollback for backend commit failure is
-claimed. Ordered effects see previous writes; simultaneous effects share starting
-state. Ordered categorical events remain ordered within their effect boundary.
-Inverse mass is authoritative, avoiding inconsistent stored mass pairs. Checkpoints
-retain clocks, stochastic coordinates, topology and ordered vacancy reuse history; initializers never rerun on restore.
+## Full W01 comparisons
 
-## Representations, units and indices
+Run the checker from a committed checkout. It builds the example in release mode with native CPU instructions, pins it to logical CPU 2 and checks the compact and large cases from the [W01 protocol](../verification/w01/README.md). It compares every energy reading and the digest of the entire little-endian payload, including both final fields, to the [native record](verification/w01-native.json). The optional second command repeats the check with a fresh byte-for-byte comparison against the independent solver. Use new receipt names each time.
 
-Real physical values bind once to f32 by default or to required f64. No silent
-casts, hidden f64 filling or per-element dtype dispatch. Category labels, counts
-and endpoints bind independently from lifetime bounds; all 12 Integer ABIs are
-supported. Boolean fields remain Boolean. Exact integral Ising observations keep independent Integer ABIs and use checked
-i128 working arithmetic, with explicit range errors and no floating intermediary.
+```sh
+python3 tools/limited_run.py --record target/check.json -- python3 tools/check_w01.py target/result.json
 
-A consistent unit system is the caller's responsibility: position/rest length/box
-limits have length units, velocity length/time, acceleration length/time squared,
-inverse mass reciprocal mass, stiffness force/length, friction reciprocal time and
-thermal energy energy. No dimensional type algebra or inferred frame is claimed.
+python3 tools/limited_run.py --record target/oracle-build.json -- cargo build --locked --release --manifest-path verification/w01/Cargo.toml --target-dir target/w01/build
+python3 tools/limited_run.py --record target/compare.json -- python3 tools/check_w01.py target/compared.json --oracle target/w01/build/release/w01-native
+```
 
-Mathematical axes retain ordered labels, one-based by default. Explicitly named
-`endpoint_ordinals` inputs are zero-based native interoperability coordinates;
-these are never interpreted as mathematical labels. Kernel diagnostics explicitly
-mark native ordinals as zero-based. Shape order is
-[particle, component] or [edge/event, endpoint].
-
-Compatibility compares ordered element labels, not optional axis names. Names are
-local selection aids, as in math; independently named physical components compose
-when their index sets agree. Different element labels or order still error.
-
-## Backend and dependencies
-
-Declarations initialize no backend. `cpu` enables native execution; `cuda` forwards
-math's optional backend. Physical Rust kernels use CPU, including mixed fallback.
-Built-in math operations keep their own eligibility. Custom physical CUDA lowering
-is not implemented, and fallback is never reported as device execution.
-
-This development branch pins the coordinated MIT math Git revision, including
-the checked resident kernel and read-only observation boundaries. The previous
-registry release remains 0.2.1. Physics is unpublished;
-its current numerical, ergonomics and performance coverage is recorded in
-VERIFICATION.md. The normal prepared execution composition and legacy adapters
-have separate observation costs and qualification limits.
-The only additional direct dependency is num-traits 0.2.19, already used by math,
-for compile-time numeric bounds. There is no new runtime or worker pool.
-The coordinated math release replaces its yanked optional Serde pin with unyanked
-1.0.230. The numerical algorithms are unchanged by that pin update. Use the
-committed application lockfiles to reproduce all selected transitive versions.
-
-The [ergonomics contract](ERGONOMICS.md) applies composition and explicit effect
-ownership to every review round. Declaration edits, deferred effects, independent
-results, observations and in-place execution have distinct documented meanings.
+These checks cover deterministic binary64 arithmetic on a single CPU thread. They establish no timing bound or cross-device replay guarantee. A required GPU placement currently fails at preparation.

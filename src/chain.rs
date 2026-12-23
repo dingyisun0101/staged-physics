@@ -1,0 +1,137 @@
+//! Independent local and neighboring force contributions for the W01 chain.
+
+use crate::{
+    Convention, Displacement, Error, LinearSpring, Model, Result, RungeKutta4, Velocity,
+    compute::{Inputs, Measurement, Transition},
+    math::{NewObject, Real, ResultIn, Scalar, ThisObject},
+};
+use std::marker::PhantomData;
+
+/// Fixed numerical coefficients. The coupling strength remains a per-run input.
+#[derive(Clone, Copy)]
+struct Law {
+    mass: f64,
+    tether: LinearSpring,
+}
+
+impl Law {
+    /// In a missing neighbor slot the displacement repeats the local value.
+    #[inline]
+    fn acceleration(self, [left, x, right]: [f64; 3], c: f64) -> f64 {
+        let link = LinearSpring(c);
+        let local = self.tether.force(x);
+        let from_left = link.force(x - left);
+        let from_right = link.force(x - right);
+        (local + from_left + from_right) / self.mass
+    }
+    /// Assign each connecting spring to its left endpoint exactly once.
+    #[inline]
+    fn energy(self, [_left, x, right]: [f64; 3], v: f64, c: f64) -> f64 {
+        0.5 * (self.mass * (v * v)
+            + self.tether.twice_potential(x)
+            + LinearSpring(c).twice_potential(right - x))
+    }
+}
+
+/// An open chain with a local spring at every site and one spring per adjacent pair.
+/// It defines the law independently of the displacement and velocity fields.
+pub struct SpringChain<M: Convention> {
+    law: Law,
+    coupling: Scalar<Real>,
+    mode: PhantomData<M>,
+}
+impl<M: Convention> Model<M> {
+    /// Fix positive mass and restoring stiffness when declaring the equations.
+    pub fn spring_chain(&self, mass: M::Mass, tether: M::Stiffness) -> Result<SpringChain<M>> {
+        let mass = M::mass(mass);
+        let tether = M::stiffness(tether);
+        if !mass.is_finite() || mass <= 0.0 || !tether.is_finite() || tether <= 0.0 {
+            return Err(Error::Kernel(
+                "mass and tether stiffness must be finite and positive",
+            ));
+        }
+        Ok(SpringChain {
+            law: Law {
+                mass,
+                tether: LinearSpring(tether),
+            },
+            coupling: Scalar::declare()?,
+            mode: PhantomData,
+        })
+    }
+}
+
+impl<M: Convention> SpringChain<M> {
+    /// Bind a finite nonnegative connection stiffness. Zero decouples the sites.
+    pub fn bind_coupling(&self, inputs: &mut Inputs, c: M::Stiffness) -> Result<()> {
+        let link =
+            LinearSpring::new(M::stiffness(c)).map_err(|_| Error::Kernel("invalid coupling"))?;
+        self.coupling.bind(inputs, link.0)
+    }
+
+    /// Derive a live scalar without advancing either field. Retain its
+    /// at_initialization() handle for this run's original energy.
+    pub fn energy(&self, x: &Displacement<M>, v: &Velocity<M>) -> Result<Measurement<f64>> {
+        let law = self.law;
+        (&x.0, &v.0)
+            .result_in(NewObject)
+            .sum_sites(&self.coupling, move |window, speed, c| {
+                law.energy(window, speed, c)
+            })
+            .finish()
+    }
+
+    /// Declare the equations x' = v and v' = total force / mass before choosing the method.
+    ///
+    /// ```compile_fail
+    /// use staged_physics::{Axis,Displacement,Velocity,Dimensionless,Model};
+    /// let model=Model::declare(Dimensionless);
+    /// let chain=model.spring_chain(1.0,1.0).unwrap();
+    /// let axis=Axis::with_length(3).unwrap();
+    /// let mut q=Displacement::declare(&model,&axis).unwrap();
+    /// let mut v=Velocity::declare(&model,&axis).unwrap();
+    /// chain.dynamics(&mut v,&mut q).unwrap();
+    /// ```
+    pub fn dynamics<'a>(
+        &'a self,
+        x: &'a mut Displacement<M>,
+        v: &'a mut Velocity<M>,
+    ) -> Result<Dynamics<'a, M>> {
+        x.0.check_alignment(&v.0)?;
+        Ok(Dynamics { chain: self, x, v })
+    }
+}
+
+/// The open-chain equations and their authorized state, independent of the step size.
+pub struct Dynamics<'a, M: Convention> {
+    chain: &'a SpringChain<M>,
+    x: &'a mut Displacement<M>,
+    v: &'a mut Velocity<M>,
+}
+impl<M: Convention> Dynamics<'_, M> {
+    /// Lower one prescribed step to a coupled transition using the declared method.
+    pub fn integrate(self, method: RungeKutta4, step: M::Step) -> Result<Transition> {
+        let law = self.chain.law;
+        self.x.0.simultaneous_with(&mut self.v.0, |pair| {
+            pair.result_in(ThisObject)
+                .integrate(
+                    method,
+                    M::step(step),
+                    &self.chain.coupling,
+                    move |window, c| law.acceleration(window, c),
+                )
+                .finish()
+        })
+    }
+}
+
+#[test]
+fn initial_acceleration_at_open_ends() {
+    let law = Law {
+        mass: 1.0,
+        tether: LinearSpring(1.0),
+    };
+    let windows = [[1.0, 1.0, 0.0], [1.0, 0.0, 0.0], [0.0; 3]];
+    assert_eq!(windows.map(|w| law.acceleration(w, 1.0)), [-2.0, 1.0, 0.0]);
+    assert_eq!(windows.map(|w| law.acceleration(w, 0.0)), [-1.0, 0.0, 0.0]);
+}

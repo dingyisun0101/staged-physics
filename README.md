@@ -1,42 +1,30 @@
 # staged-physics
 
-The [W01 reference and native baselines](verification/w01/README.md) cover the refactor’s first spring-chain workload. The library described below is the earlier implementation. The reference is independent of that library.
+The first model on the refactor branch is an open chain of masses and springs. Declare displacement and velocity on a common site axis, choose the law and integrator, then prepare once. Each run binds its own initial values and coupling strength.
 
-Composable physical state, laws, interactions and evolution over staged mathematics.
-MIT licensed; independent repository. The physical layers support the migrated
-OmniFluid, DSES and Fandong numerical cores. Qualification receipts distinguish
-focused correctness, downstream comparisons, measured performance and remaining
-production Workflow integration limits.
+The default build provides [Hooke's law](src/spring.rs) without an execution context. Enable `chain` for typed state, live and initial energy, and fixed-step classical RK4. The [complete example](examples/spring_chain.rs) uses only the physics crate directly. Its lower libraries are pinned in the [manifest](Cargo.toml) and [lockfile](Cargo.lock).
 
-Each layer is independently usable. A spring law needs no particle system; an
-observable needs no integrator. Composed models reuse the same public lower-layer
-operations. Physics has no worker pool, numeric storage engine or duplicate codec.
+```rust
+let chain = model.spring_chain(1.0, 1.0)?;
+let energy = chain.energy(&q, &v)?;
+let initial = energy.at_initialization();
+let evolution = chain
+    .dynamics(&mut q, &mut v)?
+    .integrate(RungeKutta4, 1.0 / 64.0)?;
+let program = Program::declare()
+    .transition(evolution)
+    .retain(&initial)
+    .retain(&energy);
+```
 
-Start with `use staged_physics::prelude::*;`. Enable only the families needed:
-`particles`, `categorical`, `networks`, `stochastic`. `cpu` enables numerical execution;
-`cuda` forwards math's optional backend. The dense linear spring model uses math's
-automatic CPU/CUDA placement. Custom physics callbacks run on CPU. Ordinary
-users import no backend implementation crates.
+Run the three-site example and the [public API checks](tests/chain.rs) from the repository root on Linux with a user systemd session.
 
-- [Layer diagram and independent modules](docs/ARCHITECTURE.md)
-- [Layer, ownership and lifecycle contract](docs/CONTRACT.md)
-- [Equations, conventions and scientific correspondence](docs/MODEL.md)
-- [User API and direct/composed examples](docs/TUTORIAL.md)
-- [Composition and effect ownership](docs/ERGONOMICS.md)
-- [Coverage and qualification](docs/VERIFICATION.md)
-- [Independent stack review and fixes](docs/STACK-REVIEW-FIXES.md)
+```sh
+python3 tools/limited_run.py --record target/demo.json -- cargo run --locked --release --features chain --example spring_chain
+python3 tools/limited_run.py --record target/tests.json -- cargo test --locked --all-features
+python3 tools/check_docs.py
+```
 
-Development pins an exact staged-math Git revision, which selects one exact
-staged-compute revision. This crate is not yet published. Build with the committed
-lockfile to retain qualified dependency versions. Earlier registry/package receipts
-describe their recorded sources; they do not qualify this development tree for
-registry publication.
-Repository development uses Rust 1.100.1, pinned in `rust-toolchain.toml`;
-the minimum supported Rust version remains 1.97.
-The prepared execution pattern passes the rough performance gate; the preserved
-legacy adapter's per-step host projection cost is documented separately.
+See the [model contract and full comparison commands](docs/CONTRACT.md). The staged implementation currently runs on one CPU thread. The [independent native fixture](verification/w01/README.md) also has multicore and CUDA implementations. Its measurements describe those native implementations only.
 
-
-[Performance qualification](docs/PERFORMANCE.md) lists the opt-in operation and
-project workloads, setup and observation cadence, actual backend reporting and
-remaining adapter limits.
+The [previous library](legacy/README.md) is archived outside the active workspace. Neither it nor the independent solver is a runtime dependency.

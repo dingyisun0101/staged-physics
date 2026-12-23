@@ -1,0 +1,56 @@
+[package]
+name = "staged-physics"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+description = "Composable physical state, laws, interactions and evolution over staged mathematics"
+license = "MIT"
+repository = "https://github.com/dingyisun0101/staged-physics"
+readme = "README.md"
+publish = false
+
+[features]
+default = []
+particles = ["staged-math/tensor", "staged-math/structures", "staged-math/matrix-products"]
+categorical = ["staged-math/algorithms"]
+networks = ["staged-math/structures"]
+stochastic = ["staged-math/algorithms"]
+cpu = ["staged-math/cpu"]
+cuda = ["cpu", "staged-math/cuda"]
+serde = ["staged-math/serde"]
+sparse = ["staged-math/sparse"]
+
+[dependencies]
+staged-math = { version = "=0.2.1", git = "https://github.com/dingyisun0101/staged-math", rev = "bee204c9946d732e0f8b1ce9cdf5b8a8020ad08a", default-features = false, features = ["deferred"] }
+num-traits = { version = "=0.2.19", default-features = false, features = ["std"] }
+
+[lints.rust]
+missing_docs = "deny"
+unsafe_code = "forbid"
+
+[workspace]
+resolver = "3"
+
+[[example]]
+name = "law"
+required-features = ["cpu"]
+
+[[example]]
+name = "particles"
+required-features = ["cpu", "particles"]
+
+[[example]]
+name = "automatic_springs"
+required-features = ["cpu", "particles"]
+
+[[example]]
+name = "categorical"
+required-features = ["cpu", "categorical"]
+
+[[example]]
+name = "network"
+required-features = ["cpu", "networks"]
+
+[[example]]
+name = "performance"
+required-features = ["cpu", "particles", "categorical", "networks", "stochastic"]
