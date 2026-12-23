@@ -66,7 +66,7 @@ const TILE: usize = 8192;
 
 /// Resident inputs, scratch and energy partials. Only the parallel candidate creates workers.
 pub(super) struct Cpu {
-    current: State,
+    pub(super) current: State,
     next: State,
     coupling: f64,
     period: usize,
@@ -95,7 +95,7 @@ impl Cpu {
 }
 
 /// Match the exact GPU addition tree even for a partially filled final block.
-fn reduce(mut values: [f64; 256]) -> f64 {
+pub(super) fn reduce(mut values: [f64; 256]) -> f64 {
     for half in [128, 64, 32, 16, 8, 4, 2, 1] {
         for i in 0..half {
             values[i] += values[i + half];

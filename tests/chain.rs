@@ -115,7 +115,7 @@ fn coupled_and_decoupled_trajectories_share_the_same_plan() -> Result<()> {
             let mut resumed = make_run(0.0)?;
             let mut first = make_run(c)?;
             first.execute_steps(9)?;
-            resumed.restore(&first.checkpoint())?;
+            resumed.restore(&first.checkpoint()?)?;
             resumed.execute_steps(55)?;
             assert_eq!(bits(&resumed.observe(q.field())?), bits(&expected.q));
             assert_eq!(bits(&resumed.observe(v.field())?), bits(&expected.v));
@@ -236,6 +236,167 @@ fn three_mass_solution_matches_each_resolution_of_the_modal_check() -> Result<()
             assert_eq!(bits(&run.observe(q.field())?), bits(&expected.q));
             assert_eq!(bits(&run.observe(v.field())?), bits(&expected.v));
         }
+    }
+    Ok(())
+}
+
+#[cfg(any(feature = "parallel", feature = "cuda"))]
+fn check_provider(context: ExecutionContext, expected_provider: &str) -> Result<()> {
+    for n in [1, 2, 3, 257, 16_389] {
+        let model = Model::declare(Dimensionless);
+        let axis = Axis::with_length(n)?;
+        let mut x = Displacement::declare(&model, &axis)?;
+        let mut v = Velocity::declare(&model, &axis)?;
+        let chain = model.spring_chain(1.0, 1.0)?;
+        let e = chain.energy(&x, &v)?;
+        let init = e.at_initialization();
+        let step = chain
+            .dynamics(&mut x, &mut v)?
+            .integrate(RungeKutta4, 1.0 / 64.0)?;
+        let program = Program::declare().transition(step).retain(&init).retain(&e);
+        let plan = program.prepare(&context)?;
+        assert_eq!(plan.provider(), expected_provider);
+        for c in [0.0, 1.0, 0.25] {
+            let mut state = State::initial(n);
+            let baseline = reference::energy(&state, c);
+            let mut data = Inputs::new();
+            x.bind(&mut data, state.q.clone())?;
+            v.bind(&mut data, state.v.clone())?;
+            chain.bind_coupling(&mut data, c)?;
+            let mut run = plan.instantiate(&data)?;
+            let mut resumed = plan.instantiate(data)?;
+            for count in [1, 1, 64, 3, 65] {
+                let saved = run.checkpoint()?;
+                run.execute_steps(count)?;
+                resumed.restore(&saved)?;
+                resumed.execute_steps(count)?;
+                for _ in 0..count {
+                    reference::step(&mut state, c, 1.0 / 64.0);
+                }
+                for result in [&run, &resumed] {
+                    assert_eq!(bits(&result.observe(x.field())?), bits(&state.q));
+                    assert_eq!(bits(&result.observe(v.field())?), bits(&state.v));
+                    assert_eq!(result.observe(&init)?.to_bits(), baseline.to_bits());
+                    assert_eq!(
+                        result.observe(&e)?.to_bits(),
+                        reference::energy(&state, c).to_bits()
+                    );
+                }
+            }
+        }
+        if n == 2 {
+            let mut data = Inputs::new();
+            x.bind(&mut data, [f64::MAX, -f64::MAX])?;
+            v.bind(&mut data, [1.0, 0.0])?;
+            chain.bind_coupling(&mut data, 1.0)?;
+            // Retained initial energy must itself be finite.
+            assert!(plan.instantiate(data).is_err());
+        }
+    }
+    Ok(())
+}
+
+#[cfg(feature = "parallel")]
+#[test]
+fn parallel_tiles_and_replay() -> Result<()> {
+    check_provider(
+        ExecutionContext::declare()
+            .cpu_workers(4.try_into().unwrap())?
+            .select_device(Required(Cpu)),
+        "rayon",
+    )
+}
+
+#[cfg(feature = "cuda")]
+#[test]
+#[ignore = "requires the CUDA driver, NVRTC and a GPU"]
+fn cuda_graph_and_replay() -> Result<()> {
+    use staged_physics::compute::Projection;
+    let context = ExecutionContext::declare()
+        .grant_gpu(Projection {
+            cpu_ps: 2000,
+            gpu_ps: 200,
+            cpu_fixed_ns: 0,
+            gpu_fixed_ns: 2000,
+        })
+        .select_device(Required(Gpu));
+    check_provider(context.clone(), "cuda-rk4")?;
+    let model = Model::declare(Dimensionless);
+    let axis = Axis::with_length(2)?;
+    let mut x = Displacement::declare(&model, &axis)?;
+    let mut v = Velocity::declare(&model, &axis)?;
+    let chain = model.spring_chain(1.0, 1.0)?;
+    let step = chain
+        .dynamics(&mut x, &mut v)?
+        .integrate(RungeKutta4, 1.0)?;
+    let plan = Program::declare().transition(step).prepare(&context)?;
+    let mut data = Inputs::new();
+    x.bind(&mut data, [f64::MAX, -f64::MAX])?;
+    v.bind(&mut data, [1.0, 0.0])?;
+    chain.bind_coupling(&mut data, 1.0)?;
+    let mut run = plan.instantiate(data)?;
+    let saved = run.checkpoint()?;
+    assert!(matches!(
+        run.execute_steps(64),
+        Err(Error::Execution {
+            completed_steps: 0,
+            ..
+        })
+    ));
+    assert_eq!(run.observe(x.field()), Err(Error::InvalidRun));
+    run.restore(&saved)?;
+    assert_eq!(run.observe(x.field())?, [f64::MAX, -f64::MAX]);
+    Ok(())
+}
+
+#[cfg(feature = "cuda")]
+#[test]
+#[ignore = "requires the CUDA driver, NVRTC and a GPU"]
+fn dimensional_gpu_matches_serial_and_respects_preferences() -> Result<()> {
+    use staged_physics::compute::{Automatic, Preferred, Projection};
+    let model = Model::declare(Dimensional);
+    let axis = Axis::with_length(513)?;
+    let mut x = Displacement::declare(&model, &axis)?;
+    let mut v = Velocity::declare(&model, &axis)?;
+    let chain = model.spring_chain(Mass(2.25), Stiffness(0.5))?;
+    let energy = chain.energy(&x, &v)?;
+    let step = chain
+        .dynamics(&mut x, &mut v)?
+        .integrate(RungeKutta4, TimeStep(0.025))?;
+    let program = Program::declare().transition(step).retain(&energy);
+    let context = ExecutionContext::declare().grant_gpu(Projection {
+        cpu_ps: 1000,
+        gpu_ps: 100,
+        cpu_fixed_ns: 0,
+        gpu_fixed_ns: 10000,
+    });
+    assert_eq!(program.prepare(&context)?.provider(), "host");
+    let mut data = Inputs::new();
+    let state = State::initial(513);
+    x.bind(&mut data, state.q)?;
+    v.bind(&mut data, state.v)?;
+    chain.bind_coupling(&mut data, Stiffness(0.3))?;
+    let mut cpu = program
+        .prepare(&context.clone().select_device(Automatic))?
+        .instantiate(&data)?;
+    let plan = program.prepare(&context.select_device(Preferred(Gpu)))?;
+    assert_eq!(plan.provider(), "cuda-rk4");
+    let mut gpu = plan.instantiate(data)?;
+    for count in [1, 63, 64] {
+        cpu.execute_steps(count)?;
+        gpu.execute_steps(count)?;
+        assert_eq!(
+            bits(&cpu.observe(x.field())?),
+            bits(&gpu.observe(x.field())?)
+        );
+        assert_eq!(
+            bits(&cpu.observe(v.field())?),
+            bits(&gpu.observe(v.field())?)
+        );
+        assert_eq!(
+            cpu.observe(&energy)?.to_bits(),
+            gpu.observe(&energy)?.to_bits()
+        );
     }
     Ok(())
 }

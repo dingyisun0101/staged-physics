@@ -170,3 +170,39 @@ impl Engine for Gpu {
         Ok(State { q, v })
     }
 }
+
+impl Gpu {
+    /// Exchange only the region that can reach the opposite partition before observation.
+    pub(super) fn exchange(&mut self, prefix: &mut State, cut: usize, width: usize) -> Result<()> {
+        for (field, remote) in [(&mut prefix.q, &mut self.q), (&mut prefix.v, &mut self.v)] {
+            self.stream
+                .memcpy_htod(&field[cut - width..cut], &mut remote.slice_mut(..width))?;
+            self.stream
+                .memcpy_dtoh(&remote.slice(width..2 * width), &mut field[cut..])?;
+        }
+        self.stream.synchronize()?;
+        Ok(())
+    }
+
+    /// Produce first-level partial sums for the owned suffix, skipping the halo.
+    pub(super) fn partials(&mut self, width: usize, out: &mut [f64]) -> Result<()> {
+        let n = self.n - i32::try_from(width)?;
+        let blocks = usize::try_from(n)?.div_ceil(256);
+        assert_eq!(blocks, out.len());
+        // SAFETY: views span the remaining n doubles, and sums has capacity for
+        // all blocks of the larger allocation. This uses the same energy ABI.
+        unsafe {
+            self.stream
+                .launch_builder(&self.energy)
+                .arg(&self.q.slice(width..))
+                .arg(&self.v.slice(width..))
+                .arg(&mut self.sums)
+                .arg(&n)
+                .arg(&self.c)
+                .launch(config(n))?;
+        }
+        self.stream.memcpy_dtoh(&self.sums.slice(..blocks), out)?;
+        self.stream.synchronize()?;
+        Ok(())
+    }
+}

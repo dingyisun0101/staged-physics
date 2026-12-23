@@ -25,7 +25,7 @@ python3 tools/limited_run.py --record target/oracle-build.json -- cargo build --
 python3 tools/limited_run.py --record target/compare.json -- python3 tools/check_w01.py target/compared.json --oracle target/w01/build/release/w01-native
 ```
 
-These checks cover deterministic binary64 arithmetic on a single CPU thread. They establish no timing bound or cross-device replay guarantee. A required GPU placement currently fails at preparation.
+These checks cover deterministic binary64 arithmetic on a single CPU thread. They establish no timing bound or cross-device replay guarantee. A required GPU placement without a grant fails at preparation.
 
 ## Verified single-thread results
 
@@ -39,3 +39,11 @@ The [comparison record](verification/w01-staged.json) identifies the [tested sou
 The record includes two additional runs after rebuilding with a fresh Cargo home. The rebuilt executable had a different file digest. Both runs reproduced both original numerical payload digests. For the three-site test, the maximum absolute errors at t = 1 with step 1/64 were 4.14 × 10⁻¹⁰ at c = 0 and 4.74 × 10⁻⁹ at c = 1.
 
 Five external consumers each declared one direct Git dependency. The compute consumer ran its own operations. Native math and the standalone spring used no compute provider. The tensor consumer exercised paired updates and reductions. The physics chain used the complete example. Cargo metadata confirmed that all library sources came from the pinned Git checkouts. The record includes their dependency chains and resource limits.
+
+## Placement and completion
+
+Use `ExecutionContext::declare().cpu_workers(count)?` with the `parallel` feature to grant a pool of nonzero size. With the `cuda` feature, `grant_gpu(projection)` enables the [resident implementation](../src/cuda.rs) for a single paired update with its own retained energy measurements. The grant must supply estimates for the granted resources. The [example](../examples/spring_chain.rs) uses the prior native W01 rates for sustained work. Select a required, preferred or automatic device independently of this grant. An unrelated retained operation prevents resident fusion. Observe fields and retained results by their original handles. A late device measurement must be included before preparation.
+
+The CPU workers advance disjoint output tiles from overlapping immutable inputs. A failed multi-step tile is recomputed as single steps to locate the first failure. The GPU binds the [physical force and energy](../src/law.cu) to the math kernels with contraction disabled. Compilation belongs to plan preparation. Each run gets private buffers, one stream and a 64-step graph. Odd entry states and residual steps use individual launches as needed. Each step can set a persistent error flag that is checked before returning from the batch. GPU failure invalidates the run and leaves its count at the last confirmed batch boundary. Use `run.checkpoint()?` before work that may need recovery, then `run.restore(&saved)?` to reconstruct the same plan's state.
+
+The [paired timing protocol](../verification/w01/QUALIFICATION.md) defines the CPU, GPU and combined grants and their acceptance tests. The [correctness tests](../tests/chain.rs) include opt-in hardware tests. The GPU path uses binary64 on device 0 with a CUDA 12.4-compatible driver and NVRTC runtime. All implementations use the same coupling input, observation periods and step size.

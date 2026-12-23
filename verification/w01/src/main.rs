@@ -3,6 +3,8 @@
 mod cpu;
 #[cfg(feature = "cuda")]
 mod gpu;
+#[cfg(feature = "cuda")]
+mod mixed;
 mod reference;
 
 use std::{
@@ -71,6 +73,8 @@ fn prepare(provider: &str, y: State, c: f64, period: usize) -> Result<Box<dyn En
     match provider {
         "oracle" => Ok(Box::new(Reference(y, c, period))),
         "cpu1" | "cpu4" => Ok(Box::new(cpu::Cpu::new(y, c, period, provider == "cpu4")?)),
+        #[cfg(feature = "cuda")]
+        "mixed" => Ok(Box::new(mixed::Mixed::new(y, c, period)?)),
         #[cfg(feature = "cuda")]
         "cuda" => Ok(Box::new(gpu::Gpu::new(y, c, period)?)),
         _ => Err(format!("unavailable provider {provider}").into()),

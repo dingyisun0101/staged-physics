@@ -19,3 +19,6 @@ pub use state::{
     Convention, Dimensional, Dimensionless, Displacement, Mass, Model, Stiffness, TimeStep,
     Velocity,
 };
+
+#[cfg(feature = "cuda")]
+mod cuda;

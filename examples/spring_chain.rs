@@ -8,6 +8,7 @@ use std::{
     env,
     fs::File,
     io::{BufWriter, Write},
+    time::Instant,
 };
 
 /// The same deterministic inputs as the independent native fixture, with checked conversion.
@@ -26,12 +27,17 @@ fn inputs(n: usize) -> (Vec<f64>, Vec<f64>) {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = env::args().skip(1).collect();
-    let (sites, steps, file) = match args.as_slice() {
+    let (backend, args) = match args.as_slice() {
+        [mode, provider, tail @ ..] if mode == "sample" => (provider.as_str(), tail),
+        rest => ("cpu1", rest),
+    };
+    let (sites, steps, file) = match args {
         [] => (3, 64, None),
         [case, path] if case == "compact" => (65_536, 2048, Some(path)),
         [case, path] if case == "large" => (1_048_576, 512, Some(path)),
         _ => return Err("expected no arguments or compact|large NEW_FILE".into()),
     };
+    let begin = Instant::now();
     let model = Model::declare(Dimensionless);
     let axis = Axis::with_length(sites)?;
     let mut q = Displacement::declare(&model, &axis)?;
@@ -46,9 +52,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .transition(evolution)
         .retain(&initial)
         .retain(&energy);
-    let context = ExecutionContext::declare().select_device(Required(Cpu));
+    let context = context(backend)?;
     let plan = program.prepare(&context)?;
 
+    let provider = plan.provider();
+    let costs = plan.projected_costs();
+    let storage = plan.storage_bytes();
     let mut data = Inputs::new();
     let (positions, velocities) = inputs(sites);
     q.bind(&mut data, positions)?;
@@ -56,7 +65,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     chain.bind_coupling(&mut data, 1.0)?;
     let mut run = plan.instantiate(data)?;
     let start = run.observe(&initial)?;
-    let mut energies = vec![start];
+    assert!(start.is_finite() && start > 0.0);
+    let mut energies = Vec::with_capacity(usize::try_from(steps / 64 + 1)?);
+    energies.push(start);
+    let ready = Instant::now();
     for _ in 0..steps / 64 {
         run.execute_steps(64)?;
         let current = run.observe(&energy)?;
@@ -65,14 +77,28 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         energies.push(current);
     }
+    let last = Instant::now();
     let positions = run.observe(q.field())?;
     let velocities = run.observe(v.field())?;
     assert_eq!(run.observe(&initial)?.to_bits(), start.to_bits());
     assert_eq!(run.completed_steps(), steps);
-    println!(
-        "{sites} sites, {steps} steps, energy {start} to {}",
-        energies.last().unwrap()
-    );
+    drop((run, plan, program, context, chain, q, v));
+    let end = Instant::now();
+    eprintln!("provider={provider} projection_ps={costs:?} storage_bytes={storage}");
+    if file.is_some() {
+        println!(
+            "{} {} {} {}",
+            (ready - begin).as_nanos(),
+            (last - ready).as_nanos(),
+            (end - last).as_nanos(),
+            (end - begin).as_nanos()
+        );
+    } else {
+        println!(
+            "{sites} sites, {steps} steps, energy {start} to {}",
+            energies.last().unwrap()
+        );
+    }
     if let Some(path) = file {
         let mut out = BufWriter::new(File::create_new(path)?);
         for x in energies.iter().chain(&positions).chain(&velocities) {
@@ -83,4 +109,33 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("q = {positions:?}\nv = {velocities:?}");
     }
     Ok(())
+}
+
+/// W01 projections come from the earlier native baseline on the qualification host.
+/// The fixed GPU term covers graph dispatch and the scheduled scalar readback.
+fn context(backend: &str) -> Result<ExecutionContext, Box<dyn std::error::Error>> {
+    let context = ExecutionContext::declare();
+    match backend {
+        "cpu1" => Ok(context.select_device(Required(Cpu))),
+        #[cfg(feature = "parallel")]
+        "cpu4" => Ok(context
+            .cpu_workers(4.try_into()?)?
+            .select_device(Required(Cpu))),
+        #[cfg(all(feature = "cuda", feature = "parallel"))]
+        "cuda" | "automatic" => {
+            use staged_physics::compute::{Automatic, Gpu, Projection};
+            let context = context.grant_gpu(Projection {
+                cpu_ps: 520,
+                gpu_ps: 195,
+                cpu_fixed_ns: 3000,
+                gpu_fixed_ns: 1000,
+            });
+            if backend == "cuda" {
+                Ok(context.select_device(Required(Gpu)))
+            } else {
+                Ok(context.cpu_workers(4.try_into()?)?.select_device(Automatic))
+            }
+        }
+        _ => Err(format!("unsupported provider or disabled feature {backend}").into()),
+    }
 }

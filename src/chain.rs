@@ -38,6 +38,7 @@ impl Law {
 pub struct SpringChain<M: Convention> {
     law: Law,
     coupling: Scalar<Real>,
+    key: crate::compute::PairCapability<f64>,
     mode: PhantomData<M>,
 }
 impl<M: Convention> Model<M> {
@@ -56,6 +57,7 @@ impl<M: Convention> Model<M> {
                 tether: LinearSpring(tether),
             },
             coupling: Scalar::declare()?,
+            key: Default::default(),
             mode: PhantomData,
         })
     }
@@ -79,6 +81,7 @@ impl<M: Convention> SpringChain<M> {
                 law.energy(window, speed, c)
             })
             .finish()
+            .map(|m| m.with_device_reduction(&self.key))
     }
 
     /// Declare the equations x' = v and v' = total force / mass before choosing the method.
@@ -112,16 +115,39 @@ impl<M: Convention> Dynamics<'_, M> {
     /// Lower one prescribed step to a coupled transition using the declared method.
     pub fn integrate(self, method: RungeKutta4, step: M::Step) -> Result<Transition> {
         let law = self.chain.law;
-        self.x.0.simultaneous_with(&mut self.v.0, |pair| {
-            pair.result_in(ThisObject)
-                .integrate(
-                    method,
-                    M::step(step),
-                    &self.chain.coupling,
-                    move |window, c| law.acceleration(window, c),
-                )
-                .finish()
-        })
+        let dt = M::step(step);
+        let transition = self.x.0.simultaneous_with(&mut self.v.0, |pair| {
+            if law.mass == 1.0 && law.tether.0 == 1.0 {
+                // The unit law has no division. Specialize at declaration, never per site.
+                pair.result_in(ThisObject)
+                    .integrate(method, dt, &self.chain.coupling, |[l, x, r], c| {
+                        -x + c * (l - x) + c * (r - x)
+                    })
+                    .finish()
+            } else {
+                pair.result_in(ThisObject)
+                    .integrate(method, dt, &self.chain.coupling, move |window, c| {
+                        law.acceleration(window, c)
+                    })
+                    .finish()
+            }
+        })?;
+        #[cfg(feature = "cuda")]
+        let transition = {
+            let n = self.x.0.axis().length();
+            if n <= crate::cuda::MAX_LENGTH {
+                transition.with_device_pair(
+                    &self.chain.key,
+                    (self.x.field(), self.v.field(), self.chain.coupling.field()),
+                    "cuda-rk4",
+                    crate::cuda::storage(n)?,
+                    move || crate::cuda::prepare(law.mass, law.tether.0, dt),
+                )?
+            } else {
+                transition
+            }
+        };
+        Ok(transition)
     }
 }
 

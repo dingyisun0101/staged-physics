@@ -11,13 +11,16 @@ publish = false
 [features]
 default = []
 chain = ["staged-math/tensor"]
+parallel = ["chain", "staged-math/parallel"]
+cuda = ["chain", "staged-math/cuda", "dep:cudarc"]
 
 [dependencies]
-staged-math = { git = "https://github.com/dingyisun0101/staged-math", rev = "6b0b9e7e8c7111c495303bbb3cce32a20278c3a0", default-features = false }
+cudarc = { version = "=0.19.10", optional = true, default-features = false, features = ["std", "nvrtc", "driver", "dynamic-loading", "cuda-12040"] }
+staged-math = { git = "https://github.com/dingyisun0101/staged-math", rev = "83c50e93e856a25ebf1ca638c973868d08fcd370", default-features = false }
 
 [lints.rust]
 missing_docs = "deny"
-unsafe_code = "forbid"
+unsafe_code = "deny"
 
 [workspace]
 exclude = ["legacy", "verification/w01"]
