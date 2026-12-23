@@ -40,6 +40,24 @@ The record includes two additional runs after rebuilding with a fresh Cargo home
 
 Five external consumers each declared one direct Git dependency. The compute consumer ran its own operations. Native math and the standalone spring used no compute provider. The tensor consumer exercised paired updates and reductions. The physics chain used the complete example. Cargo metadata confirmed that all library sources came from the pinned Git checkouts. The record includes their dependency chains and resource limits.
 
+## Regression after the math expansion
+
+The [deterministic comparison](verification/w01-math.json) checks [physics](https://github.com/dingyisun0101/staged-physics/tree/108e2122dd238bdf5115a4cb0aa359fff796f6ed) with [math](https://github.com/dingyisun0101/staged-math/tree/cf741ee37b93a8be15388c78bdf3a3dd02553068) and [compute](https://github.com/dingyisun0101/staged-compute/tree/1e864efebc4c92749696da6abc8683cfaa494f1c). Both full single-thread workloads matched a fresh independent solver byte for byte. Four CPU workers, required CUDA and automatic selection each reproduced the same output digest for each workload. Automatic selected CUDA both times. Seven independent consumers resolved their libraries from Git. Native math used no compute dependency.
+
+To repeat the provider checks, use the single-thread reference procedure above. Build the example with all features, native CPU instructions and one release code generation unit. Run each supported mode on the qualification host with the CUDA runtime available. Use a fresh output directory for every run.
+
+```sh
+RUSTFLAGS=-Ctarget-cpu=native CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 cargo build --locked --release --all-features --example spring_chain
+for case in compact large; do
+    for mode in cpu4 cuda automatic; do
+        taskset -c 0,2,4,6 target/release/examples/spring_chain sample "$mode" "$case" "$case-$mode.bin"
+        sha256sum "$case-$mode.bin"
+    done
+done
+```
+
+Check the printed provider and the digest against the comparison record. The [paired timing results](W01-RESULTS.md) apply to their recorded revisions. This regression covers numerical correctness only.
+
 ## Placement and completion
 
 Use `ExecutionContext::declare().cpu_workers(count)?` with the `parallel` feature to grant a pool of nonzero size. With the `cuda` feature, `grant_gpu(projection)` enables the [resident implementation](../src/cuda.rs) for a single paired update with its own retained energy measurements. The grant must supply estimates for the granted resources. The [example](../examples/spring_chain.rs) uses the prior native W01 rates for sustained work. Select a required, preferred or automatic device independently of this grant. An unrelated retained operation prevents resident fusion. Observe fields and retained results by their original handles. A late device measurement must be included before preparation.

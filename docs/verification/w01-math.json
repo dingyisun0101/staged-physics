@@ -1,0 +1,145 @@
+{
+  "host": {
+    "source_commit": "108e2122dd238bdf5115a4cb0aa359fff796f6ed",
+    "scope": "single CPU thread, correctness only",
+    "logical_cpu": 2,
+    "cpu": "13th Gen Intel(R) Core(TM) i9-13900KF",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+    "rustflags": "-Ctarget-cpu=native",
+    "lock_sha256": "49578c609bdc2b40e7ac0713c4d8ccd9f9211ddbe0ab35a79c8a7537c901ef56",
+    "executable_sha256": "345dd6fa587c8a17a7e2c7364b48ac76112f5a512134050c04de6d0db38918b8",
+    "reference_record_sha256": "a5244bc68f591cc6bc9bdf76d30053d43cc0e4fb20f267d14822e96c21067a68",
+    "oracle_executable_sha256": "629ac38380bd2695af4b35a22a46d9666058613893951bd8115a7888fe93ccb2",
+    "dt": 0.015625,
+    "energy_period": 64,
+    "cases": {
+      "compact": {
+        "sites": 65536,
+        "steps": 2048,
+        "energy_count": 33,
+        "final_field_values": 131072,
+        "max_relative_energy_drift": 1.187737130869948e-08,
+        "payload_sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac",
+        "matches_archived_digest_and_trace": true,
+        "matches_fresh_reference_bytes": true
+      },
+      "large": {
+        "sites": 1048576,
+        "steps": 512,
+        "energy_count": 9,
+        "final_field_values": 2097152,
+        "max_relative_energy_drift": 2.9695572667520764e-09,
+        "payload_sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f",
+        "matches_archived_digest_and_trace": true,
+        "matches_fresh_reference_bytes": true
+      }
+    }
+  },
+  "other_providers": [
+    {
+      "workload": "compact",
+      "selection": "cpu4",
+      "provider": "rayon",
+      "payload_sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+    },
+    {
+      "workload": "compact",
+      "selection": "cuda",
+      "provider": "cuda-rk4",
+      "payload_sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+    },
+    {
+      "workload": "compact",
+      "selection": "automatic",
+      "provider": "cuda-rk4",
+      "payload_sha256": "42eaac5349286dba36f9977fb12c2b7f3fee65ae871a8b081549ed0ea0d38dac"
+    },
+    {
+      "workload": "large",
+      "selection": "cpu4",
+      "provider": "rayon",
+      "payload_sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+    },
+    {
+      "workload": "large",
+      "selection": "cuda",
+      "provider": "cuda-rk4",
+      "payload_sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+    },
+    {
+      "workload": "large",
+      "selection": "automatic",
+      "provider": "cuda-rk4",
+      "payload_sha256": "60d6168dfdbe8edf79f4134edd4dccd46964ad5329918d1628b5e8a08f5db15f"
+    }
+  ],
+  "consumers": {
+    "compute": {
+      "direct": "staged-compute",
+      "features": [],
+      "resolved_libraries": {
+        "staged-compute": "1e864efebc4c92749696da6abc8683cfaa494f1c"
+      }
+    },
+    "math": {
+      "direct": "staged-math",
+      "features": [],
+      "resolved_libraries": {
+        "staged-math": "cf741ee37b93a8be15388c78bdf3a3dd02553068"
+      }
+    },
+    "math-deferred": {
+      "direct": "staged-math",
+      "features": [
+        "deferred"
+      ],
+      "resolved_libraries": {
+        "staged-compute": "1e864efebc4c92749696da6abc8683cfaa494f1c",
+        "staged-math": "cf741ee37b93a8be15388c78bdf3a3dd02553068"
+      }
+    },
+    "math-tensor": {
+      "direct": "staged-math",
+      "features": [
+        "tensor"
+      ],
+      "resolved_libraries": {
+        "staged-compute": "1e864efebc4c92749696da6abc8683cfaa494f1c",
+        "staged-math": "cf741ee37b93a8be15388c78bdf3a3dd02553068"
+      }
+    },
+    "physics": {
+      "direct": "staged-physics",
+      "features": [],
+      "resolved_libraries": {
+        "staged-math": "cf741ee37b93a8be15388c78bdf3a3dd02553068",
+        "staged-physics": "108e2122dd238bdf5115a4cb0aa359fff796f6ed"
+      }
+    },
+    "physics-chain": {
+      "direct": "staged-physics",
+      "features": [
+        "chain"
+      ],
+      "resolved_libraries": {
+        "staged-compute": "1e864efebc4c92749696da6abc8683cfaa494f1c",
+        "staged-math": "cf741ee37b93a8be15388c78bdf3a3dd02553068",
+        "staged-physics": "108e2122dd238bdf5115a4cb0aa359fff796f6ed"
+      }
+    },
+    "physics-parallel": {
+      "direct": "staged-physics",
+      "features": [
+        "parallel",
+        "cuda"
+      ],
+      "resolved_libraries": {
+        "staged-compute": "1e864efebc4c92749696da6abc8683cfaa494f1c",
+        "staged-math": "cf741ee37b93a8be15388c78bdf3a3dd02553068",
+        "staged-physics": "108e2122dd238bdf5115a4cb0aa359fff796f6ed"
+      }
+    }
+  },
+  "scope": "Deterministic correctness only. Each additional path is checked against the full single-thread W01 payload digest.",
+  "all_features_executable_sha256": "5f909651f657204e63793087af57073e988528eba7a8f98ac529f72d89c1faea"
+}
