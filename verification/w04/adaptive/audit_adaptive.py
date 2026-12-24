@@ -10,6 +10,8 @@ import collect_adaptive as study
 from collect_adaptive import build, c, measure, radial
 
 ARCHIVE = Path("docs/verification/w04-adaptive")
+INITIAL = "82a204cb55cc62d80f49b4bef5aacdbc201efde8"
+INITIAL_ROOT = Path("target/w04-adaptive")
 DRIVER = "606481326968a74c23bfd2b82e28da7c65e76309"
 RECEIPT = "13d13cdb9216e804df4ea102312931016dd728e13f0fa06a2b896fd7837badfb"
 LIMITS = "1176e128c7bfd57584892dafa75b7f8c2f91678455900820f6448e7494858866"
@@ -25,11 +27,11 @@ def verify(data, limits, raw=False, *, interrupted=False):
     """Require all 5,566 records in the frozen order before computing any ratios."""
     if (not data["complete"] or not 0 < data["elapsed_s"] <= study.BUDGET
             or data["driver"] != DRIVER or data["fixed"] != build.FIXED
-            or data["adaptive"] != build.ADAPTIVE or data["lock_sha256"] != c.LOCK
+            or data["adaptive"] != INITIAL or data["lock_sha256"] != c.LOCK
             or data["flags"] != study.FLAGS or data["sizes"] != study.MODELS
             or data["rounds"] != radial.ROUNDS or data["steps"] != 128
             or data["seed"] != study.SEED or set(data["models"]) != set(study.MODELS)
-            or data["binaries"] != json.loads((build.HERE / "binaries.json").read_bytes())):
+            or data["binaries"] != json.loads((build.HERE / "initial-binaries.json").read_bytes())):
         raise ValueError("unexpected inputs or incomplete collection")
     cap = limits["verified"]
     quota, period = data["quota"]
@@ -48,9 +50,9 @@ def verify(data, limits, raw=False, *, interrupted=False):
         if item["round"] != i or not last < item["elapsed_s"] < data["elapsed_s"]:
             raise ValueError("unexpected telemetry")
         last = item["elapsed_s"]
-    folder = build.ROOT / "interrupted" if interrupted else study.FOLDER
+    folder = INITIAL_ROOT / ("interrupted" if interrupted else "results")
     expected = INCOMPLETE if interrupted else RECEIPT
-    if raw and (build.hashes() != data["binaries"]
+    if raw and (build.hashes(INITIAL_ROOT) != data["binaries"]
                 or measure.digest(folder / "receipt.json") != expected
                 or len(list(folder.rglob("*.bin"))) != 5566):
         raise ValueError("changed executables, local receipt or output count")

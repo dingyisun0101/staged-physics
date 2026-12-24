@@ -9,15 +9,15 @@ import subprocess
 import tarfile
 
 HERE = Path(__file__).resolve().parent
-ROOT = Path("target/w04-adaptive")
+ROOT = Path("target/w04-guard")
 FIXED = "d838a17d2891effc3c56ffdd35b896a7b284f7c2"
-ADAPTIVE = "82a204cb55cc62d80f49b4bef5aacdbc201efde8"
+ADAPTIVE = "4e2ef8ce4b92cf81f29b284fa41c7ef54101e1ec"
 BINARIES = {"radial": "w04", "network": "network"}
 VARIANTS = ("fixed", "adaptive")
 
 
-def hashes():
-    return {f"{variant}/{name}": sha256((ROOT / variant / name).read_bytes()).hexdigest()
+def hashes(root=ROOT):
+    return {f"{variant}/{name}": sha256((root / variant / name).read_bytes()).hexdigest()
             for variant in VARIANTS for name in BINARIES.values()}
 
 
