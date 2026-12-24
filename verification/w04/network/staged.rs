@@ -18,6 +18,7 @@ pub(super) struct Prepared {
     kinetic: Measurement<f64>,
     ids: Field<u64>,
     run: Run,
+    dispatch: super::cost::Dispatch,
     provider: &'static str,
     costs: Option<[u128; 2]>,
     cpu_costs: Option<[u128; 2]>,
@@ -56,7 +57,7 @@ impl Prepared {
             .connected_dynamics(&mut time, &mut ids, network)
             .integrate(RungeKutta4, DT)?;
         let selection = match mode {
-            "cpu" | "pool" | "cpu-auto" => Required(Cpu),
+            "cpu" | "pool" | "cpu-auto" | "shared2" | "shared3" | "shared4" => Required(Cpu),
             "mixed" => Required(Mixed),
             "automatic" => Automatic,
             _ => unreachable!(),
@@ -78,14 +79,7 @@ impl Prepared {
         let provider = plan.provider();
         let costs = plan.projected_costs();
         let cpu_costs = plan.projected_cpu_costs();
-        let workers = match provider {
-            "host" => Some(1),
-            "rayon" => Some(super::workers::COUNT),
-            _ => None,
-        };
-        if plan.cpu_workers() != workers {
-            return Err("unexpected host grant".into());
-        }
+        let dispatch = super::cost::Dispatch::checked(&plan, mode)?;
         let expected = if provider == "cuda-rk4-host-connections" {
             Some(HostExchange {
                 download_bytes: 16 * n + 8,
@@ -107,6 +101,7 @@ impl Prepared {
             ids,
             run,
             provider,
+            dispatch,
             costs,
             cpu_costs,
         })
@@ -114,6 +109,9 @@ impl Prepared {
 }
 
 impl Engine for Prepared {
+    fn dispatch(&mut self) -> super::cost::Dispatch {
+        std::mem::take(&mut self.dispatch)
+    }
     fn cpu_costs(&self) -> Option<[u128; 2]> {
         self.cpu_costs
     }

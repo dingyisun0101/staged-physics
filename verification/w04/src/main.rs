@@ -51,6 +51,9 @@ struct Output {
 }
 
 trait Engine {
+    fn dispatch(&mut self) -> cost::Dispatch {
+        cost::Dispatch::default()
+    }
     fn provider(&self) -> &'static str;
     fn cpu_costs(&self) -> Option<[u128; 2]> {
         None
@@ -70,19 +73,23 @@ fn main() -> Result<()> {
     };
     let n = n.parse::<u32>()?;
     let steps = sizes::steps(n)?;
-    let cost = Grant::parse(words)?;
+    let inspect = words.first().is_some_and(|w| w == "inspect");
+    let cost = Grant::parse(&words[usize::from(inspect)..])?;
     let profiled = matches!(cost, Grant::Profile(..));
     let mut energies = Vec::with_capacity(usize::try_from(1 + steps / BATCH)?);
     let start = Instant::now();
     let input = Input::new(n);
     let mut engine: Box<dyn Engine> = match mode.as_str() {
-        "direct" | "indexed" | "workers" => Box::new(cpu::Host::new(input, mode)?),
+        "direct" | "indexed" | "workers" | "workers2" | "workers3" | "workers4" => {
+            Box::new(cpu::Host::new(input, mode)?)
+        }
         "cuda" => Box::new(gpu::Radial::new(input)?),
-        "pool" | "cpu-auto" | "cpu" | "gpu" | "automatic" => {
+        "shared2" | "shared3" | "shared4" | "pool" | "cpu-auto" | "cpu" | "gpu" | "automatic" => {
             Box::new(staged::Prepared::new(input, mode, cost)?)
         }
         _ => return Err("unknown mode".into()),
     };
+    let dispatch = inspect.then(|| engine.dispatch());
     let provider = engine.provider();
     let costs = engine.costs();
     let cpu_costs = engine.cpu_costs();
@@ -115,6 +122,9 @@ fn main() -> Result<()> {
         (end - done).as_nanos(),
         (end - start).as_nanos()
     );
+    if let Some(dispatch) = dispatch {
+        dispatch.report();
+    }
     if profiled && let Some(pair) = costs {
         println!("{pair:?}");
     }

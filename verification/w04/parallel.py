@@ -51,7 +51,7 @@ def schedule(family):
     yield from radial.schedule(strategies=jobs, seed=SEEDS[family], sizes=TEST)
 
 
-def fit(data):
+def fit(data, *, pools=("workers",)):
     family = data["family"]
     device = native(family)[-1]
     prices = profiles.design(family)["transfer"]
@@ -59,7 +59,7 @@ def fit(data):
     for n in TRAIN:
         sample = [r for r in data["runs"] if r["n"] == n and r["round"] < -1]
         values = []
-        for job in ("indexed", "workers", device):
+        for job in ("indexed", *pools, device):
             times = [r["ns"][1] for r in sample if r["job"] == job]
             if len(times) != 3:
                 raise ValueError("missing calibration")
@@ -82,7 +82,7 @@ def projected(profile, n):
             weight = Fraction(n*n-a[0], b[0]-a[0])
             costs = [profiles.nearest(x+(y-x)*weight) for x, y in zip(a[1:], b[1:], strict=True)]
             if profile["transfer"]:
-                costs[2] += network.charge(network.exchange(n, 1, 1, 1), profile["transfer"])
+                costs[-1] += network.charge(network.exchange(n, 1, 1, 1), profile["transfer"])
             return costs
     raise ValueError("missing size coverage")
 
@@ -108,27 +108,27 @@ def validate(data, row, key, digest):
     radial.validate_sample(row, key, provider, digest)
 
 
-def check_inputs(data, sizes):
+def check_inputs(data, sizes, *, steps=STEPS, candidates=native, check=validate):
     """Recheck complete observations, event counters and native update traces."""
     family = data["family"]
     for n in sizes:
         raw = bytes.fromhex(data["payloads"][str(n)])
         check_energy(n, raw, radial=family == "radial")
         if family == "radial":
-            digest = radial.check_payload(n, raw, sizes=STEPS)
+            digest = radial.check_payload(n, raw, sizes=steps)
         else:
-            digest, issued, live = network.payload(n, raw, sizes=STEPS)
-            rows = [r for r in data["runs"] if r["n"] == n and r["job"] in native(family)]
+            digest, issued, live = network.payload(n, raw, sizes=steps)
+            rows = [r for r in data["runs"] if r["n"] == n and r["job"] in candidates(family)]
             events = rows[0]["events"]
             formed, retired, survived, contested, changes, impulses = events
             if (min(formed, retired, survived, contested) < 1 or (formed, formed-retired) != (issued, live)
-                    or not 0 < impulses <= changes <= STEPS[n]
+                    or not 0 < impulses <= changes <= steps[n]
                     or any(r["updates"] != events[-2:] or (r["round"] < 0 and r["events"] != events)
                            for r in rows)):
                 raise ValueError(f"network activity changed at {n}")
         for r in data["runs"]:
             if r["n"] == n:
-                validate(data, r, (r["round"], n, r["job"]), digest)
+                check(data, r, (r["round"], n, r["job"]), digest)
 
 
 def analyze(data):

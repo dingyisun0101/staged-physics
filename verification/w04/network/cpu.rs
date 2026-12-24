@@ -34,9 +34,7 @@ impl Host {
             space: CartesianSpace::periodic([PERIOD; 2])?,
             spring: LinearSpring::new(K)?,
             rk: ParticleRk4::new(n)?,
-            workers: (mode == "workers")
-                .then(|| super::workers::Workers::new(n))
-                .transpose()?,
+            workers: super::workers::Workers::for_mode(n, mode)?,
             search: (mode == "indexed")
                 .then(|| PairWorkspace::new(n))
                 .transpose()?,
@@ -82,6 +80,9 @@ impl Host {
 }
 
 impl Engine for Host {
+    fn dispatch(&mut self) -> super::cost::Dispatch {
+        super::cost::Dispatch::native(self.workers.as_ref())
+    }
     fn provider(&self) -> &'static str {
         if self.workers.is_some() {
             "native-workers"

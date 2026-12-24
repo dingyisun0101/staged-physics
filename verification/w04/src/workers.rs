@@ -12,15 +12,21 @@ pub(super) struct Workers {
 }
 
 impl Workers {
-    pub fn new(n: usize) -> Result<Self> {
-        let pool = rayon::ThreadPoolBuilder::new().num_threads(COUNT).build()?;
-        if pool.current_num_threads() != COUNT {
+    pub fn for_mode(n: usize, mode: &str) -> Result<Option<Self>> {
+        let count = match mode {
+            "workers2" => 2,
+            "workers3" => 3,
+            "workers" | "workers4" => COUNT,
+            _ => return Ok(None),
+        };
+        let pool = rayon::ThreadPoolBuilder::new().num_threads(count).build()?;
+        if pool.current_num_threads() != count {
             return Err("incorrect worker count".into());
         }
-        Ok(Self {
+        Ok(Some(Self {
             pool: Arc::new(pool),
             rows: vec![[Force(0.); 2]; n],
-        })
+        }))
     }
 
     pub fn apply(
