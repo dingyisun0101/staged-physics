@@ -40,11 +40,11 @@ def check_energy(n, raw, *, radial=False):
         raise ValueError("final velocity and kinetic energy disagree")
 
 
-def check_pairs(data, matches=MATCHES):
+def check_pairs(data, matches=MATCHES, *, sizes=STEPS):
     """Check the exact ranks and decision again by counting, without sorting."""
-    for n in STEPS:
+    for n in sizes:
         samples = {(r["round"], r["job"]): r["ns"][1]
-                   for r in data["runs"] if r["n"] == n and r["round"]}
+                   for r in data["runs"] if r["n"] == n and r["round"] > 0}
         summary = data["results"][str(n)]["recurring_ratios"]
         for job, references in matches.items():
             for ref in references:

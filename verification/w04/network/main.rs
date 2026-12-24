@@ -5,6 +5,8 @@ mod cpu;
 mod mixed;
 #[path = "../src/resident.rs"]
 mod resident;
+#[path = "../src/sizes.rs"]
+mod sizes;
 mod staged;
 
 use staged_physics::{
@@ -90,11 +92,7 @@ fn main() -> Result<()> {
         return Err("expected job n output cpu gpu cf gf down up wait phase".into());
     };
     let n = n.parse::<u32>()?;
-    let steps = match n {
-        64 => 512,
-        512 => 128,
-        _ => return Err("unknown case".into()),
-    };
+    let steps = sizes::steps(n)?;
     let cost = Projection {
         cpu_ps: cpu.parse()?,
         gpu_ps: gpu.parse()?,
@@ -106,7 +104,8 @@ fn main() -> Result<()> {
         upload_ps: up.parse()?,
         sync_ns: wait.parse()?,
     };
-    let diagnostic = phase == "diagnostic";
+    // Holdout preflight counts events without fitting transfer prices.
+    let diagnostic = matches!(phase.as_str(), "diagnostic" | "preflight");
     let mut samples = Vec::with_capacity(usize::try_from(1 + steps / BATCH)?);
     let start = Instant::now();
     let input = Input::new(n)?;
@@ -151,7 +150,7 @@ fn main() -> Result<()> {
         file.write_all(&value.to_le_bytes())?;
     }
     file.flush()?;
-    let calibration = if diagnostic && job == "hybrid" {
+    let calibration = if phase == "diagnostic" && job == "hybrid" {
         mixed::calibrate(usize::try_from(n)?)?
     } else {
         [0; 3]

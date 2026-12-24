@@ -32,10 +32,10 @@ def jobs(scored):
         yield from schedule(strategies=JOBS, seed=SEED)
 
 
-def payload(n, raw):
+def payload(n, raw, *, sizes=STEPS):
     """Validate the exact little-endian layout including every lifetime snapshot."""
     steps, clock = struct.unpack_from("<Qd", raw)
-    if (steps, clock) != (STEPS[n], STEPS[n]/32):
+    if (steps, clock) != (sizes[n], sizes[n]/32):
         raise ValueError("wrong step or time")
     slots = 3*n//4
     sample = struct.Struct(f"<d{slots+1}Q")
@@ -169,7 +169,7 @@ def freeze(diagnostics):
             "rounds": ROUNDS, "rank": RANK, "seed": SEED}
 
 
-def invoke(data, key, directory, deadline):
+def invoke(data, key, directory, deadline, *, sizes=STEPS):
     index, n, job = key
     path = directory / f"{index}-{n}-{job}.bin"
     args = ["taskset", "-c", "2", BINARY, job, str(n), path, *map(str, data["projection"]), data["phase"]]
@@ -180,16 +180,16 @@ def invoke(data, key, directory, deadline):
     row = {"round": index, "n": n, "job": job, "provider": provider,
            "ns": list(map(int, ns)), "sha256": sha256(raw).hexdigest()}
     data["runs"].append(row)
-    if data["phase"] == "diagnostic" and job in JOBS[:3]:
+    if data["phase"] in ("preflight", "diagnostic") and job in JOBS[:3]:
         row["events"] = dict(zip(EVENTS, events, strict=True))
-        if job == "hybrid":
+        if job == "hybrid" and data["phase"] == "diagnostic":
             row["calibration_ns"] = json.loads(counters[calibration:])
     if job in JOBS[:3]:
         row["updates"] = events[-2:]
     reference = data["payloads"].setdefault(str(n), raw.hex())
     if raw.hex() != reference:
         raise ValueError(f"bit mismatch {key}")
-    validate(row, key, data["projection"], payload(n, raw)[0])
+    validate(row, key, data["projection"], payload(n, raw, sizes=sizes)[0])
     return row
 
 

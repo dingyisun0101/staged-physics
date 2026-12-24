@@ -12,10 +12,10 @@ MATCHES = {"cpu": JOBS[:2], "gpu": ("cuda",), "automatic": JOBS[:3]}
 ROUNDS, RANK, SEED = 19, 14, 10404
 
 
-def schedule(*, strategies=JOBS, seed=SEED):
+def schedule(*, strategies=JOBS, seed=SEED, sizes=STEPS):
     rng = Random(seed)
     for index in range(1, ROUNDS + 1):
-        for n in STEPS if index % 2 else reversed(STEPS):
+        for n in sizes if index % 2 else reversed(sizes):
             jobs = list(strategies)
             rng.shuffle(jobs)
             for job in jobs:
@@ -31,8 +31,8 @@ def provider(job, n, projection):
     return "host" if job == "cpu" else "cuda-particle-rk4"
 
 
-def check_payload(n, payload):
-    steps = STEPS[n]
+def check_payload(n, payload, *, sizes=STEPS):
+    steps = sizes[n]
     done, clock, initial, *values = struct.unpack(f"<Q{2+steps//16+4*n}d", payload)
     energy = sum((2+i%3)*((i%7-3)**2 + (i%5-2)**2) for i in range(n)) / 256
     if (done, clock, initial) != (steps, steps/64, energy) or not all(map(isfinite, values)):

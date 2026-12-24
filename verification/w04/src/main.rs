@@ -2,6 +2,7 @@
 mod cpu;
 mod gpu;
 mod resident;
+mod sizes;
 mod staged;
 
 use staged_physics::{LinearSpring, compute::Projection, math::CartesianSpace};
@@ -59,11 +60,7 @@ fn main() -> Result<()> {
         return Err("mode count payload cpu_ps gpu_ps cpu_fixed_ns gpu_fixed_ns".into());
     };
     let n = n.parse::<u32>()?;
-    let steps = match n {
-        64 => 512,
-        512 => 128,
-        _ => return Err("unknown size".into()),
-    };
+    let steps = sizes::steps(n)?;
     let projection = Projection {
         cpu_ps: cpu.parse()?,
         gpu_ps: gpu.parse()?,

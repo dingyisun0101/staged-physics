@@ -179,7 +179,7 @@ impl Resident {
 impl Device {
     fn motion_passes(&mut self) -> Result<()> {
         for stage in 0_i32..4 {
-            // SAFETY: n is 64 or 512. Each vector has 2n entries, work holds
+            // SAFETY: n is a checked multiple of four in 48..=544. Each vector has 2n entries, work holds
             // five such vectors, m has n entries and both scalars have one.
             #[allow(unsafe_code)]
             unsafe {

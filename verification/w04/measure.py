@@ -77,13 +77,13 @@ def persist(path, data, start):
     tmp.replace(path)
 
 
-def invoke(key, path, projection, deadline):
+def invoke(key, path, projection, deadline, *, sizes=STEPS):
     index, n, job = key
     args = ["taskset", "-c", "2", BINARY, job, str(n), path, *map(str, projection)]
     provider, *ns = subprocess.check_output(args, text=True, timeout=deadline-time.monotonic()).split()
     payload = path.read_bytes()
     return {"round": index, "n": n, "job": job, "provider": provider,
-            "ns": list(map(int, ns)), "sha256": check_payload(n, payload)}, payload
+            "ns": list(map(int, ns)), "sha256": check_payload(n, payload, sizes=sizes)}, payload
 
 
 def main():
