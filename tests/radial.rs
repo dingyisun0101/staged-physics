@@ -494,24 +494,37 @@ fn cpu_profile_preserves_each_step_and_restart() -> staged_physics::Result<()> {
             (0..37).map(|i| 1. + f64::from(i % 3)).collect::<Vec<_>>(),
         )?;
         time.bind(&mut input, 0.)?;
-        let profile = CpuProfile::new(
-            RADIAL_RK4_WORKLOAD,
-            3.try_into().unwrap(),
+        // Synthetic costs select three workers in a shared four-worker pool.
+        let profile = |workers: usize, small, large| {
+            CpuProfile::new(
+                RADIAL_RK4_WORKLOAD,
+                workers.try_into().unwrap(),
+                [
+                    CpuCostPoint {
+                        items: 1024,
+                        serial_step_ps: 100,
+                        parallel_step_ps: small,
+                    },
+                    CpuCostPoint {
+                        items: 2048,
+                        serial_step_ps: 200,
+                        parallel_step_ps: large,
+                    },
+                ],
+            )
+        };
+        let ctx = ExecutionContext::declare().grant_cpu_profiles(
+            4.try_into().unwrap(),
             [
-                CpuCostPoint {
-                    items: 1024,
-                    serial_step_ps: 100,
-                    parallel_step_ps: 80,
-                },
-                CpuCostPoint {
-                    items: 2048,
-                    serial_step_ps: 200,
-                    parallel_step_ps: 120,
-                },
+                profile(4, 120, 100)?,
+                profile(3, 80, 120)?,
+                profile(2, 90, 160)?,
             ],
         )?;
         let serial = p.prepare(&ExecutionContext::declare())?;
-        let plan = p.prepare(&ExecutionContext::declare().grant_cpu_profile(profile)?)?;
+        let plan = p.prepare(&ctx)?;
+        assert_eq!(plan.cpu_estimates().len(), 4);
+        assert_eq!(plan.projected_cpu_costs(), Some([134, 93]));
         assert_eq!(plan.cpu_workers(), Some(3));
         assert_eq!(plan.storage_bytes(), serial.storage_bytes());
         let mut a = serial.instantiate(&input)?;

@@ -301,6 +301,7 @@ fn periodic_multiblock_with_parallel_lifetimes() -> Result<()> {
     compare_multiblock(
         context().select_device(Required(Mixed)),
         "cuda-rk4-host-connections",
+        None,
     )
 }
 
@@ -311,21 +312,38 @@ fn profiled_network_replays_uneven_rows_and_rolls_back() -> Result<()> {
         NETWORK_RK4_WORKLOAD,
         compute::{CpuCostPoint, CpuProfile},
     };
-    for workers in [2, 4] {
-        let profile = CpuProfile::new(
+    // The same profiles favor two workers for 3 sites and four for 257.
+    let profile = |workers: usize, small, large| {
+        CpuProfile::new(
             NETWORK_RK4_WORKLOAD,
             workers.try_into().unwrap(),
-            [1, 257 * 257].map(|items| CpuCostPoint {
-                items,
-                serial_step_ps: 5,
-                parallel_step_ps: 3,
-            }),
+            [
+                CpuCostPoint {
+                    items: 9,
+                    serial_step_ps: 10,
+                    parallel_step_ps: small,
+                },
+                CpuCostPoint {
+                    items: 257 * 257,
+                    serial_step_ps: 100,
+                    parallel_step_ps: large,
+                },
+            ],
+        )
+    };
+    for (ceiling, small, large) in [(1, 1, 1), (3, 2, 2), (4, 2, 4)] {
+        let ctx = ExecutionContext::declare().grant_cpu_profiles(
+            ceiling.try_into().unwrap(),
+            [profile(2, 5, 60)?, profile(4, 8, 40)?, profile(8, 1, 1)?],
         )?;
-        let ctx = ExecutionContext::declare().grant_cpu_profile(profile)?;
-        compare_multiblock(ctx.clone(), "rayon")?;
+        compare_multiblock(
+            ctx.clone(),
+            if large == 1 { "host" } else { "rayon" },
+            Some(large),
+        )?;
         let c = Case::new(FormationRule::MaximumCardinality)?;
         let plan = c.program.prepare(&ctx)?;
-        assert_eq!(plan.cpu_workers(), Some(workers));
+        assert_eq!(plan.cpu_workers(), Some(small));
         c.reference(&plan)?;
         c.exhaustion(&plan, false)?;
     }
@@ -333,7 +351,7 @@ fn profiled_network_replays_uneven_rows_and_rolls_back() -> Result<()> {
 }
 
 #[cfg(any(feature = "cuda", feature = "parallel"))]
-fn compare_multiblock(ctx: ExecutionContext, expected: &str) -> Result<()> {
+fn compare_multiblock(ctx: ExecutionContext, expected: &str, workers: Option<usize>) -> Result<()> {
     use staged_physics::{RadialInteraction, math::law::Law};
     let model = Model::declare(Dimensionless);
     let n = Axis::with_length(257)?;
@@ -370,6 +388,7 @@ fn compare_multiblock(ctx: ExecutionContext, expected: &str) -> Result<()> {
     let host = program.prepare(&context().select_device(Required(Cpu)))?;
     let selected = program.prepare(&ctx)?;
     assert_eq!(selected.provider(), expected);
+    assert_eq!(selected.cpu_workers(), workers);
     let mut data = Inputs::new();
     let mut positions = (0..257)
         .flat_map(|i| [f64::from(i % 16), f64::from(i / 16)])
@@ -400,6 +419,49 @@ fn compare_multiblock(ctx: ExecutionContext, expected: &str) -> Result<()> {
         assert_eq!(a.observe(&energy)?.to_bits(), b.observe(&energy)?.to_bits());
         assert_eq!(a.observe(&ids)?, [9, 0, 5, 10, 10]);
         assert_eq!(a.observe(&ids)?, b.observe(&ids)?);
+    }
+    Ok(())
+}
+
+#[cfg(all(feature = "parallel", feature = "cuda"))]
+#[test]
+#[ignore = "requires CUDA and NVRTC"]
+fn automatic_respects_the_ceiling_when_mixed_is_eligible() -> Result<()> {
+    use staged_physics::{
+        NETWORK_RK4_WORKLOAD,
+        compute::{CpuCostPoint, CpuProfile},
+    };
+    let c = Case::new(FormationRule::MaximumCardinality)?;
+    // The mixed estimate including exchange is 16,180 ps for this fixture.
+    let profile = |workers: usize, parallel_step_ps| {
+        CpuProfile::new(
+            NETWORK_RK4_WORKLOAD,
+            workers.try_into().unwrap(),
+            [9, 16].map(|items| CpuCostPoint {
+                items,
+                serial_step_ps: 30_000,
+                parallel_step_ps,
+            }),
+        )
+    };
+    for (ceiling, workers, cost) in [(3, None, 20_000), (4, Some(4), 15_000)] {
+        let ctx = context().grant_cpu_profiles(
+            ceiling.try_into().unwrap(),
+            [profile(2, 20_000)?, profile(4, 15_000)?],
+        )?;
+        let plan = c.program.prepare(&ctx)?;
+        assert_eq!(plan.cpu_workers(), workers);
+        assert_eq!(
+            plan.provider(),
+            if workers.is_some() {
+                "rayon"
+            } else {
+                "cuda-rk4-host-connections"
+            }
+        );
+        assert_eq!(plan.projected_costs(), Some([cost, 16_180]));
+        c.reference(&plan)?;
+        c.exhaustion(&plan, workers.is_none())?;
     }
     Ok(())
 }

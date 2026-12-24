@@ -141,7 +141,7 @@ The [validation](W04-PROFILE-RESULTS.md) uses seven calibration points per model
 
 ## Serial and parallel CPU placement
 
-With the `parallel` feature, a complete typed radial or spring network step can use one caller or a resident worker pool. The [compute planner](https://github.com/dingyisun0101/staged-compute/blob/b0d74604fbe5943c91621163e86214f66b8657c1/docs/CONTRACT.md#planner-managed-cpu-execution) compares those paths before device placement. Existing `cpu_workers(count)` remains a fixed pool grant. For an automatic choice supply measured whole-step costs for one caller and the pool. This example uses illustrative picoseconds for a four-worker grant.
+With the `parallel` feature, the [compute planner](https://github.com/dingyisun0101/staged-compute/blob/8c8c99534577ce9be3923e9b950b81ab81a58158/docs/CONTRACT.md#planner-managed-cpu-execution) compares the serial caller and profiled worker counts within a ceiling before device placement. The context and its clones share one pool. A plan can select fewer workers for a smaller workload. This example uses illustrative whole-step costs in picoseconds for radial motion.
 
 ```rust
 use staged_physics::{
@@ -149,20 +149,24 @@ use staged_physics::{
     compute::{CpuCostPoint, CpuProfile, ExecutionContext},
 };
 
-let costs = CpuProfile::new(RADIAL_RK4_WORKLOAD, 4.try_into()?, [
-    CpuCostPoint { items: 64 * 64, serial_step_ps: 300_000_000, parallel_step_ps: 350_000_000 },
-    CpuCostPoint { items: 256 * 256, serial_step_ps: 5_000_000_000, parallel_step_ps: 3_000_000_000 },
-])?;
-let context = ExecutionContext::declare().grant_cpu_profile(costs)?;
+let points = |small, large| [
+    CpuCostPoint { items: 64 * 64, serial_step_ps: 300_000_000, parallel_step_ps: small },
+    CpuCostPoint { items: 256 * 256, serial_step_ps: 5_000_000_000, parallel_step_ps: large },
+];
+let two = CpuProfile::new(RADIAL_RK4_WORKLOAD, 2.try_into()?, points(240_000_000, 3_400_000_000))?;
+let four = CpuProfile::new(RADIAL_RK4_WORKLOAD, 4.try_into()?, points(350_000_000, 3_000_000_000))?;
+let context = ExecutionContext::declare().grant_cpu_profiles(4.try_into()?, [two, four])?;
 ```
 
-Use `NETWORK_RK4_WORKLOAD` and separate measurements for persistent springs. Add the corresponding device grant and, where needed, transfer prices to admit accelerator execution. `Required(Cpu)` allows either CPU implementation. The prepared plan reports both estimates in `projected_cpu_costs()` and the chosen worker count in `cpu_workers()`. A device plan has no host executor pool. Costs for one transition cannot rank an extended program.
+At 64 particles the planner selects two workers. At 256 particles it selects four. With a ceiling of three only the caller and two workers are eligible. Use the same item counts and serial measurements for each profile. Measure each worker count under the intended pool size, law, hardware and observation schedule. `grant_cpu_profile(profile)` compares the caller with one count. `cpu_workers(count)` retains fixed execution.
+
+Use `NETWORK_RK4_WORKLOAD` and separate measurements for persistent springs. Add the corresponding device grant and, where needed, transfer prices to admit accelerator execution. `Required(Cpu)` permits all eligible CPU strategies. Inspect `cpu_estimates()` for the ranked list, `projected_cpu_costs()` for the serial and best pooled costs when both exist, and `cpu_workers()` for the chosen count. A device plan has no host executor pool. Costs for one transition cannot rank an extended program.
 
 At each of the four RK4 stages the parallel implementation partitions the force table into disjoint groups of eight rows. Each endpoint gathers incident contributions in ascending partner order, retaining canonical pair orientation. Each geometric pair is evaluated twice. After the join, live springs still contribute in lifetime order. Stage integration, exact connection selection and impulse updates remain serial. Both host paths reserve the same scratch, including the serial search index where applicable. That index is idle during the parallel pass. Custom force callbacks keep their existing execution rules.
 
-The [radial tests](../tests/radial.rs) compare open and periodic motion with a nonconstant law, uneven rows and restart. The [network tests](../tests/spring_network.rs) check two and four workers against serial results, overlapping lifetimes, boundary changes, rollback on ID exhaustion and checkpoint recovery.
+The [radial tests](../tests/radial.rs) compare open and periodic motion with a nonconstant law, uneven rows and restart. The [network tests](../tests/spring_network.rs) exercise serial, two-worker and four-worker selection, overlapping lifetimes, rollback on ID exhaustion and checkpoint recovery. A separate CUDA check changes the worker ceiling to switch between pooled and mixed execution. These checks use synthetic estimates.
 
-The [four-worker measurements](W04-PARALLEL-RESULTS.md) compare a fixed pool, `Required(Cpu)` and `Automatic` against independent native drivers. The pool had the lowest native recurring median at all five validation sizes for both models. The [protocol](../verification/w04/PARALLEL.md) gives calibration, resource and replay requirements.
+The [earlier four-worker measurements](W04-PARALLEL-RESULTS.md) compare a fixed pool, `Required(Cpu)` and `Automatic` against independent native drivers. The pool had the lowest native recurring median at all five validation sizes for both models. Those measurements predate selection among multiple worker counts. The [protocol](../verification/w04/PARALLEL.md) gives calibration, resource and replay requirements.
 
 ## Persistent spring networks
 
