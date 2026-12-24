@@ -34,3 +34,28 @@ class Protocol(unittest.TestCase):
                 study.persist(data, time.monotonic())
                 self.assertEqual(json.loads((Path(tmp)/"receipt.json").read_bytes()), data)
                 data["models"]["radial"]["runs"].append({"seq": i})
+
+    def test_replay(self):
+        from copy import deepcopy
+        import audit_adaptive as audit
+        data, limits = [json.loads((audit.ARCHIVE / path).read_bytes())
+                        for path in ("receipt.json", "limits.json")]
+        audit.verify(data, limits)
+        results = list(audit.analyze(data))
+        self.assertEqual(len(results), 22)
+        for _, _, result in results:
+            self.assertEqual(len(result["recurring_ratios"]), 15)
+            self.assertEqual(len(result["median_ns"]), 12)
+        for field, value in (("rounds", 20), ("elapsed_s", 301), ("sizes", {})):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                audit.verify({**data, field: value}, limits)
+        with self.assertRaises(ValueError):
+            audit.verify(data, {**limits, "exit_code": 1})
+        for field, value in (("variant", "fixed"), ("workers", 1), ("ranked", []),
+                             ("seq", 0), ("ns", [1, 2, 3, 4]), ("sha256", "")):
+            bad = deepcopy(data)
+            row = next(r for r in bad["models"]["network"]["runs"]
+                       if r["round"] > 0 and r["job"] == "shared3" and r["variant"] == "adaptive")
+            row[field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                audit.verify(bad, limits)
