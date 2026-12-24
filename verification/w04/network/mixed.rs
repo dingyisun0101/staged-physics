@@ -1,10 +1,6 @@
 //! Independent resident CUDA orchestration plus the native CPU selector.
-use super::{
-    BATCH, Engine, Input, LINK, Output, Result,
-    boundary::Boundary,
-    resident::{Resident, grid},
-};
-use cudarc::driver::{CudaContext, PushKernelArg};
+use super::{BATCH, Engine, Input, LINK, Output, Result, boundary::Boundary, resident::Resident};
+use cudarc::driver::CudaContext;
 use std::time::Instant;
 
 pub(super) struct Native {
@@ -33,7 +29,9 @@ impl Native {
     fn step(&mut self) -> Result<()> {
         let g = &mut self.gpu;
         g.step()?;
-        g.stream.memcpy_dtoh(&g.x, self.points.as_flattened_mut())?;
+        g.device
+            .stream
+            .memcpy_dtoh(&g.device.x, self.points.as_flattened_mut())?;
         g.check()?;
         let Some(change) = self.links.resolve(&self.points)? else {
             return Ok(());
@@ -56,28 +54,20 @@ impl Native {
             }
         }
         self.packed[n] = i32::try_from(index)?;
-        g.stream
-            .memcpy_htod(&self.packed, g.links.as_mut().ok_or("missing adjacency")?)?;
+        let device = &mut g.device;
+        device.stream.memcpy_htod(
+            &self.packed,
+            device.links.as_mut().ok_or("missing adjacency")?,
+        )?;
         let impulse = change.momentum.as_flattened();
         if impulse.iter().all(|&x| x == 0.) {
-            g.stream.synchronize()?;
+            device.stream.synchronize()?;
             return Ok(());
         }
-        g.stream
-            .memcpy_htod(impulse, &mut g.work.slice_mut(..2 * n))?;
-        // SAFETY: n validated masses, 2n velocities and impulses, one sticky
-        // status word. The private stream orders motion, updates and readback.
-        #[allow(unsafe_code)]
-        unsafe {
-            g.stream
-                .launch_builder(g.jump.as_ref().ok_or("missing jump kernel")?)
-                .arg(&mut g.v)
-                .arg(&g.m)
-                .arg(&g.work)
-                .arg(&g.n)
-                .arg(&mut g.failed)
-                .launch(grid(g.n))?;
-        }
+        device
+            .stream
+            .memcpy_htod(impulse, &mut device.work.slice_mut(..2 * n))?;
+        g.jump.as_ref().ok_or("missing jump graph")?.launch()?;
         g.check()
     }
 }

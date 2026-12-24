@@ -4,6 +4,7 @@ from fractions import Fraction
 from hashlib import sha256
 import json
 from math import isfinite
+import os
 from pathlib import Path
 import struct
 import subprocess
@@ -16,7 +17,7 @@ from radial import RANK, ROUNDS, STEPS, compare, schedule
 
 HERE = Path("verification/w04/network")
 ARCHIVE = Path("docs/verification")
-BINARY = Path("target/w04-network/release/network")
+BINARY = Path(os.environ.get("CARGO_TARGET_DIR", "target/w04-network")) / "release/network"
 SEED = 10405
 JOBS = ("direct", "indexed", "hybrid", "cpu", "mixed", "automatic")
 MATCHES = {"cpu": JOBS[:2], "mixed": ("hybrid",), "automatic": JOBS[:3]}

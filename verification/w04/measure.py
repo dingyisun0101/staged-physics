@@ -15,7 +15,7 @@ from freeze import freeze
 from radial import JOBS, STEPS, analyze, check_payload, schedule, validate
 
 HERE = Path("verification/w04")
-BINARY = Path("target/w04/release/w04")
+BINARY = Path(os.environ.get("CARGO_TARGET_DIR", "target/w04")) / "release/w04"
 FLAGS = {"RUSTFLAGS": "-Ctarget-cpu=native -Cllvm-args=-fp-contract=off",
          "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "1", "CUDA_VISIBLE_DEVICES": "0"}
 

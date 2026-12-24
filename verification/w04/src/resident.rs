@@ -1,7 +1,10 @@
 //! Standalone single-stream CUDA driver. Only kernel arithmetic is shared.
 use super::{DT, Input, K, Output, PERIOD, RADIUS, Result};
 use cudarc::{
-    driver::{CudaContext, CudaFunction, CudaSlice, CudaStream, LaunchConfig, PushKernelArg},
+    driver::{
+        CudaContext, CudaFunction, CudaGraph, CudaSlice, CudaStream, LaunchConfig, PushKernelArg,
+        sys,
+    },
     nvrtc::{CompileOptions, compile_ptx_with_opts},
 };
 use staged_physics::math::{
@@ -10,23 +13,47 @@ use staged_physics::math::{
 };
 use std::sync::Arc;
 
+/// Each graph belongs to one run. Drop the graphs before freeing any
+/// captured address or unloading the module that supplies its functions.
 pub(super) struct Resident {
-    pub(super) n: i32,
-    pub(super) completed: u64,
+    advance: CudaGraph,
+    reduction: CudaGraph,
+    pub(super) jump: Option<CudaGraph>,
+    energy_offset: usize,
+    completed: u64,
+    pub(super) device: Device,
+}
+
+/// These addresses are fixed after construction. Only the host selector
+/// needs access to the position download and the two upload destinations.
+pub(super) struct Device {
+    n: i32,
     pub(super) links: Option<CudaSlice<i32>>,
     pub(super) x: CudaSlice<f64>,
-    pub(super) v: CudaSlice<f64>,
-    pub(super) m: CudaSlice<f64>,
+    v: CudaSlice<f64>,
+    m: CudaSlice<f64>,
     clock: CudaSlice<f64>,
     pub(super) work: CudaSlice<f64>,
-    pub(super) failed: CudaSlice<u32>,
+    failed: CudaSlice<u32>,
     motion: CudaFunction,
     kinetic: CudaFunction,
-    pub(super) jump: Option<CudaFunction>,
+    jump: Option<CudaFunction>,
     pub(super) stream: Arc<CudaStream>,
 }
 
-pub(super) fn grid(n: i32) -> LaunchConfig {
+/// Keep native setup independent of staged dispatch. End capture even
+/// when recording fails. The caller synchronizes after all uploads.
+fn record<T>(stream: &Arc<CudaStream>, body: impl FnOnce() -> Result<T>) -> Result<(CudaGraph, T)> {
+    stream.begin_capture(sys::CUstreamCaptureMode::CU_STREAM_CAPTURE_MODE_THREAD_LOCAL)?;
+    let value = body();
+    let graph = stream.end_capture(sys::CUgraphInstantiate_flags_enum(0));
+    let value = value?;
+    let graph = graph?.ok_or("empty native graph")?;
+    graph.upload()?;
+    Ok((graph, value))
+}
+
+fn grid(n: i32) -> LaunchConfig {
     LaunchConfig {
         grid_dim: (u32::try_from(n).unwrap().div_ceil(256), 1, 1),
         block_dim: (256, 1, 1),
@@ -70,9 +97,8 @@ impl Resident {
             },
         )?)?;
         let stream = ctx.new_stream()?;
-        let driver = Self {
+        let mut device = Device {
             n: i32::try_from(n)?,
-            completed: 0,
             links: network
                 .map(|(_, rows)| stream.clone_htod(rows))
                 .transpose()?,
@@ -85,15 +111,73 @@ impl Resident {
             clock: stream.alloc_zeros(1)?,
             work: stream.alloc_zeros(10 * n)?,
             failed: stream.alloc_zeros(1)?,
-            stream,
+            stream: stream.clone(),
         };
-        if driver.jump.is_some() != driver.links.is_some() {
+        stream.synchronize()?;
+        let (advance, ()) = record(&stream, || device.motion_passes())?;
+        let (reduction, energy_offset) = record(&stream, || device.energy_passes())?;
+        let jump = if device.links.is_some() {
+            Some(record(&stream, || device.apply_impulse())?.0)
+        } else {
+            None
+        };
+        stream.synchronize()?;
+        let driver = Self {
+            advance,
+            reduction,
+            jump,
+            energy_offset,
+            completed: 0,
+            device,
+        };
+        if driver.jump.is_some() != driver.device.links.is_some() {
             return Err("mismatched CUDA variant".into());
         }
-        driver.stream.synchronize()?;
         Ok(driver)
     }
+
+    /// The last pass updates both fields in place and advances the clock.
     pub(super) fn step(&mut self) -> Result<()> {
+        self.advance.launch()?;
+        self.completed += 1;
+        Ok(())
+    }
+
+    pub(super) fn check(&self) -> Result<()> {
+        self.device.check()
+    }
+
+    pub(super) fn energy(&mut self) -> Result<f64> {
+        self.reduction.launch()?;
+        let offset = self.energy_offset;
+        let mut sum = [0.0_f64];
+        self.device
+            .stream
+            .memcpy_dtoh(&self.device.work.slice(offset..offset + 1), &mut sum)?;
+        self.device.stream.synchronize()?;
+        if !sum[0].is_finite() {
+            return Err("nonfinite energy".into());
+        }
+        Ok(sum[0])
+    }
+
+    pub(super) fn finish(self) -> Result<Output> {
+        let d = &self.device;
+        let x = d.stream.clone_dtoh(&d.x)?;
+        let v = d.stream.clone_dtoh(&d.v)?;
+        let clock = d.stream.clone_dtoh(&d.clock)?;
+        d.stream.synchronize()?;
+        Ok(Output {
+            x,
+            v,
+            time: clock[0],
+            completed: self.completed,
+        })
+    }
+}
+
+impl Device {
+    fn motion_passes(&mut self) -> Result<()> {
         for stage in 0_i32..4 {
             // SAFETY: n is 64 or 512. Each vector has 2n entries, work holds
             // five such vectors, m has n entries and both scalars have one.
@@ -119,10 +203,10 @@ impl Resident {
                 launch.launch(grid(self.n))?;
             }
         }
-        self.completed += 1;
         Ok(())
     }
-    pub(super) fn check(&self) -> Result<()> {
+
+    fn check(&self) -> Result<()> {
         let mut status = [0_u32];
         self.stream.memcpy_dtoh(&self.failed, &mut status)?;
         self.stream.synchronize()?;
@@ -131,7 +215,10 @@ impl Resident {
         }
         Ok(())
     }
-    pub(super) fn energy(&mut self) -> Result<f64> {
+
+    /// Only graph launches are captured. Each observation still downloads
+    /// its own synchronized scalar from the last reduction pass.
+    fn energy_passes(&mut self) -> Result<usize> {
         let (mut count, mut input, mut output) = (self.n, -1_i32, 0_i32);
         loop {
             // SAFETY: First pass reads n velocities and masses. Later passes
@@ -155,26 +242,23 @@ impl Resident {
             input = output;
             output = self.n - output;
         }
-        let offset = usize::try_from(output)?;
-        let mut sum = [0.0_f64];
-        self.stream
-            .memcpy_dtoh(&self.work.slice(offset..offset + 1), &mut sum)?;
-        self.stream.synchronize()?;
-        if !sum[0].is_finite() {
-            return Err("nonfinite energy".into());
-        }
-        Ok(sum[0])
+        Ok(usize::try_from(output)?)
     }
-    pub(super) fn finish(self) -> Result<Output> {
-        let x = self.stream.clone_dtoh(&self.x)?;
-        let v = self.stream.clone_dtoh(&self.v)?;
-        let clock = self.stream.clone_dtoh(&self.clock)?;
-        self.stream.synchronize()?;
-        Ok(Output {
-            x,
-            v,
-            time: clock[0],
-            completed: self.completed,
-        })
+
+    fn apply_impulse(&mut self) -> Result<()> {
+        // SAFETY: The mixed driver copies 2n impulse entries into the first
+        // scratch vector before replay. All inputs share this private stream.
+        #[allow(unsafe_code)]
+        unsafe {
+            self.stream
+                .launch_builder(self.jump.as_ref().ok_or("missing jump kernel")?)
+                .arg(&mut self.v)
+                .arg(&self.m)
+                .arg(&self.work)
+                .arg(&self.n)
+                .arg(&mut self.failed)
+                .launch(grid(self.n))?;
+        }
+        Ok(())
     }
 }
