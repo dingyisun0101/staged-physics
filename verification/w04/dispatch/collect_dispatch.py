@@ -1,4 +1,6 @@
 """Bounded W04 CPU scheduling study using the corrected adaptive reference bytes."""
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
@@ -23,7 +25,6 @@ BUDGET = 300
 JOBS = (*ceiling.NATIVE_POOLS, "exact2", "exact3", *ceiling.SHARED)
 NARROW = ("shared2", "shared3", "exact2", "exact3")
 SIZES = (16, 28, 60)
-FOLDER = ROOT / "results"
 REFERENCE = Path("docs/verification/w04-adaptive/corrected/receipt.json")
 REFERENCE_HASH = "7529726feeaac2f9da7ff352bcfbed25ca727f52f7c502acd6d1c4ef5de0309d"
 
@@ -38,12 +39,30 @@ def cases(n):
     return jobs
 
 
-def schedule():
-    rng = random.Random(SEED)
+@dataclass(frozen=True)
+class Design:
+    """Vary the binaries and case list while keeping all reference and timing checks."""
+    root: Path
+    here: Path
+    base: str
+    binaries: Callable
+    seed: int
+    cases: Callable
+
+    @property
+    def folder(self):
+        return self.root / "results"
+
+
+DEFAULT = Design(ROOT, HERE, BASE, binaries, SEED, cases)
+
+
+def schedule(design=DEFAULT):
+    rng = random.Random(design.seed)
     groups = [(n, f) for n in SIZES for f in BINS]
     for index in range(-1, ROUNDS + 1):
         for n, family in groups if index % 2 else reversed(groups):
-            jobs = cases(n)
+            jobs = design.cases(n)
             if index > 0:
                 rng.shuffle(jobs)
             for variant, job in jobs:
@@ -83,7 +102,7 @@ def validate(row, key, refs):
             expected = events[n] if index < 0 else [0]*4 + events[n][-2:]
     if row["events"] != expected:
         raise ValueError(f"unexpected counts for {key}")
-    if variant == "trace":
+    if Path(variant).name == "trace":
         count = {16: [2, 3, 4], 28: [4, 6, 4], 60: [8, 8, 8]}[n][width-2]
         if row["shape"] != [512, width, count]:
             raise ValueError(f"changed iteration shape for {key}")
@@ -97,14 +116,14 @@ def validate(row, key, refs):
         raise ValueError(f"unexpected trace for {key}")
 
 
-def raw_path(key):
-    return FOLDER / ("-".join(map(str, key)) + ".bin")
+def raw_path(key, design=DEFAULT):
+    return design.folder / ("-".join(map(str, key)).replace("/", "-") + ".bin")
 
 
-def invoke(key, deadline, refs):
+def invoke(key, deadline, refs, design=DEFAULT):
     index, family, n, variant, job = key
-    path = raw_path(key)
-    binary = ROOT / variant / BINS[family]
+    path = raw_path(key, design)
+    binary = design.root / variant / BINS[family]
     args = ["taskset", "-c", ",".join(map(str, CPUS)), binary, job, str(n), path, "inspect"]
     if job in ceiling.NATIVE_POOLS:
         args += ["0"]*4
@@ -116,7 +135,7 @@ def invoke(key, deadline, refs):
     lines = subprocess.check_output(args, text=True, timeout=deadline-time.monotonic()).splitlines()
     row = {"round": index, "n": n, "family": family, "variant": variant, "job": job,
            "sha256": digest(path), "events": None, "cpu_ps": None}
-    if variant == "trace":
+    if Path(variant).name == "trace":
         tag, passes, width, regions, totals = lines.pop(0).split(maxsplit=4)
         if tag != "trace":
             raise ValueError("missing trace")
@@ -153,43 +172,43 @@ def persist(path, data, start):
     partial.replace(path)
 
 
-def environment():
+def environment(design=DEFAULT):
     scope = Path("/sys/fs/cgroup") / Path("/proc/self/cgroup").read_text().strip().split("::")[1].lstrip("/")
     quota, period = map(int, (scope / "cpu.max").read_text().split())
     memory = int((scope / "memory.max").read_text())
     lock = digest(HERE.parent / "Cargo.lock")
-    hashes = binaries()
+    hashes = design.binaries()
     if (quota != 9*period or memory != 8*2**30 or not set(CPUS) <= os.sched_getaffinity(0)
             or measure.output("git", "status", "--porcelain") or lock != ceiling.LOCK
             or any(os.environ.get(k) != v for k, v in FLAGS.items())
-            or hashes != json.loads((ROOT / "binaries.json").read_bytes())
-            or hashes != json.loads((HERE / "binaries.json").read_bytes())):
+            or hashes != json.loads((design.root / "binaries.json").read_bytes())
+            or hashes != json.loads((design.here / "binaries.json").read_bytes())):
         raise ValueError("incorrect scope, build settings, binary or checkout")
-    return {"driver": measure.output("git", "rev-parse", "HEAD"), "base": BASE,
+    return {"driver": measure.output("git", "rev-parse", "HEAD"), "base": design.base,
             "lock_sha256": lock, "binaries": hashes, "flags": FLAGS, "cpus": CPUS,
             "cpu": next(s.split(":")[1].strip() for s in Path("/proc/cpuinfo").read_text().splitlines()
                         if s.startswith("model name")), "rustc": measure.output("rustc", "-Vv"),
             "python": platform.python_version(), "quota": [quota, period], "memory": memory}
 
 
-def collect():
+def collect(design=DEFAULT):
     start = time.monotonic()
     refs = references()
-    data = {"utc": datetime.now(timezone.utc).isoformat(), **environment(),
-            "seed": SEED, "rounds": ROUNDS, "sizes": list(SIZES), "runs": [], "telemetry": []}
-    FOLDER.mkdir(exist_ok=False)
-    receipt = FOLDER / "receipt.json"
+    data = {"utc": datetime.now(timezone.utc).isoformat(), **environment(design),
+            "seed": design.seed, "rounds": ROUNDS, "sizes": list(SIZES), "runs": [], "telemetry": []}
+    design.folder.mkdir(exist_ok=False)
+    receipt = design.folder / "receipt.json"
     try:
-        for key in schedule():
+        for key in schedule(design):
             if not data["telemetry"] or data["telemetry"][-1]["round"] != key[0]:
                 persist(receipt, data, start)
                 data["telemetry"].append({"round": key[0], "load_1m": os.getloadavg()[0],
                                           "elapsed_s": time.monotonic()-start})
                 print(f"Round {key[0]} at {data['elapsed_s']:.2f} s", flush=True)
-            row = invoke(key, start + BUDGET, refs)
+            row = invoke(key, start + BUDGET, refs, design)
             data["runs"].append(row)
             validate(row, key, refs)
-        if any(data[k] != v for k, v in environment().items()):
+        if any(data[k] != v for k, v in environment(design).items()):
             raise ValueError("environment changed")
         data["complete"] = True
     finally:

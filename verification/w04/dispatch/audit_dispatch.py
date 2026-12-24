@@ -17,11 +17,11 @@ MATCHES = (("shared2", "exact2"), ("shared3", "exact3"),
            ("exact2", "workers2"), ("exact3", "workers3"))
 
 
-def check(data, limits, raw=False):
+def check(data, limits, raw=False, *, design=study.DEFAULT, driver=DRIVER, receipt=RECEIPT):
     if (not data["complete"] or not 0 < data["elapsed_s"] <= study.BUDGET
-            or data["base"] != study.BASE or data["driver"] != DRIVER
-            or data["binaries"] != json.loads((study.HERE / "binaries.json").read_bytes())
-            or data["seed"] != study.SEED or data["rounds"] != study.ROUNDS
+            or data["base"] != design.base or data["driver"] != driver
+            or data["binaries"] != json.loads((design.here / "binaries.json").read_bytes())
+            or data["seed"] != design.seed or data["rounds"] != study.ROUNDS
             or data["sizes"] != list(study.SIZES) or data["flags"] != study.FLAGS
             or data["lock_sha256"] != study.ceiling.LOCK):
         raise ValueError("incomplete or changed experiment")
@@ -37,15 +37,15 @@ def check(data, limits, raw=False):
         if item["round"] != i or not last < item["elapsed_s"] < data["elapsed_s"]:
             raise ValueError("unexpected telemetry")
         last = item["elapsed_s"]
-    if raw and (study.binaries() != data["binaries"]
-                or study.digest(study.FOLDER / "receipt.json") != RECEIPT
-                or set(study.FOLDER.glob("*.bin")) != set(map(study.raw_path, study.schedule()))):
+    if raw and (design.binaries() != data["binaries"]
+                or study.digest(design.folder / "receipt.json") != receipt
+                or set(design.folder.glob("*.bin")) != {study.raw_path(k, design) for k in study.schedule(design)}):
         raise ValueError("changed executables, local receipt or raw file set")
     refs = study.references()
-    cases = {(f, n, v, j): [] for f in study.BINS for n in study.SIZES for v, j in study.cases(n)}
-    for row, key in zip(data["runs"], study.schedule(), strict=True):
+    cases = {(f, n, v, j): [] for f in study.BINS for n in study.SIZES for v, j in design.cases(n)}
+    for row, key in zip(data["runs"], study.schedule(design), strict=True):
         study.validate(row, key, refs)
-        if raw and study.raw_path(key).read_bytes() != refs[0][key[1], key[2]]:
+        if raw and study.raw_path(key, design).read_bytes() != refs[0][key[1], key[2]]:
             raise ValueError(f"raw discrepancy for {key}")
         if key[0] > 0:
             cases[key[1:]].append(row)
