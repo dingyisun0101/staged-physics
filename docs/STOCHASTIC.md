@@ -40,7 +40,7 @@ One successful step uses one registered binary64 standard normal per site at the
 
 The model owner selects a stable step for the force law and records the method, $h$, mass, stiffness, relaxation rate, thermal energy, arithmetic policy and event mapping. Positive finite inputs alone do not establish stability. A checkpoint at a completed boundary needs no intermediate stage or pending draw. Retain the coupling, both state fields, any initial observations, resolved seed and next event with the experiment identity.
 
-The [verification cases](#running-the-complete-model) address a fixed-step numerical method and reproducible draws. They do not establish long-run equilibrium accuracy.
+The [verification cases](#running-the-complete-model) address individual trajectories and reproducible draws. The [W03 equilibrium study](W03-RESULTS.md) separately checks stationary and finite-time moments on CPU and CUDA. For a harmonic mode of squared angular frequency $\omega^2$, the stable BAOAB velocity second moment at the end of the full step has a factor $1-h^2\omega^2/4$ relative to the continuous thermal target. The position second moment retains its thermal value. Use the [stationary covariance reference](../verification/w03/PROTOCOL.md#independent-reference) when interpreting coarse-step kinetic energies. Extra impulses change the prediction.
 
 ## Sampling and replay
 

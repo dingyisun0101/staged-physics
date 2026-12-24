@@ -42,6 +42,8 @@ See the [model contract and full comparison commands](docs/CONTRACT.md). The `pa
 
 [W02](docs/W02-RESULTS.md) covers standalone typed impulses, the isolated bath, RK4 and BAOAB with and without a following impulse. All 64 recurring-time bounds met the 1.10 limit on the recorded system. The [reproduction guide](verification/w02/README.md) includes the offline receipt checks.
 
+[W03](docs/W03-RESULTS.md) checks long-time fluctuations of the harmonic chain, the step-size dependence of kinetic energy and the energy added by independent impulses. The [reproduction guide](verification/w03/README.md) includes CPU-only verification of the archived statistics.
+
 Use [verified migration](docs/CONTRACT.md#migration-between-cpu-and-cuda) when changing providers at a checkpoint. The destination replays a separate reference trajectory before accepting the saved simulation.
 
 The [previous library](legacy/README.md) is archived outside the active workspace. Neither it nor the independent solver is a runtime dependency.
