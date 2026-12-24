@@ -1,6 +1,6 @@
 # W04 · Worker ceiling comparison
 
-**Status** · Approved for measurement. The [worker ceiling tests](https://github.com/dingyisun0101/staged-compute/blob/8c8c99534577ce9be3923e9b950b81ab81a58158/tests/worker_ceiling.rs) and [particle tests](../../tests/spring_network.rs) use synthetic costs. The [four-worker timing study](../../docs/W04-PARALLEL-RESULTS.md) predates this planner.
+**Status** · Completed on the [frozen revision](https://github.com/dingyisun0101/staged-physics/tree/b0e88d27a7f4470b4ac65a5aa563157b10b545ee/verification/w04). The [results](../../docs/W04-WORKER-CEILING-RESULTS.md) include the eight unqualified comparisons at 16 particles and [offline replay](../../docs/W04-WORKER-CEILING-RESULTS.md#verification-and-replay). The [worker ceiling tests](https://github.com/dingyisun0101/staged-compute/blob/8c8c99534577ce9be3923e9b950b81ab81a58158/tests/worker_ceiling.rs) and [particle tests](../../tests/spring_network.rs) use synthetic costs. The [four-worker timing study](../../docs/W04-PARALLEL-RESULTS.md) predates this planner.
 
 ## Question and resources
 

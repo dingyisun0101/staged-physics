@@ -168,6 +168,8 @@ The [radial tests](../tests/radial.rs) compare open and periodic motion with a n
 
 The [earlier four-worker measurements](W04-PARALLEL-RESULTS.md) compare a fixed pool, `Required(Cpu)` and `Automatic` against independent native drivers. The pool had the lowest native recurring median at all five validation sizes for both models. Those measurements predate selection among multiple worker counts. The [protocol](../verification/w04/PARALLEL.md) gives calibration, resource and replay requirements.
 
+The [worker ceiling study](W04-WORKER-CEILING-RESULTS.md) compared shared limits of two, three and four with standalone pools of the same sizes. Automatic matched the fastest native strategy in ten of twelve cases. Both exceptions were at 16 particles, where the force pass exposes only two groups of eight rows. All three concurrency limits then dispatch the same two regions. At 512 network particles, mixed execution had the lowest recurring median. Its higher setup and completion costs made the four-worker CPU run faster in total over 128 steps.
+
 ## Persistent spring networks
 
 A [spring network](../src/network.rs) combines the radial force with a second zero-rest-length linear spring for each live connection. It follows the [boundary and identity rules](CONNECTIONS.md) in the same physical convention as the particle fields. The initial connections and the last issued ID are inputs. This declaration uses deterministic thresholds, unordered endpoints and nearest images. Use the existing host callbacks for continuous images, arbitrary event predicates, paired draws or directed site limits.

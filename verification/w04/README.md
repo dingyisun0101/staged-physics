@@ -8,7 +8,7 @@ The [profile protocol](PROFILES.md) reuses the seven sizes for training and test
 
 The [parallel protocol](PARALLEL.md) adds the four-worker pool to both native and staged execution. The [results](../../docs/W04-PARALLEL-RESULTS.md) cover 80 comparisons across three policies. The [audit](audit_parallel.py) replays both archives offline and can also check raw files and exercise each placement on the measurement machine.
 
-The [worker ceiling comparison](WORKER-CEILING.md) measures selection among two, three and four workers in one shared pool. Performance qualification for that choice is pending.
+The [worker ceiling comparison](WORKER-CEILING.md) measures selection among two, three and four workers in one shared pool. The [results](../../docs/W04-WORKER-CEILING-RESULTS.md) show 160 of 168 passing comparisons. All eight misses occurred at 16 particles. The [audit](audit_ceiling.py) checks the original profiles, worker counts and all paired decisions.
 
 The geometry check moves three particles. The connection checks cover individual lifetimes and competition between pairs. Run them from the physics repository with the `chain` and `particles` features for their respective host declarations.
 

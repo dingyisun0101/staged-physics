@@ -34,3 +34,36 @@ class WorkerPanel(unittest.TestCase):
                        dict(ranked=row["ranked"][:-1]), dict(device_ps=[250, 150])):
             with self.assertRaises(ValueError):
                 c.validate(d, {**row, **change}, key, "digest")
+
+    def test_reject_changed_evidence(self):
+        from copy import deepcopy
+        from audit import read
+        import audit_ceiling as audit
+        for family in c.SEEDS:
+            data = audit.audit(family)
+            folder = audit.ROOT / family
+            limits, frozen = (read(folder / name) for name in ("limits.json", "frozen.json"))
+            self.assertEqual(sum(len(v["recurring_ratios"]) for v in data["results"].values()), 84)
+            for fault in ("width", "capacity", "rank", "calibration", "cost", "verdict", "order", "payload"):
+                with self.subTest(family=family, fault=fault):
+                    bad = deepcopy(data)
+                    row = next(r for r in bad["runs"] if r["job"] == "automatic" and r["round"] == 1)
+                    if fault == "width":
+                        row["workers"] += 1
+                    elif fault == "capacity":
+                        row["capacity"] -= 1
+                    elif fault == "rank":
+                        row["ranked"].reverse()
+                    elif fault == "calibration":
+                        bad["profile"]["points"][0][3] += 1
+                    elif fault == "cost":
+                        row["device_ps"][1] += 1
+                    elif fault == "verdict":
+                        r = bad["results"]["512"]["recurring_ratios"]["automatic/workers4"]
+                        r["pass"] = not r["pass"]
+                    elif fault == "order":
+                        bad["runs"][-2:] = reversed(bad["runs"][-2:])
+                    else:
+                        row["sha256"] = "bad digest"
+                    with self.assertRaises(ValueError):
+                        audit.verify(family, bad, limits, frozen)

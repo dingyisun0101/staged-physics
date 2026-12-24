@@ -57,6 +57,8 @@ With those estimates held fixed at [seven new particle counts](docs/W04-HOLDOUT-
 
 For typed radial and spring network motion, a [worker ceiling](docs/PARTICLES.md#serial-and-parallel-cpu-placement) lets preparation rank serial execution and each profiled worker count before comparing eligible accelerator paths. Both CPU paths preserve per-particle addition order. In the earlier study with a [four-worker grant](docs/W04-PARALLEL-RESULTS.md), `Required(Cpu)` and `Automatic` selected the fastest native strategy in all ten validation cases. All 80 comparisons met the recurring time limit.
 
+The [worker ceiling measurements](docs/W04-WORKER-CEILING-RESULTS.md) added independent two- and three-worker native references. All 140 comparisons at the five tested sizes from 60 to 512 particles passed. Eight of 28 comparisons at 16 particles exceeded the 10% upper bound, leaving the full panel unqualified. At 512 particles Automatic selected four workers for radial motion and mixed execution for the network.
+
 A [multi-point profile](docs/PARTICLES.md#device-cost-profiles) can replace the linear projection. After using the seven sizes for training, Automatic met the limit in [all 60 comparisons at ten fresh sizes per model](docs/W04-PROFILE-RESULTS.md). It chose the fastest native path in 19 of 20 cases. The largest upper bound on median recurring overhead was 3.71%.
 
 Use [verified migration](docs/CONTRACT.md#migration-between-cpu-and-cuda) when changing providers at a checkpoint. The destination replays a separate reference trajectory before accepting the saved simulation.
