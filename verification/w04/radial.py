@@ -12,11 +12,11 @@ MATCHES = {"cpu": JOBS[:2], "gpu": ("cuda",), "automatic": JOBS[:3]}
 ROUNDS, RANK, SEED = 19, 14, 10404
 
 
-def schedule():
-    rng = Random(SEED)
+def schedule(*, strategies=JOBS, seed=SEED):
+    rng = Random(seed)
     for index in range(1, ROUNDS + 1):
         for n in STEPS if index % 2 else reversed(STEPS):
-            jobs = list(JOBS)
+            jobs = list(strategies)
             rng.shuffle(jobs)
             for job in jobs:
                 yield index, n, job
@@ -52,12 +52,12 @@ def validate(row, key, projection, digest):
         raise ValueError(f"invalid timings for {key}")
 
 
-def compare(rounds):
-    if len(rounds) != ROUNDS or any(set(row) != set(JOBS) for row in rounds):
+def compare(rounds, *, strategies=JOBS, matches=MATCHES):
+    if len(rounds) != ROUNDS or any(set(row) != set(strategies) for row in rounds):
         raise ValueError("incomplete paired rounds")
-    medians = {job: [median(r[job][k] for r in rounds) for k in range(4)] for job in JOBS}
+    medians = {job: [median(r[job][k] for r in rounds) for k in range(4)] for job in strategies}
     ratios = {}
-    for job, references in MATCHES.items():
+    for job, references in matches.items():
         for reference in references:
             paired = sorted(Fraction(r[job][1], r[reference][1]) for r in rounds)
             upper = paired[RANK-1]

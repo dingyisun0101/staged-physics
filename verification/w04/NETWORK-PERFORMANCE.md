@@ -1,10 +1,10 @@
 # W04 · Performance with persistent springs
 
-**Proposed.** This separate campaign would measure the [mixed spring network](../../docs/PARTICLES.md#mixed-execution) after its [correctness checks](README.md#mixed-spring-networks). The previous [radial results](../../docs/W04-RESULTS.md) have no connection solver.
+**Approved and frozen.** This separate campaign measures the [mixed spring network](../../docs/PARTICLES.md#mixed-execution) after its [correctness checks](README.md#mixed-spring-networks). The previous [radial results](../../docs/W04-RESULTS.md) have no connection solver.
 
 ## Question
 
-Can the staged CPU and mixed paths each stay within 10% recurring overhead of the matching native implementations? Can automatic selection do so against every listed reference when exact selection, motion, transfers and synchronization all count? The result would apply only to the stated strategies, loads and observation cadence.
+Can the staged CPU and mixed paths each stay within 10% recurring overhead of the matching native implementations? Can automatic selection do so against every listed reference when exact selection, motion, transfers and synchronization all count? The result applies only to the stated strategies, loads and observation cadence.
 
 ## Fixed model
 
@@ -45,3 +45,20 @@ Record hardware, software, pins, flags, executable identities, parameters, actua
 Use one excluded warm-up per path and size, then 19 paired rounds. Start with 64 particles in odd rounds and 512 in even rounds. Initialize Python's `random.Random(10405)` once. For each size in each scored round shuffle a fresh copy of the six entries in the order above. Preserve order, payloads, provider names and all four integer wall times. Setup includes initial observations, compilation and upload. Recurring time includes every step, search, selection, status check, transfer and scheduled observation. Completion covers final readback and teardown. Total spans all three intervals before serialization.
 
 Apply the [paired method](RADIAL-PERFORMANCE.md#timing-and-analysis) independently to each size. Compare required CPU with both CPU references, required mixed with native mixed, and automatic with all three references. For each comparison use the median and the 14th smallest of 19 paired recurring ratios. Require every upper bound to be at most $11/10$ by exact arithmetic. Keep failures and inconclusive results. Do not pool sizes, extend the run or discard outliers. Report drift, timer resolution and dependence limits separately.
+
+## Preflight and frozen inputs
+
+The [runner](network/main.rs) uses [standalone CPU motion](network/cpu.rs), a [native CUDA driver](network/mixed.rs) and the [public staged transition](network/staged.rs). Both native execution strategies call the [same native selector](network/boundary.rs). The native mixed driver bypasses prepared execution and directly launches the same numerical kernels on its own stream. With one incident site there is at most one persistent partner per particle. Both mixed implementations use the same packed adjacency length.
+
+All three excluded [diagnostics](network/diagnostics.json) used the same release executable while the harness was under development. Their source revision identifies the library baseline. The [scope records](network/diagnostic-limits.json) omit local paths. For routing checks only, diagnostic automatic used a synthetic mixed preference in the cost estimates. All six implementations matched the entire payload at both sizes in each diagnostic. All three native paths also agreed on every event count. A contested quartet has all three proposals at the same boundary. One surviving link for one boundary contributes one survival count.
+
+| Particles | Contested quartet-steps | Formations | Retirements | Surviving link-steps | Changed steps | Nonzero impulse steps |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 64 | 9 | 106 | 104 | 923 | 161 | 161 |
+| 512 | 68 | 244 | 232 | 2,124 | 83 | 83 |
+
+The [collector](network.py) uses the median required CPU and mixed recurring times across the three diagnostics at each size. After each native mixed diagnostic, measure 41 vector downloads, uploads and idle waits on an isolated stream. Each vector holds two binary64 components per particle. Subtract median idle wait time from each median copy-and-wait time, then divide by vector bytes. For each rate and wait cost take the median of three diagnostics at each size, average the two sizes and round once. These estimates price transfers at this workload's scale. They are not measurements of peak bandwidth.
+
+Remove one estimate of the mixed boundary traffic from each mixed median before fitting the same nonnegative cost model as the [radial comparison](RADIAL-PERFORMANCE.md#frozen-implementation). The fitted base includes selection and scheduled observations. The planner adds the upper bound on transfer and synchronization cost once per step. The [frozen design](network/freeze.json) records rates in CPU and mixed ps per slot, CPU and mixed fixed ns per step, download and upload ps per byte and ns per wait, in that order. Traffic triples give download bytes, upload bytes and explicit waits. The predicted choices are CPU at 64 and mixed at 512. No scored observation enters the fit.
+
+One payload per size is archived as hexadecimal, with each invocation checked byte for byte and identified by its digest. The little-endian fields are a u64 completed count, binary64 time, then the initial and scheduled observations. Each observation contains one binary64 kinetic energy and one u64 per slot plus the issue counter. Two binary64 tables follow in particle-major order, positions then velocities. Paths labeled `hybrid` and `mixed` denote native mixed and staged required mixed respectively. Round zero contains only warm-ups.

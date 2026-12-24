@@ -28,7 +28,7 @@ def digest(path):
     return sha256(path.read_bytes()).hexdigest()
 
 
-def metadata():
+def metadata(binary=BINARY):
     scope = Path("/sys/fs/cgroup") / Path("/proc/self/cgroup").read_text().strip().split("::")[1].lstrip("/")
     quota, period = map(int, (scope / "cpu.max").read_text().split())
     memory = int((scope / "memory.max").read_text())
@@ -46,7 +46,7 @@ def metadata():
         "utc": datetime.now(timezone.utc).isoformat(),
         "revisions": {**pins, "staged-physics": output("git", "rev-parse", "HEAD")},
         "dirty": bool(output("git", "status", "--porcelain")),
-        "binary_sha256": digest(BINARY), "lock_sha256": digest(lock), "flags": FLAGS,
+        "binary_sha256": digest(binary), "lock_sha256": digest(lock), "flags": FLAGS,
         "rustc": output("rustc", "-Vv"), "cargo": output("cargo", "-V"),
         "python": platform.python_version(), "kernel": platform.release(),
         "cpu": next(line.split(":")[1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines()

@@ -1,6 +1,7 @@
 //! One complete W04 run per invocation. The timer stops before serialization.
 mod cpu;
 mod gpu;
+mod resident;
 mod staged;
 
 use staged_physics::{LinearSpring, compute::Projection, math::CartesianSpace};
@@ -74,7 +75,7 @@ fn main() -> Result<()> {
     let input = Input::new(n);
     let mut engine: Box<dyn Engine> = match mode.as_str() {
         "direct" | "indexed" => Box::new(cpu::Host::new(input, mode == "indexed")?),
-        "cuda" => Box::new(gpu::Resident::new(input)?),
+        "cuda" => Box::new(gpu::Radial::new(input)?),
         "cpu" | "gpu" | "automatic" => Box::new(staged::Prepared::new(input, mode, projection)?),
         _ => return Err("unknown mode".into()),
     };
