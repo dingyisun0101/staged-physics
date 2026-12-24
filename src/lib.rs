@@ -1,6 +1,10 @@
 //! Standalone laws, connection geometry and typed chain and particle state.
 //! Spring, impulse, bath, image and connection rules need no execution context.
 
+#[cfg(feature = "discrete")]
+pub mod discrete;
+pub mod splitting;
+
 mod boundary;
 pub use boundary::{
     ConnectionBoundary, ConnectionChanges, ConnectionOrder, OrderedConnections, PairedConnection,

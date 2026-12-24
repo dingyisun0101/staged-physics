@@ -1,6 +1,6 @@
 [package]
 name = "staged-physics"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2024"
 rust-version = "1.97"
 description = "Typed physical state, spring interactions and staged evolution"
@@ -19,14 +19,16 @@ all-features = true
 [features]
 default = []
 state = ["staged-math/tensor"]
+discrete = ["state", "staged-math/discrete", "dep:num-traits"]
 chain = ["state"]
 particles = ["state"]
 parallel = ["chain", "particles", "staged-math/parallel"]
 cuda = ["chain", "staged-math/cuda", "dep:cudarc"]
 
 [dependencies]
+num-traits = { version = "0.2.19", optional = true }
 cudarc = { version = "=0.19.10", optional = true, default-features = false, features = ["std", "nvrtc", "driver", "dynamic-loading", "cuda-12040"] }
-staged-math = { version = "=0.4.1", default-features = false }
+staged-math = { version = "=0.4.2", default-features = false }
 
 [lints.rust]
 missing_docs = "deny"
@@ -47,3 +49,7 @@ required-features = ["chain"]
 [[example]]
 name = "particles"
 required-features = ["particles"]
+
+[[example]]
+name = "discrete"
+required-features = ["discrete"]

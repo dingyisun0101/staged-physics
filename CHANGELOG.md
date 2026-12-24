@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.2.2 · 2026-12-24
+
+Adds native kick and drift maps for separable evolution. Enable `discrete`
+for ordered categorical sweeps with conserved populations and synchronous
+threshold updates on weighted graphs. These transitions run on the host.
+The crate pins staged-math 0.4.2 and shares staged-compute 0.3.1 with Workflow.
+
 ## 0.2.1 · 2026-12-24
 
 Use staged-math 0.4.1 to share staged-compute 0.3.1 with Workflow 0.20.

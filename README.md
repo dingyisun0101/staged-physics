@@ -4,10 +4,12 @@ Declare physical state, choose the law and integrator, then prepare once. In an 
 
 ```toml
 [dependencies]
-staged-physics = "0.2.1"
+staged-physics = "0.2.2"
 ```
 
 Upgrading from 0.1.0 requires changes to the API and feature selection. See the [release notes](CHANGELOG.md).
+
+For [ordered categorical sweeps or synchronous threshold graphs](docs/DISCRETE.md), enable `discrete`. The [example](examples/discrete.rs) runs both on the host. The native [kick and drift maps](src/splitting.rs) accept signed step durations without requiring any features.
 
 Enable `particles` to [declare and evolve particle fields](docs/PARTICLES.md#deferred-particle-fields) independently of the chain. The [two-particle example](examples/particles.rs) shares axes across declarations, observes kinetic energy and resumes a checkpoint.
 
