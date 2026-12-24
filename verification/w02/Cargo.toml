@@ -1,0 +1,18 @@
+[package]
+name = "w02"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[features]
+staged = ["dep:staged-physics"]
+
+[dependencies]
+rayon = "=1.12.0"
+cudarc = { version = "=0.19.10", optional = false, default-features = false, features = ["std", "nvrtc", "driver", "dynamic-loading", "cuda-12040"] }
+staged-physics = { path = "../..", optional = true, features = ["parallel", "cuda"] }
+
+[lints.rust]
+unsafe_code = "deny"

@@ -23,7 +23,7 @@ missing_docs = "deny"
 unsafe_code = "deny"
 
 [workspace]
-exclude = ["legacy", "verification/w01"]
+exclude = ["legacy", "verification/w01", "verification/w02"]
 resolver = "3"
 
 [[example]]
