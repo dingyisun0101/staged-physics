@@ -49,13 +49,105 @@ impl<const D: usize> Row<D> for PairedConnection<D> {
     }
 }
 
+/// Reusable index of live connections. Prepare after a membership or row
+/// change, then borrow the same physical order for every integration stage.
+#[derive(Default)]
+pub struct ConnectionOrder {
+    rows: Vec<usize>,
+}
+
+/// Immutable view of live connections in ascending lifetime order.
+#[derive(Clone, Copy, Debug)]
+pub struct OrderedConnections<'a, const D: usize> {
+    active: Active<'a, D>,
+    rows: &'a [usize],
+}
+
+impl<'a, const D: usize> OrderedConnections<'a, D> {
+    /// Read the physical links independently of experimental pairing.
+    pub fn iter(self) -> impl ExactSizeIterator<Item = &'a Connection<D>> {
+        self.entries().map(|(link, _)| link)
+    }
+
+    fn entries(
+        self,
+    ) -> impl ExactSizeIterator<Item = (&'a Connection<D>, Option<ConnectionPairingKey>)> {
+        self.rows.iter().map(move |&i| match self.active {
+            Active::Independent(links) => (&links[i], None),
+            Active::Paired(links) => (&links[i].link, Some(links[i].key)),
+        })
+    }
+}
+
+impl ConnectionOrder {
+    /// Check unique IDs and index the supplied rows without moving the links.
+    pub fn by_id<'a, const D: usize>(
+        &'a mut self,
+        links: &'a [Connection<D>],
+    ) -> Result<OrderedConnections<'a, D>, SelectionError> {
+        self.prepare(links.len())?;
+        self.index(links)
+    }
+
+    /// Also check that each paired lifetime has its own correspondence key.
+    pub fn paired_by_id<'a, const D: usize>(
+        &'a mut self,
+        links: &'a [PairedConnection<D>],
+    ) -> Result<OrderedConnections<'a, D>, SelectionError> {
+        self.prepare(links.len())?;
+        self.check_keys(links)?;
+        self.index(links)
+    }
+
+    fn prepare(&mut self, count: usize) -> Result<(), SelectionError> {
+        self.rows.clear();
+        self.rows
+            .try_reserve(count)
+            .map_err(|_| SelectionError::AllocationFailed)?;
+        self.rows.extend(0..count);
+        Ok(())
+    }
+
+    fn check_keys<const D: usize>(
+        &mut self,
+        links: &[PairedConnection<D>],
+    ) -> Result<(), SelectionError> {
+        self.rows.sort_unstable_by_key(|&i| links[i].key);
+        if let Some(w) = self
+            .rows
+            .windows(2)
+            .find(|w| links[w[0]].key == links[w[1]].key)
+        {
+            return Err(SelectionError::DuplicatePairingKey(links[w[0]].key));
+        }
+        Ok(())
+    }
+
+    fn index<'a, const D: usize, R: Row<D>>(
+        &'a mut self,
+        active: &'a [R],
+    ) -> Result<OrderedConnections<'a, D>, SelectionError> {
+        self.rows.sort_unstable_by_key(|&i| active[i].link().id());
+        if let Some(w) = self
+            .rows
+            .windows(2)
+            .find(|w| active[w[0]].link().id() == active[w[1]].link().id())
+        {
+            return Err(SelectionError::DuplicateId(active[w[0]].link().id()));
+        }
+        Ok(OrderedConnections {
+            active: R::active(active),
+            rows: &self.rows,
+        })
+    }
+}
+
 /// Changes to apply together after all checks and ID assignments succeed.
 #[derive(Debug)]
 pub struct ConnectionChanges<'a, const D: usize> {
     breakages: &'a [ConnectionId],
     formations: &'a [FormationCandidate],
-    active: Active<'a, D>,
-    order: &'a [usize],
+    ordered: OrderedConnections<'a, D>,
     pub(super) particles: usize,
 }
 
@@ -83,10 +175,7 @@ impl<'a, const D: usize> ConnectionChanges<'a, D> {
     pub(super) fn retired(
         &self,
     ) -> impl Iterator<Item = (&'a Connection<D>, Option<ConnectionPairingKey>)> + '_ {
-        let mut rows = self.order.iter().map(|&i| match self.active {
-            Active::Independent(links) => (&links[i], None),
-            Active::Paired(links) => (&links[i].link, Some(links[i].key)),
-        });
+        let mut rows = self.ordered.entries();
         self.breakages.iter().map(move |&id| {
             rows.find(|(link, _)| link.id() == id)
                 .expect("validated retirements follow the same lifetime order")
@@ -99,7 +188,7 @@ impl<'a, const D: usize> ConnectionChanges<'a, D> {
 pub struct ConnectionBoundary {
     particles: usize,
     selector: FormationSelector,
-    order: Vec<usize>,
+    order: ConnectionOrder,
     breakages: Vec<ConnectionId>,
     survivors: Vec<Pair>,
 }
@@ -110,7 +199,7 @@ impl ConnectionBoundary {
         Ok(Self {
             particles,
             selector: FormationSelector::new(particles)?,
-            order: Vec::new(),
+            order: ConnectionOrder::default(),
             breakages: Vec::new(),
             survivors: Vec::new(),
         })
@@ -144,14 +233,7 @@ impl ConnectionBoundary {
         attempts: impl Fn(&FormationCandidate) -> bool,
     ) -> Result<ConnectionChanges<'a, D>, SelectionError> {
         self.prepare(active.len())?;
-        self.order.sort_unstable_by_key(|&i| active[i].key);
-        if let Some(w) = self
-            .order
-            .windows(2)
-            .find(|w| active[w[0]].key == active[w[1]].key)
-        {
-            return Err(SelectionError::DuplicatePairingKey(active[w[0]].key));
-        }
+        self.order.check_keys(active)?;
         self.resolve_rows(rule, capacities, active, candidates, breaks, attempts)
     }
 
@@ -167,7 +249,8 @@ impl ConnectionBoundary {
         attempts: impl Fn(&FormationCandidate) -> bool,
     ) -> Result<ConnectionChanges<'a, D>, SelectionError> {
         self.validate(active, capacities)?;
-        for &row in &self.order {
+        let ordered = self.order.index(active)?;
+        for &row in ordered.rows {
             let link = active[row].link();
             if breaks(&active[row]) {
                 self.breakages.push(link.id());
@@ -181,34 +264,29 @@ impl ConnectionBoundary {
         Ok(ConnectionChanges {
             breakages: &self.breakages,
             formations,
-            active: R::active(active),
-            order: &self.order,
+            ordered,
             particles: self.particles,
         })
     }
 
     // Reuse one index buffer for both uniqueness checks.
     fn prepare(&mut self, count: usize) -> Result<(), SelectionError> {
-        self.order.clear();
+        self.order.prepare(count)?;
         self.breakages.clear();
         self.survivors.clear();
-        self.order
-            .try_reserve(count)
-            .map_err(|_| SelectionError::AllocationFailed)?;
         self.breakages
             .try_reserve(count)
             .map_err(|_| SelectionError::AllocationFailed)?;
         self.survivors
             .try_reserve(count)
             .map_err(|_| SelectionError::AllocationFailed)?;
-        self.order.extend(0..count);
         Ok(())
     }
 
-    // Validate lifetime identity before using it as a sampling coordinate.
+    // Validate endpoints and direction before invoking any model law.
     // Only survivors count against the new capacity limits.
     fn validate<const D: usize, R: Row<D>>(
-        &mut self,
+        &self,
         active: &[R],
         capacities: &[ConnectionCapacity<'_>],
     ) -> Result<(), SelectionError> {
@@ -228,14 +306,6 @@ impl ConnectionBoundary {
                 .any(|c| c.link().pair().mode() != PairMode::Directed)
         {
             return Err(CapacityError::DirectionRequired.into());
-        }
-        self.order.sort_unstable_by_key(|&i| active[i].link().id());
-        if let Some(w) = self
-            .order
-            .windows(2)
-            .find(|w| active[w[0]].link().id() == active[w[1]].link().id())
-        {
-            return Err(SelectionError::DuplicateId(active[w[0]].link().id()));
         }
         Ok(())
     }

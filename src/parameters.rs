@@ -10,6 +10,9 @@ pub struct Stiffness(pub f64);
 #[derive(Clone, Copy, Debug)]
 pub struct TimeStep(pub f64);
 
+/// A signed component of force in mass times length per time squared.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Force(pub f64);
 /// A signed change in momentum, in mass times length per time.
 #[derive(Clone, Copy, Debug)]
 pub struct Impulse(pub f64);

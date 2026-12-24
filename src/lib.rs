@@ -2,7 +2,9 @@
 //! Spring, impulse, bath, image and connection rules need no execution context.
 
 mod boundary;
-pub use boundary::{ConnectionBoundary, ConnectionChanges, PairedConnection};
+pub use boundary::{
+    ConnectionBoundary, ConnectionChanges, ConnectionOrder, OrderedConnections, PairedConnection,
+};
 mod capacity;
 pub use capacity::{CapacityError, ConnectionCapacity};
 mod connection;
@@ -23,8 +25,15 @@ pub use trials::{
     ConnectionStream, InvalidProbability,
 };
 
+mod particles;
+pub use particles::{ParticleError, Particles};
+mod particle_forces;
+pub use particle_forces::{ForceSum, PairForce, ParticleForces};
+mod particle_rk4;
+pub use particle_rk4::{ParticleMotion, ParticleRk4};
+
 mod parameters;
-pub use parameters::{FrictionRate, Impulse, Mass, Stiffness, ThermalEnergy, TimeStep};
+pub use parameters::{Force, FrictionRate, Impulse, Mass, Stiffness, ThermalEnergy, TimeStep};
 mod forcing;
 pub use forcing::{BathStep, InvalidForcing, LangevinBath};
 

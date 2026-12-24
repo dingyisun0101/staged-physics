@@ -3,8 +3,9 @@
 The geometry check moves three particles. The connection checks cover individual lifetimes and competition between pairs. Run them from the physics repository with the `chain` feature, which enables the math and compute dependencies used by the tests.
 
 ```sh
-python3 tools/limited_run.py --record target/w04-host.json -- cargo test --release --locked --features chain --test particle_geometry --test connection_identity --test connection_boundary --test connection_images --test pair_direction --test connection_capacity --test formation_selection --test connection_trials --test paired_connections --test connection_impulses --test impulse_boundary
+python3 tools/limited_run.py --record target/w04-host.json -- cargo test --release --locked --features chain --test particle_geometry --test connection_identity --test connection_boundary --test connection_images --test pair_direction --test connection_capacity --test formation_selection --test connection_trials --test paired_connections --test connection_impulses --test impulse_boundary --test particle_forces --test particle_motion
 python3 tools/limited_run.py --record target/w04-reference.json -- python3 verification/w04/trial_reference.py
+python3 tools/limited_run.py --record target/w04-motion-reference.json -- python3 verification/w04/particle_reference.py
 ```
 
 ## Open and periodic geometry
@@ -147,3 +148,25 @@ After integrating, form a connection if the pair is unconnected and $|q| \le 1$.
 All listed values are exactly representable in binary64. For the last two rows the final stage position and the integrated separation give different membership decisions. Check ordinary stepping, a two-step batch and a local restart between the two steps. Failure to assign the first ID must also discard the proposed motion.
 
 The spring coefficients, thresholds and step size make these discrete checks easy to reproduce. They establish the ordering of the updates. The tests do not establish continuous event times, integration accuracy, neighbor search, CUDA execution or sustained performance.
+
+## Coupled particle motion
+
+The [native force checks](../../tests/particle_forces.rs) repeat the corner search with both traversals. Two particles of mass 2 reproduce the unit reduced mass in the [timing table](#connection-timing). The test checks every stage separation and both final positions and velocities. For a separate time-dependent law $a=t-v$, start at $x=1,v=0,t=0$ and take a unit step. The four accelerations are $0,1/2,1/4,3/4$ and the weighted result is $(9/8,3/8)$. The tests reject each stage in turn and reuse the workspace for free flight.
+
+The [coupled host check](../../tests/particle_motion.rs) uses three unit masses in one open dimension in reduced units. Start at $x=(-2,0,2)$ with $v=(3,0,-3)$ and no links. Advance by $1/2$ using [particle RK4](../../docs/PARTICLES.md). Every pair at distance at most 1 contributes a zero-rest-length spring of stiffness 3. Each live connection contributes another spring of stiffness 3 throughout the step.
+
+At the weighted endpoint break links longer than $3/2$. Every previously unconnected pair at distance at most 1 can form. Use maximum cardinality with incident capacities $(1,2,1)$. Rank AC first, then AB, then BC. Assign consecutive IDs from 1 to winners in rank order. On formation the second endpoint receives a signed impulse of $-1/2$ along the coordinate axis. On breakage it receives $+1/2$. The first receives the opposite. The fixture uses fixed endpoint order even when particles cross. These impulses test event ordering and impose no energy conservation rule.
+
+For an independent reference, symmetry gives $x=(-q,0,q)$ and $v=(-u,0,u)$. The middle particle stays fixed. When both adjacent links share activity $b$ in $\{0,1\}$, the rightmost particle has acceleration
+
+$$a(q)=-3q\left(b+\mathbf{1}_{|q|\le 1}+2\mathbf{1}_{|q|\le 1/2}\right).$$
+
+The last term comes from AC. At the first boundary all three pairs are eligible. Only AB and BC together fill both available links. Use [rational arithmetic](particle_reference.py) for the reduced equation and handle both impulses by subtracting half the change in $b$ from the integrated speed.
+
+| Step | $q$ | $u$ after impulses | IDs on AB, BC, AC | Last issued |
+| --- | --- | --- | --- | --- |
+| 1 | 1/2 | −31/8 | 1, 2, 0 | 2 |
+| 2 | −159/128 | −285/128 | 1, 2, 0 | 2 |
+| 3 | −29157/16384 | 11249/16384 | 0, 0, 0 | 2 |
+
+Compare all entries at every step. Import the second archive, outside formation range, under a newly declared host plan with reversed connection rows and the other search implementation. Compare the final bytes with uninterrupted execution and a three-step batch. Failure while issuing the second ID must discard both motion and event updates. This small fixture allocates native scratch inside host callbacks. It checks publication and restart only. It provides no grant accounting, GPU or sustained timing result.

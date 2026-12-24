@@ -1,0 +1,123 @@
+//! Prescribed steps with private stage data and a separate publication boundary.
+
+use crate::{
+    Force, ForceSum, ParticleError, ParticleForces, Particles, TimeStep, math::RungeKutta4,
+    particles::buffer,
+};
+
+/// Weighted endpoint before any discrete changes. This view borrows only
+/// workspace so the caller can publish into the original input tables.
+#[derive(Clone, Copy, Debug)]
+pub struct ParticleMotion<'a, const D: usize> {
+    /// Candidate unwrapped positions.
+    pub positions: &'a [[f64; D]],
+    /// Candidate pre-impulse velocities.
+    pub velocities: &'a [[f64; D]],
+}
+
+/// Native classical RK4 workspace for a fixed number of particles.
+/// The supplied law owns the force evaluation and has no publication rights.
+pub struct ParticleRk4<const D: usize> {
+    x: Vec<[f64; D]>,
+    v: Vec<[f64; D]>,
+    acceleration: [Vec<[f64; D]>; 3],
+    forces: ParticleForces<D>,
+}
+
+impl<const D: usize> ParticleRk4<D> {
+    /// Allocate all stage storage once. Geometric indices belong to the law.
+    pub fn new(particles: usize) -> Result<Self, ParticleError> {
+        let table = || buffer(particles, 0.0);
+        Ok(Self {
+            x: table()?,
+            v: table()?,
+            acceleration: [table()?, table()?, table()?],
+            forces: ParticleForces::new(particles)?,
+        })
+    }
+
+    /// Propose one positive step without changing the inputs. Reuse scratch in
+    /// the callback, but keep the same connection membership throughout. Resolve
+    /// any events on the weighted endpoint before committing the step.
+    pub fn advance(
+        &mut self,
+        initial: Particles<'_, D>,
+        time: f64,
+        TimeStep(dt): TimeStep,
+        mut law: impl FnMut(&mut ForceSum<'_, D>) -> Result<(), ParticleError>,
+    ) -> Result<ParticleMotion<'_, D>, ParticleError> {
+        let half = dt * 0.5;
+        let mid = time + half;
+        let end = time + dt;
+        if !(time.is_finite() && time < mid && mid < end && end.is_finite()) {
+            return Err(ParticleError::Time);
+        }
+        if self.x.len() != initial.m.len() {
+            return Err(ParticleError::Shape);
+        }
+
+        // Each stage is relative to the input. After evaluating its force,
+        // overwrite the stage tables with the next position and velocity.
+        for (stage, (at, h)) in [(time, half), (mid, half), (mid, dt)]
+            .into_iter()
+            .enumerate()
+        {
+            let state = if stage == 0 {
+                initial
+            } else {
+                Particles {
+                    x: &self.x,
+                    v: &self.v,
+                    m: initial.m,
+                }
+            };
+            let forces = self.forces.evaluate(state, at, &mut law)?;
+            for (i, force) in forces.iter().enumerate() {
+                for (d, &Force(f)) in force.iter().enumerate() {
+                    let a = f / initial.m[i].0;
+                    let v = if stage == 0 {
+                        initial.v[i][d]
+                    } else {
+                        self.v[i][d]
+                    };
+                    let x_next = initial.x[i][d] + h * v;
+                    let v_next = initial.v[i][d] + h * a;
+                    if !(a.is_finite() && x_next.is_finite() && v_next.is_finite()) {
+                        return Err(ParticleError::Motion(i));
+                    }
+                    self.acceleration[stage][i][d] = a;
+                    self.x[i][d] = x_next;
+                    self.v[i][d] = v_next;
+                }
+            }
+        }
+
+        let fourth = Particles {
+            x: &self.x,
+            v: &self.v,
+            m: initial.m,
+        };
+        let forces = self.forces.evaluate(fourth, end, law)?;
+        for (i, force) in forces.iter().enumerate() {
+            for (d, &Force(f)) in force.iter().enumerate() {
+                let [a1, a2, a3] = self.acceleration.each_ref().map(|row| row[i][d]);
+                let a4 = f / initial.m[i].0;
+                // Reconstruct the two middle velocities in the same arithmetic
+                // order to avoid retaining two additional particle tables.
+                let v = initial.v[i][d];
+                let dx = [v, v + half * a1, v + half * a2, self.v[i][d]];
+                let x_next = RungeKutta4.advance(initial.x[i][d], dt, dx);
+                let v_next = RungeKutta4.advance(v, dt, [a1, a2, a3, a4]);
+                if !(a4.is_finite() && x_next.is_finite() && v_next.is_finite()) {
+                    return Err(ParticleError::Motion(i));
+                }
+                self.x[i][d] = x_next;
+                self.v[i][d] = v_next;
+            }
+        }
+        Ok(ParticleMotion {
+            positions: &self.x,
+            velocities: &self.v,
+        })
+    }
+}
