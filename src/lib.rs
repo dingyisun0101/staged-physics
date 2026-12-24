@@ -73,3 +73,13 @@ mod cuda_stage;
 
 #[cfg(all(feature = "cuda", feature = "particles"))]
 mod cuda_particles;
+
+#[cfg(feature = "particles")]
+mod network;
+#[cfg(feature = "particles")]
+pub use network::SpringNetwork;
+#[cfg(feature = "particles")]
+mod network_dynamics;
+
+#[cfg(all(feature = "cuda", feature = "particles"))]
+mod cuda_network;

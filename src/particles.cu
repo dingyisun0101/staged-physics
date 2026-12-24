@@ -2,7 +2,11 @@
 // particle i the host's ordered contributions are (0,i)..(i-1,i) followed
 // by (i,i+1)..(i,n-1), exactly the order of this gather. No atomic sums.
 extern "C" __global__ void motion(double* x, double* v, const double* m, double* clock,
-        double* work, int n, int stage, double h, double radius, unsigned* failed) {
+        double* work, int n, int stage, double h, double radius, unsigned* failed
+#ifdef LINK_FACTOR
+        , const int* links
+#endif
+        ) {
     const int i = static_cast<int>(blockIdx.x * blockDim.x + threadIdx.x);
     if (i >= n) return;
     const int cells = n * DIM;
@@ -25,6 +29,24 @@ extern "C" __global__ void motion(double* x, double* v, const double* m, double*
             invalid |= law_nonfinite(force[k]);
         }
     }
+#ifdef LINK_FACTOR
+    // Each row follows increasing lifetime ID. Apply all active springs
+    // after geometric contributions, even beyond the formation cutoff.
+    for (int edge = links[i]; edge < links[i+1]; ++edge) {
+        const int j = links[edge];
+        const int a = i < j ? i : j, b = i < j ? j : i;
+        double d[DIM];
+        if (!staged_geometry_v1::displacement<DIM>(q+a*DIM, q+b*DIM, periods, d)) {
+            invalid = 1u;
+            continue;
+        }
+        for (int k = 0; k < DIM; ++k) {
+            const double f = LINK_FACTOR * d[k];
+            force[k] += i == a ? -f : f;
+            invalid |= law_nonfinite(force[k]);
+        }
+    }
+#endif
     // Two alternating position tables and three acceleration tables. The
     // final gather reads only the last stage, so x and v can be written in place.
     double* acc = work + 2*cells;
@@ -77,3 +99,18 @@ extern "C" __global__ void kinetic(const double* v, const double* m,
     }
     reduce(term, work+output);
 }
+
+#ifdef LINK_FACTOR
+// CPU sums impulses in event order. Apply the total once per component.
+// The zero branch preserves signed zeros in the original velocity.
+extern "C" __global__ void jump(double* v, const double* m, const double* impulse,
+                                int n, unsigned* failed) {
+    const int i = static_cast<int>(blockIdx.x * blockDim.x + threadIdx.x);
+    if (i >= n) return;
+    for (int k = 0; k < DIM; ++k) {
+        const int p = i*DIM + k;
+        if (impulse[p] != 0.0) v[p] += impulse[p] / m[i];
+        if (!isfinite(v[p])) atomicExch(failed,1u);
+    }
+}
+#endif

@@ -113,6 +113,81 @@ For $n$ particles and $D$ components the device allocation uses $8(7nD+n+1)+4$ n
 
 The [correctness checks](../verification/w04/README.md#resident-radial-motion) compare host and device results including restart and [verified provider migration](CONTRACT.md#migration-between-cpu-and-cuda). The device uses direct search. The projection normalizes both implementations to $n^2$ partner slots, including the diagonal check. Supply a per-slot rate for a complete RK4 step at the intended dimension, law and density. Account for observation cadence in recurring costs. The host visits each unordered pair once per stage. The device gathers from each endpoint separately. The correctness checks use synthetic placement estimates. The separate [timing comparison](W04-RESULTS.md) uses measured costs from an excluded diagnostic at both tested loads.
 
+## Persistent spring networks
+
+A [spring network](../src/network.rs) combines the radial force with a second zero-rest-length linear spring for each live connection. It follows the [boundary and identity rules](CONNECTIONS.md) in the same physical convention as the particle fields. The initial connections and the last issued ID are inputs. This declaration uses deterministic thresholds, unordered endpoints and nearest images. Use the existing host callbacks for continuous images, arbitrary event predicates, paired draws or directed site limits.
+
+Give each possible connection a stable slot. Slot order gives the event ranking, even when two slots have the same endpoints. The state field has one entry per slot and one final issue counter. Zero means absent. Positive IDs must be unique and no greater than the counter. The live set must respect the incident limits. Give the checkpoint schema a new model identity or revision if the slot mapping, order, rule, geometry, impulses or other numerical parameters change.
+
+For each positive RK4 step, hold the starting membership fixed. At each stage accumulate the radial law on its current neighbors, then the live springs in ascending lifetime ID, even outside the radial cutoff. For a displacement $d$ from first endpoint to second, a live spring contributes $-kd$ to the second and its opposite to the first. Use the weighted endpoint for the following decisions.
+
+1. For radii `[formation, release]`, retire active slots strictly beyond the release radius. Only slots absent at the start of this step can attempt formation. They qualify at or below the formation radius.
+2. Reserve sites for survivors. Resolve attempts with the declared [selection rule](CONNECTIONS.md#selecting-new-connections). Priority takes each feasible slot in rank order. Maximum cardinality maximizes count first and uses that order for ties.
+3. Issue consecutive IDs to winners. Sum any fixed endpoint impulses, first by increasing retired ID and then by formation rank. Apply the total divided by each mass once. Commit the new clock, positions, velocities and IDs together. With no events there is no velocity adjustment.
+
+This consumer runs the [three-particle reference](../verification/w04/README.md#coupled-particle-motion) with just the `particles` feature. The slot order is AC, AB, BC. Accepting AC alone would block the two simultaneous formations.
+
+```rust
+use staged_physics::{
+    Axis, Dimensionless, FormationRule, Impulse, LinearSpring, Masses, Model,
+    PairImpulse, ParticleFields, Positions, RungeKutta4, SimulationTime,
+    SpringNetwork, Velocities,
+    compute::{ExecutionContext, Field, Inputs, Program},
+    math::{CartesianSpace, PairMode},
+};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let model = Model::declare(Dimensionless);
+    let sites = Axis::with_length(3)?;
+    let axis = Axis::with_length(1)?;
+    let mut x = Positions::declare(&model, &sites, &axis)?;
+    let mut v = Velocities::declare(&model, &sites, &axis)?;
+    let masses = Masses::declare(&model, &sites)?;
+    let mut time = SimulationTime::declare(&model)?;
+    let mut particles = ParticleFields::<_, 1>::new(&mut x, &mut v, &masses)?;
+
+    let spring = LinearSpring::new(3.0)?;
+    let contact = spring.within(CartesianSpace::open()?, 1.0)?;
+    let slots = [(0, 2), (0, 1), (1, 2)]
+        .into_iter()
+        .map(|(i, j)| PairMode::Unordered.pair(i, j).unwrap())
+        .collect();
+    let network = SpringNetwork::new(
+        contact, spring, [1.0, 1.5], FormationRule::MaximumCardinality,
+        slots, vec![1, 2, 1],
+    )?.with_impulses(
+        PairImpulse::balanced([Impulse(-0.5)]),
+        PairImpulse::balanced([Impulse(0.5)]),
+    )?;
+    let mut ids = Field::<u64>::new([network.state_len()])?;
+    let step = particles
+        .connected_dynamics(&mut time, &mut ids, network)
+        .integrate(RungeKutta4, 0.5)?;
+    let program = Program::declare().transition(step);
+    let plan = program.prepare(&ExecutionContext::declare())?;
+    let mut input = Inputs::new();
+    x.bind(&mut input, [-2.0, 0.0, 2.0])?;
+    v.bind(&mut input, [3.0, 0.0, -3.0])?;
+    masses.bind(&mut input, [1.0; 3])?;
+    time.bind(&mut input, 0.0)?;
+    input.bind(&ids, [0, 0, 0, 0])?;
+    let mut run = plan.instantiate(input)?;
+    run.execute()?;
+    assert_eq!(run.observe(&ids)?, [0, 1, 2, 2]);
+    run.execute_steps(2)?;
+    assert_eq!(run.observe(&ids)?, [0, 0, 0, 2]);
+    Ok(())
+}
+```
+
+### Mixed execution
+
+With `particles,cuda`, the same declaration offers the [mixed implementation](../src/cuda_network.rs) when it covers the whole program. Use the [compute placement contract](https://github.com/dingyisun0101/staged-compute/blob/9df1574d1555e2c7c3d92f057d537aaf143d773d/docs/CONTRACT.md#mixed-placement). Give `grant_gpu` the workload projection including host matching and scheduled observations. Call `with_transfer_cost` with the two byte rates and synchronization cost. `Automatic` considers the full cost before selecting CPU or mixed execution. `Required(Mixed)` requires the split. `Required(Gpu)` rejects it. No public model change is needed to change placement.
+
+The mixed provider keeps the motion tables and clock on CUDA. Each lane sums partners in logical order and then gathers incident links in lifetime order. The CPU downloads endpoint positions and a status word, solves the boundary with the same [exact selector](../src/boundary.rs), and uploads new partner lists only on change. Nonzero momentum totals reuse idle RK4 storage on CUDA. A checked kernel applies them to resident velocities. A failed device batch invalidates the run until restoration. The host path rolls back the failed step. Both rebuild ordered connections from the ID field after restoration.
+
+For $n$ particles in $D$ components and $k$ slots the adjacency table has $n+1+2k$ signed 32-bit entries. The planner charges both copies of this table, both ID buffers, the position download buffer, index construction, matching and impulse scratch, and the resident motion buffers. The exchange bound per step is $8nD+8$ bytes down, $8nD+4(n+1+2k)$ bytes up, and two explicit synchronizations. Stable membership requires only the first download and wait. This scheme suits a fixed list of eligible links. Declaring every possible pair can need quadratic space. The [mixed tests](../verification/w04/README.md#mixed-spring-networks) check correctness and routing with synthetic costs.
+
 ## Measuring and advancing the same law
 
 The default build includes the [borrowed particle view](../src/particles.rs), [force laws](../src/particle_forces.rs) and [native stepper](../src/particle_rk4.rs). This example starts with a persistent link outside the geometric cutoff. The spring contributes throughout the step. The pair also enters geometric range during the step.

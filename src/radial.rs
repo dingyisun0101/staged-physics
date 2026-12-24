@@ -36,6 +36,17 @@ impl<const D: usize, N: Term<f64, Value = f64>> RadialInteraction<D, N> {
         })
     }
 
+    // A first-axis index cannot discard any pairs at or above
+    // half the first period. Open space has no declared extent.
+    #[cfg(feature = "particles")]
+    pub(super) fn index_on_host(&self, n: usize) -> bool {
+        n > 2
+            && self
+                .space
+                .periods()
+                .is_some_and(|p| self.radius < p[0] - self.radius)
+    }
+
     fn contribution(&self, hit: Neighbor<D>) -> Result<PairForce<D>, ParticleError> {
         let factor = self
             .coefficient

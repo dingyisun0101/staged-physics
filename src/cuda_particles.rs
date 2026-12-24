@@ -11,7 +11,9 @@ use crate::{
         law::{SampleValue, Term},
     },
 };
-use cudarc::driver::{CudaFunction, CudaSlice, CudaStream, DriverError, PushKernelArg};
+use cudarc::driver::{
+    CudaContext, CudaFunction, CudaSlice, CudaStream, DriverError, PushKernelArg,
+};
 use std::{cell::RefCell, sync::Arc};
 
 pub(super) struct Stage<const D: usize, N> {
@@ -90,42 +92,97 @@ impl<const D: usize, N: Term<f64, Value = f64>> DeviceStage for Stage<D, N> {
         let masses = fields.input(m, [n])?;
         let t = fields.state(stage.clock.field(), [], |block| block.read(&block.clock))?;
         fields.reduction(&stage.energy, (v, m), Motion::energy)?;
-        let n = i32::try_from(n).map_err(|_| Error::SizeOverflow)?;
         let (law, h) = (stage.law, stage.dt);
         schedule.offer(
             fields,
-            move || {
-                let (context, module) = cuda::load(source(law)).map_err(cuda::provider)?;
-                Ok((
-                    context,
-                    module.load_function("motion").map_err(failure)?,
-                    module.load_function("kinetic").map_err(failure)?,
-                ))
-            },
-            move |(context, advance, kinetic), data| {
-                let stream = context.new_stream().map_err(failure)?;
-                let block = Motion {
-                    n,
+            move || Code::compile(law, None),
+            move |code, data| {
+                code.bind(
+                    [
+                        data.get(&q)?,
+                        data.get(&u)?,
+                        data.get(&masses)?,
+                        data.get(&t)?,
+                    ],
                     h,
-                    radius: law.radius,
-                    x: stream.clone_htod(data.get(&q)?).map_err(failure)?,
-                    v: stream.clone_htod(data.get(&u)?).map_err(failure)?,
-                    m: stream.clone_htod(data.get(&masses)?).map_err(failure)?,
-                    clock: stream.clone_htod(data.get(&t)?).map_err(failure)?,
-                    work: RefCell::new(stream.alloc_zeros(5 * cells).map_err(failure)?),
-                    failed: stream.alloc_zeros(1).map_err(failure)?,
-                    advance: advance.clone(),
-                    kinetic: kinetic.clone(),
-                    stream,
-                };
-                block.stream.synchronize().map_err(failure)?;
-                Ok(block)
+                    law.radius,
+                    None,
+                )
             },
         )
     }
 }
 
-struct Motion {
+/// One compiled motion variant. A network kernel has one additional
+/// argument and an associated boundary kernel. Bind them together.
+pub(super) struct Code {
+    context: Arc<CudaContext>,
+    advance: CudaFunction,
+    kinetic: CudaFunction,
+    jump: Option<CudaFunction>,
+}
+
+impl Code {
+    pub(super) fn compile<const D: usize, N: Term<f64, Value = f64>>(
+        law: RadialInteraction<D, N>,
+        spring: Option<crate::LinearSpring>,
+    ) -> Result<Self> {
+        let mut src = source(law);
+        if let Some(k) = spring {
+            src.insert_str(0, &format!("#define LINK_FACTOR {}\n", (-k.0).literal()));
+        }
+        let (context, module) = cuda::load(src).map_err(cuda::provider)?;
+        Ok(Self {
+            context,
+            advance: module.load_function("motion").map_err(failure)?,
+            kinetic: module.load_function("kinetic").map_err(failure)?,
+            jump: spring
+                .map(|_| module.load_function("jump"))
+                .transpose()
+                .map_err(failure)?,
+        })
+    }
+
+    /// Shapes and signed index bounds are checked by the offer. Copy only
+    /// the starting values here. Restoring a checkpoint uses the same path.
+    pub(super) fn bind(
+        &self,
+        [x, v, m, t]: [&[f64]; 4],
+        h: f64,
+        radius: f64,
+        links: Option<&[i32]>,
+    ) -> Result<Motion> {
+        if links.is_some() != self.jump.is_some() {
+            return Err(Error::IncompatibleProvider);
+        }
+        let stream = self.context.new_stream().map_err(failure)?;
+        let block = Motion {
+            n: i32::try_from(m.len()).map_err(|_| Error::SizeOverflow)?,
+            h,
+            radius,
+            x: stream.clone_htod(x).map_err(failure)?,
+            v: stream.clone_htod(v).map_err(failure)?,
+            m: stream.clone_htod(m).map_err(failure)?,
+            clock: stream.clone_htod(t).map_err(failure)?,
+            work: RefCell::new(stream.alloc_zeros(5 * x.len()).map_err(failure)?),
+            failed: stream.alloc_zeros(1).map_err(failure)?,
+            advance: self.advance.clone(),
+            kinetic: self.kinetic.clone(),
+            links: links
+                .map(|rows| stream.clone_htod(rows))
+                .transpose()
+                .map_err(failure)?,
+            jump: self.jump.clone(),
+            stream,
+        };
+        block.stream.synchronize().map_err(failure)?;
+        Ok(block)
+    }
+}
+
+pub(super) struct Motion {
+    links: Option<CudaSlice<i32>>,
+    jump: Option<CudaFunction>,
     n: i32,
     h: f64,
     radius: f64,
@@ -143,30 +200,85 @@ struct Motion {
 impl DeviceBlock for Motion {
     fn advance(&mut self, steps: u64) -> Result<()> {
         for _ in 0..steps {
-            for stage in 0_i32..4 {
-                // SAFETY: The shape-checked motion buffers each have n*D
-                // entries, m has n, clock and failed have one entry each.
-                // One stream orders all four passes. Work has five n*D
-                // regions, with separate input and output positions.
-                #[allow(unsafe_code)]
-                unsafe {
-                    self.stream
-                        .launch_builder(&self.advance)
-                        .arg(&mut self.x)
-                        .arg(&mut self.v)
-                        .arg(&self.m)
-                        .arg(&mut self.clock)
-                        .arg(self.work.get_mut())
-                        .arg(&self.n)
-                        .arg(&stage)
-                        .arg(&self.h)
-                        .arg(&self.radius)
-                        .arg(&mut self.failed)
-                        .launch(cuda::config(self.n))
-                        .map_err(failure)?;
+            self.step()?;
+        }
+        self.check()
+    }
+}
+
+impl Motion {
+    fn step(&mut self) -> Result<()> {
+        for stage in 0_i32..4 {
+            // SAFETY: The shape-checked motion buffers each have n*D
+            // entries, m has n, clock and failed have one entry each.
+            // One stream orders all four passes. Work has five n*D
+            // regions, with separate input and output positions. The
+            // checked network variant adds an n+1 offset table followed
+            // by valid partner indices, assembled in cuda_network.
+            #[allow(unsafe_code)]
+            unsafe {
+                let mut launch = self.stream.launch_builder(&self.advance);
+                launch
+                    .arg(&mut self.x)
+                    .arg(&mut self.v)
+                    .arg(&self.m)
+                    .arg(&mut self.clock)
+                    .arg(self.work.get_mut())
+                    .arg(&self.n)
+                    .arg(&stage)
+                    .arg(&self.h)
+                    .arg(&self.radius)
+                    .arg(&mut self.failed);
+                if let Some(links) = &self.links {
+                    launch.arg(links);
                 }
+                launch.launch(cuda::config(self.n)).map_err(failure)?;
             }
         }
+        Ok(())
+    }
+
+    /// Finish one weighted step, transferring only positions and status.
+    pub(super) fn endpoint(&mut self, points: &mut [f64]) -> Result<()> {
+        self.step()?;
+        self.stream.memcpy_dtoh(&self.x, points).map_err(failure)?;
+        self.check()
+    }
+
+    /// Refresh the adjacency only on change. The first scratch vector is
+    /// idle between steps and holds the candidate momentum for this launch.
+    pub(super) fn publish(&mut self, links: &[i32], impulse: &[f64]) -> Result<()> {
+        let jump = self.jump.as_ref().ok_or(Error::IncompatibleProvider)?;
+        let target = self.links.as_mut().ok_or(Error::IncompatibleProvider)?;
+        if links.len() != target.len() || impulse.len() != self.v.len() {
+            return Err(Error::ShapeMismatch);
+        }
+        self.stream.memcpy_htod(links, target).map_err(failure)?;
+        if impulse.iter().all(|&j| j == 0.0) {
+            return self.stream.synchronize().map_err(failure);
+        }
+        let work = self.work.get_mut();
+        self.stream
+            .memcpy_htod(impulse, &mut work.slice_mut(..impulse.len()))
+            .map_err(failure)?;
+        // SAFETY: Exactly n velocity and impulse vectors, n scalar masses,
+        // a single sticky status word and one stream for all launches.
+        #[allow(unsafe_code)]
+        unsafe {
+            self.stream
+                .launch_builder(jump)
+                .arg(&mut self.v)
+                .arg(&self.m)
+                .arg(&*work)
+                .arg(&self.n)
+                .arg(&mut self.failed)
+                .launch(cuda::config(self.n))
+                .map_err(failure)?;
+        }
+        self.check()
+    }
+
+    fn check(&self) -> Result<()> {
         let mut status = [0_u32];
         self.stream
             .memcpy_dtoh(&self.failed, &mut status)
@@ -186,7 +298,17 @@ impl Motion {
         Ok(out)
     }
 
-    fn energy(&self) -> Result<f64> {
+    pub(super) fn positions(&self) -> Result<Vec<f64>> {
+        self.read(&self.x)
+    }
+    pub(super) fn velocities(&self) -> Result<Vec<f64>> {
+        self.read(&self.v)
+    }
+    pub(super) fn clock(&self) -> Result<Vec<f64>> {
+        self.read(&self.clock)
+    }
+
+    pub(super) fn energy(&self) -> Result<f64> {
         let mut work = self.work.borrow_mut();
         let (mut count, mut input, mut output) = (self.n, -1_i32, 0_i32);
         loop {

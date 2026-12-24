@@ -16,6 +16,10 @@ use std::marker::PhantomData;
 pub struct ParticleDynamics<M: Convention, F>(F, PhantomData<M>);
 
 impl<M: Convention, F: FnOnce(TimeStep) -> Result<Transition>> ParticleDynamics<M, F> {
+    pub(super) fn new(build: F) -> Self {
+        Self(build, PhantomData)
+    }
+
     /// Advance positions, velocities and physical time simultaneously.
     /// Each logical step reads the time at its starting boundary.
     pub fn integrate(self, _: RungeKutta4, step: M::Step) -> Result<Transition> {
@@ -68,14 +72,8 @@ impl<M: Convention, const D: usize> ParticleFields<'_, M, D> {
             move |dt: TimeStep| {
                 #[cfg(feature = "cuda")]
                 let stage = crate::cuda_particles::Stage::new(self, time, interaction, dt);
-                // A first-axis index cannot discard any pairs at or above
-                // half the first period. Open space has no declared extent.
                 let n = self.count();
-                let prune = interaction
-                    .space
-                    .periods()
-                    .is_some_and(|p| interaction.radius < p[0] - interaction.radius);
-                let step = if n > 2 && prune {
+                let step = if interaction.index_on_host(n) {
                     let bytes = PairWorkspace::storage_bytes(n).map_err(|_| Error::SizeOverflow)?;
                     let index = Workspace::new(bytes, move || {
                         PairWorkspace::new(n).map_err(|_| Error::AllocationFailed)

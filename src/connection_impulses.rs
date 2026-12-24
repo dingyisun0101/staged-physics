@@ -172,13 +172,7 @@ impl<const D: usize> ConnectionImpulses<D> {
         {
             return Err(ConnectionImpulseError::Shape);
         }
-        self.buffer.fill([0.0; D]);
-        for event in changes.events() {
-            let [a, b] = event.pair().endpoints();
-            let impulse = law(event)?;
-            self.accumulate(a, impulse.first)?;
-            self.accumulate(b, impulse.second)?;
-        }
+        self.momentum(changes, law)?;
         for (i, total) in self.buffer.iter_mut().enumerate() {
             let mass = masses.at(i);
             for (value, &v) in total.iter_mut().zip(&before[i]) {
@@ -186,6 +180,26 @@ impl<const D: usize> ConnectionImpulses<D> {
                     .apply(mass, v)
                     .map_err(|e| ConnectionImpulseError::Motion(i, e))?;
             }
+        }
+        Ok(&self.buffer)
+    }
+
+    /// Sum momentum by logical particle before dividing by mass. A mixed
+    /// provider can apply the same sums directly to resident velocities.
+    pub fn momentum<'a>(
+        &mut self,
+        changes: &ConnectionChanges<'a, D>,
+        law: impl Fn(ConnectionEvent<'a, D>) -> Result<PairImpulse<D>, ConnectionImpulseError>,
+    ) -> Result<&[[f64; D]], ConnectionImpulseError> {
+        if changes.particles != self.buffer.len() {
+            return Err(ConnectionImpulseError::Shape);
+        }
+        self.buffer.fill([0.0; D]);
+        for event in changes.events() {
+            let [a, b] = event.pair().endpoints();
+            let impulse = law(event)?;
+            self.accumulate(a, impulse.first)?;
+            self.accumulate(b, impulse.second)?;
         }
         Ok(&self.buffer)
     }
