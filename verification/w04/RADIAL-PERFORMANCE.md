@@ -1,6 +1,6 @@
 # W04 radial performance protocol
 
-**Status** · Approved and frozen for one qualification run. The [correctness checks](README.md#resident-radial-motion) use synthetic projections. They establish no timing result.
+**Status** · Completed. All 12 [paired comparisons](../../docs/W04-RESULTS.md#paired-recurring-ratios) passed for the two measured workloads. The [correctness checks](README.md#resident-radial-motion) use synthetic projections. They establish no timing result.
 
 ## Question and scope
 
@@ -44,3 +44,32 @@ The [first diagnostic](before-index.json) used a direct host transition. The [se
 The [frozen parameters](freeze.json) use only the second diagnostic's required CPU and GPU recurring times. [Fit](freeze.py) a nonnegative line to nanoseconds per step against the number of partner slots, with equal weight for each size. Round rates to whole picoseconds per slot and fixed costs to whole nanoseconds. The CPU fit puts the intercept at zero. The two rates are 86,501 and 32,065 ps per slot respectively. GPU fixed work is 424,245 ns per step. This projects host execution at 64 and device execution at 512. This calibration tests the choice at the same sizes on fresh runs. It does not validate interpolation.
 
 The [collector](measure.py) pins each child to logical CPU 2. It reserves 90 seconds for each of up to three diagnostics and 1,530 seconds for qualification. The procedure uses two diagnostics. Round zero holds warm-ups for both sizes, excluded from analysis. In round one the smaller size goes first. Each case starts with a fresh copy of the six names before shuffling. The [analysis](radial.py) verifies this order, providers, timers and output digests. The raw record keeps one copy of each byte-identical payload as hexadecimal. Its little-endian fields are a u64 step count, a binary64 clock, initial and scheduled kinetic energies, then positions and velocities in particle-major order. Serialization and process startup are outside the four timers.
+
+## Replaying or reproducing the comparison
+
+From the physics root, run the offline checks with Python 3.11 or newer. They verify the diagnostic fit, the agreement across the host index change, the frozen schedule, the resource records, every archived digest and timer, and the paired statistics. Raw binary files are unnecessary for this replay.
+
+```sh
+python3 tools/limited_run.py --record target/w04-audit.json -- python3 -B verification/w04/audit.py
+python3 tools/limited_run.py --record target/w04-tests.json -- python3 -B verification/w04/test_radial.py
+```
+
+A new measurement needs a clean Linux checkout, a user systemd session, logical CPU 2, CUDA device zero, the driver and NVRTC 12.4 on the library path. Make the locked dependencies available first. The [measured source](https://github.com/dingyisun0101/staged-physics/tree/b4443747d790c07d771b1acec2cff9677628d562) includes all six paths. Build and run sequentially with the same environment.
+
+```sh
+export RUSTFLAGS="-Ctarget-cpu=native -Cllvm-args=-fp-contract=off"
+export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1
+export CARGO_TARGET_DIR="$PWD/target/w04"
+export CUDA_VISIBLE_DEVICES=0
+python3 tools/limited_run.py --record target/w04-build.json -- cargo build --release --locked --offline --manifest-path verification/w04/Cargo.toml
+python3 tools/limited_run.py --record target/w04-preflight.json -- python3 -B verification/w04/measure.py diagnostic target/w04/preflight
+python3 tools/limited_run.py --record target/w04-fit.json -- python3 -B verification/w04/freeze.py target/w04/preflight/receipt.json target/w04/fitted.json
+```
+
+Inspect both complete diagnostic cases before the first warm-up. A rebuilt executable can have a different hash. The collector requires a matching local diagnostic and frozen parameters. Keep the diagnostic and fitted file with the new receipt. Omit the last two options only to use the exact archived executable identity and projections.
+
+```sh
+python3 tools/limited_run.py --record target/w04-timing.json -- python3 -B verification/w04/measure.py qualification target/w04/measured --diagnostic target/w04/preflight/receipt.json --freeze target/w04/fitted.json
+```
+
+The output directory must be new. The collector saves each completed payload and updates `receipt.json` after each invocation. Preserve partial evidence on any failure. A new campaign stands on its own.

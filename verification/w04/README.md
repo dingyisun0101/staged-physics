@@ -66,7 +66,13 @@ python3 tools/limited_run.py --record target/w04-radial.json -- cargo test --rel
 
 **Migration** · Check each direction separately for both workloads. Use the same masses and geometry with reversed velocity signs and a zero start time as the qualification fixture. The destination must reproduce the fixture archive after one step and then three more. The direct import of the actual two-step save fails before qualification. The verified route then resumes it with matching completed count, clock, fields, live energy and initial energy. Two more steps match uninterrupted execution. The recorded numerical contract includes the distance version, radius bits, coefficient, integration rule, time step and arithmetic convention.
 
-This evidence covers direct discovery and a single radial law. Device execution of persistent connections, indexed GPU search and [sustained performance](RADIAL-PERFORMANCE.md) remain open.
+The host transition now builds an index for selective periodic cutoffs. The native test moves points across the periodic seam and compares all force bits with direct traversal after each move. The staged test accepts the exact host storage grant and rejects one byte less. The extra charge is precisely one index. Open space, two particles or a cutoff reaching half the first period omit it. The CUDA replay test still passes with its original device budget. A separate Rust project ran native indexed forces and a staged periodic step using the pushed physics revision. Its default dependency graph contained only physics and math. Enabling `particles` added compute. Both ran offline with the lockfile.
+
+The [allocation test](../../tests/radial_allocations.rs) checks both search paths using a thread-local counter and a full field read as a positive control. The [paired comparison](../../docs/W04-RESULTS.md) followed the [fixed protocol](RADIAL-PERFORMANCE.md). Automatic selected CPU for 64 particles and CUDA for 512. Qualification covers one radial law. Device execution of persistent connections, indexed GPU search and parallel or mixed placement remain open.
+
+```sh
+python3 tools/limited_run.py --record target/w04-allocation.json -- cargo test --locked --release --features particles --test radial_allocations
+```
 
 ## Independent directions
 
