@@ -67,6 +67,8 @@ A [CPU scheduling diagnostic](docs/W04-DISPATCH-RESULTS.md) found less overlap b
 
 The [explicit dispatch comparison](docs/W04-EXPLICIT-RESULTS.md) tested Rayon joins and assignment to specific pool threads. Each helped one network case but slowed radial motion. The existing shared dispatcher remains in use.
 
+With [separate CPU profiles per pool capacity](docs/W04-ACTUAL-RESULTS.md), Automatic met the 10% limit against every eligible native path in 43 of 54 cases. The broader particle performance target remains open.
+
 A [multi-point profile](docs/PARTICLES.md#device-cost-profiles) can replace the linear projection. After using the seven sizes for training, Automatic met the limit in [all 60 comparisons at ten fresh sizes per model](docs/W04-PROFILE-RESULTS.md). It chose the fastest native path in 19 of 20 cases. The largest upper bound on median recurring overhead was 3.71%.
 
 Use [verified migration](docs/CONTRACT.md#migration-between-cpu-and-cuda) when changing providers at a checkpoint. The destination replays a separate reference trajectory before accepting the saved simulation.

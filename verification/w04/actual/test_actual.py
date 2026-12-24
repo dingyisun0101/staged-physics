@@ -53,3 +53,43 @@ class Calibration(unittest.TestCase):
         changed["radial"]["host3"][0][1] += 1
         with self.assertRaises(ValueError):
             run.validate(row, key, refs, changed)
+
+    def test_replay_and_corruption(self):
+        import audit_actual as audit
+        import json
+        profiles, cases = audit.replay()
+        self.assertEqual(len(cases), 306)
+        self.assertTrue(all([r["round"] for r in rows] == list(range(1, 20))
+                            for rows in cases.values()))
+        data, limits = [json.loads((audit.ARCHIVE / name).read_bytes())
+                        for name in ("receipt.json", "limits.json")]
+        for field, value in (("elapsed_s", 301), ("seed", 0), ("runs", data["runs"][:-1])):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                audit.check({**data, field: value}, limits, profiles)
+        with self.assertRaises(ValueError):
+            audit.check(data, {**limits, "exit_code": 1}, profiles)
+        row = next(r for r in data["runs"] if r["job"] == "automatic" and r["round"] == 1)
+        row["workers"] = 0
+        with self.assertRaises(ValueError):
+            audit.check(data, limits, profiles)
+
+    def test_borrowing_keeps_serial_and_uses_each_exact_pool(self):
+        import audit_actual as audit
+        profiles = {v: [[n, *values] for n in (64, 256)]
+                    for v, values in (("host2", [2, 4]), ("host3", [7, 8, 6]),
+                                      ("host4", [9, 7, 8, 5]))}
+        self.assertEqual([audit.borrowed(profiles, 12, c) for c in run.CAPS], [1, 2, 2])
+
+    def test_eligible_controls_and_upper_bound(self):
+        import audit_actual as audit
+        cases = {("radial", 16, v, j): [dict(ns=[1, 100, 1, 102]) for _ in range(19)]
+                 for v, j in run.cases(False)}
+        for i in range(6):
+            cases["radial", 16, "host2", "automatic"][i]["ns"] = [1, 111, 1, 113]
+        native, staged, _, pairs = audit.compare(cases, "radial", 16, 2)
+        self.assertEqual(native, ("direct", "indexed", "workers2"))
+        self.assertEqual(staged, ("cpu", "shared2"))
+        self.assertEqual(len(pairs), 5)
+        self.assertFalse(pairs["automatic/direct"]["pass"])
+        cases["radial", 16, "host2", "automatic"][0]["ns"] = [1, 110, 1, 112]
+        self.assertTrue(audit.compare(cases, "radial", 16, 2)[3]["automatic/direct"]["pass"])

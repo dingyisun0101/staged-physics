@@ -36,3 +36,14 @@ python3 tools/limited_run.py --record target/domains/actual-run.json -- timeout 
 ```
 
 The collector checks both running executable hashes against the manifest before and after the experiment.
+
+## Replay
+
+See the [measured results](../../../docs/W04-ACTUAL-RESULTS.md). Rebuild the tables with Python 3.13 from the physics root. Use `--raw` on the original measurement host to verify the binary identities, original receipt, frozen tables and 7,434 output files. The widths table is an exploratory comparison of each forced choice against every eligible native control. It does not refit or score a replacement policy.
+
+```bash
+set -e
+for table in decisions ratios timing widths; do
+    python3 -B verification/w04/actual/audit_actual.py --table "$table" | cmp - "docs/verification/w04-actual/$table.csv"
+done
+```

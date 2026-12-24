@@ -18,6 +18,8 @@ The [dispatch diagnostic](dispatch/README.md) measures callback intervals, pool 
 
 The [explicit dispatch experiment](explicit/README.md) changes only isolated compute snapshots. Its [results](../../docs/W04-EXPLICIT-RESULTS.md) cover recurring performance and callback overlap. The [audit](explicit/audit_explicit.py) reuses the same byte, environment and schedule checks.
 
+The [CPU-only calibration](actual/README.md) freezes separate profiles by model and pool capacity before measuring Automatic. See the [results](../../docs/W04-ACTUAL-RESULTS.md) and [audit](actual/audit_actual.py) for the separate selection and native comparisons.
+
 The geometry check moves three particles. The connection checks cover individual lifetimes and competition between pairs. Run them from the physics repository with the `chain` and `particles` features for their respective host declarations.
 
 ```sh
