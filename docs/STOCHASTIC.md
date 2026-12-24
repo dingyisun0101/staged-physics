@@ -72,7 +72,7 @@ The earlier three-argument Rust callback is now `chain.host_impulses(&mut v, &mu
 
 For a single host law, a worker reuses global site coordinates for up to 16 steps and checks every intermediate value. In a composed plan the host joins each pass in declaration order. A failed host group replays from the last publication to locate the first failing step. CUDA local laws share the step and purpose prefix within a block for up to 128 steps. Every site keeps its own draw coordinates and velocity. Each synchronized boundary checks the device failure flag.
 
-The [W02 protocol](../verification/w02/QUALIFICATION.md) measures each schedule with separate setup, recurring and completion timers.
+The [W02 protocol](../verification/w02/QUALIFICATION.md) measures each schedule with separate setup, recurring and completion timers. The [results](W02-RESULTS.md) cover eight fixed schedules and all four resource grants.
 
 ## Declaring the two effects
 

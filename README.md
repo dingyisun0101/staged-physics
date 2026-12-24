@@ -40,6 +40,8 @@ python3 tools/check_docs.py
 
 See the [model contract and full comparison commands](docs/CONTRACT.md). The `parallel` feature enables a compute-owned CPU pool. The `cuda` feature supplies resident RK4, [BAOAB and isolated bath execution](docs/STOCHASTIC.md#resident-cuda-execution). The [same typed impulse law](docs/STOCHASTIC.md#typed-impulse-laws) can run on either device. Use `host_impulses` for arbitrary Rust callbacks. CPU execution is the default. A GPU request needs an explicit grant and a compatible provider. The [W01 results](docs/W01-RESULTS.md) cover both workloads on the tested i9-13900KF and RTX 4090. See the [qualification protocol](verification/w01/QUALIFICATION.md) for the matched native comparisons, including a mixed CPU and GPU reference.
 
+[W02](docs/W02-RESULTS.md) covers standalone typed impulses, the isolated bath, RK4 and BAOAB with and without a following impulse. All 64 recurring-time bounds met the 1.10 limit on the recorded system. The [reproduction guide](verification/w02/README.md) includes the offline receipt checks.
+
 Use [verified migration](docs/CONTRACT.md#migration-between-cpu-and-cuda) when changing providers at a checkpoint. The destination replays a separate reference trajectory before accepting the saved simulation.
 
 The [previous library](legacy/README.md) is archived outside the active workspace. Neither it nor the independent solver is a runtime dependency.
