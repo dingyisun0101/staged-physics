@@ -1,5 +1,5 @@
-//! A small checkpointable host fixture. Both operations allocate their
-//! complete numerical scratch once per run under an exact grant.
+//! A small checkpointable host fixture. Motion uses fixed scratch and the
+//! boundary shares a pool between live links and possible formation rows.
 #![cfg(feature = "particles")]
 
 use staged_physics::{
@@ -8,7 +8,8 @@ use staged_physics::{
     FormationRule, Impulse, LinearSpring, Masses, Model, PairImpulse, ParticleFields, ParticleRk4,
     Positions, RungeKutta4, SimulationTime, Velocities,
     compute::{
-        CheckpointSchema, Error, ExecutionContext, Field, Inputs, Program, Result, Run, Workspace,
+        CheckpointSchema, Error, ExecutionContext, Field, Inputs, Program, Result, Run,
+        ScratchPool, Workspace,
     },
     math::{CartesianSpace, Pair, PairMode, PairWorkspace},
 };
@@ -67,53 +68,49 @@ impl Motion {
 }
 
 struct Boundary {
-    rows: Vec<Connection<1>>,
-    candidates: Vec<FormationCandidate>,
     boundary: ConnectionBoundary,
     jumps: ConnectionImpulses<1>,
 }
 
 impl Boundary {
-    fn bytes() -> usize {
-        size_of::<[Connection<1>; PAIRS]>()
-            + size_of::<[FormationCandidate; PAIRS]>()
-            + ConnectionBoundary::storage_bytes(RULE, 3, PAIRS, PAIRS).unwrap()
+    // Each pair can be active or eligible for formation, never both.
+    fn row_bytes() -> usize {
+        PAIRS * size_of::<Connection<1>>().max(size_of::<FormationCandidate>())
+    }
+
+    fn fixed_bytes() -> usize {
+        ConnectionBoundary::storage_bytes(RULE, 3, PAIRS, PAIRS).unwrap()
             + ConnectionImpulses::<1>::storage_bytes(3).unwrap()
     }
 
-    fn workspace() -> Workspace<Self> {
-        Workspace::new(Self::bytes(), || {
+    fn workspace(bytes: usize) -> Result<Workspace<(Self, ScratchPool)>> {
+        Workspace::new(Self::fixed_bytes(), || {
             Ok(Self {
-                rows: table()?,
-                candidates: table()?,
                 boundary: ConnectionBoundary::bounded(RULE, 3, PAIRS, PAIRS)
                     .map_err(|_| Error::AllocationFailed)?,
                 jumps: ConnectionImpulses::new(3).map_err(|_| Error::AllocationFailed)?,
             })
         })
+        .zip(ScratchPool::workspace(bytes))
     }
 }
 
 // The fixture fixes the three endpoint keys, so storing a zero for absent
 // or the current ID in each slot suffices. Slot 3 is the issue counter.
-fn links(rows: &mut Vec<Connection<1>>, pairs: [Pair; PAIRS], ids: &[u64], reverse: bool) {
-    rows.clear();
-    for (pair, &id) in pairs.into_iter().zip(ids) {
-        if id != 0 {
-            rows.push(Connection::new(
-                ConnectionId(id),
-                pair,
-                ConnectionImage::Nearest,
-            ));
-        }
-    }
-    if reverse {
-        rows.reverse();
-    }
+fn links(pairs: [Pair; PAIRS], ids: &[u64]) -> impl Iterator<Item = Connection<1>> {
+    pairs
+        .into_iter()
+        .zip(ids)
+        .filter(|&(_, &id)| id != 0)
+        .map(|(pair, &id)| Connection::new(ConnectionId(id), pair, ConnectionImage::Nearest))
 }
 
 impl Fixture {
     fn new(indexed: bool, reverse: bool, issued: u64) -> Result<Self> {
+        Self::with_pool(indexed, reverse, issued, Boundary::row_bytes())
+    }
+
+    fn with_pool(indexed: bool, reverse: bool, issued: u64, pool_bytes: usize) -> Result<Self> {
         let space = CartesianSpace::<1>::open().unwrap();
         let pairs = [(0, 1), (1, 2), (0, 2)].map(|(a, b)| PairMode::Unordered.pair(a, b).unwrap());
         let spring = LinearSpring::new(3.0).unwrap();
@@ -137,7 +134,11 @@ impl Fixture {
                         order,
                         search,
                     } = work;
-                    links(rows, pairs, old, reverse);
+                    rows.clear();
+                    rows.extend(links(pairs, old));
+                    if reverse {
+                        rows.reverse();
+                    }
                     let active = order
                         .by_id(rows)
                         .map_err(|_| Error::Kernel("connection IDs"))?;
@@ -163,22 +164,24 @@ impl Fixture {
         let boundary = particles.boundary_with(
             &mut ids,
             time.field(),
-            Boundary::workspace(),
-            move |state, old, t, (after, next), work| {
+            Boundary::workspace(pool_bytes)?,
+            move |state, old, t, (after, next), (work, pool)| {
                 assert!(t[0] >= 0.5);
-                let Boundary {
-                    rows,
-                    candidates,
-                    boundary,
-                    jumps,
-                } = work;
+                let Boundary { boundary, jumps } = work;
                 let points = state.positions();
-                links(rows, pairs, old, reverse);
+                let count = links(pairs, old).count();
+                let mut rows = pool.table::<Connection<1>>(count)?;
+                let mut candidates = pool.table::<FormationCandidate>(PAIRS - count)?;
+                for link in links(pairs, old) {
+                    rows.push(link)?;
+                }
+                if reverse {
+                    rows.reverse();
+                }
                 let row = |pair| pairs.iter().position(|&p| p == pair).unwrap();
                 let near = space
                     .neighbors(points, 1.0)
                     .map_err(|_| Error::Kernel("endpoint geometry"))?;
-                candidates.clear();
                 for hit in near.pairs(PairMode::Unordered) {
                     let i = row(hit.pair);
                     if old[i] == 0 {
@@ -186,7 +189,7 @@ impl Fixture {
                             pair: hit.pair,
                             key: [1, 2, 0][i],
                             priority: 0,
-                        });
+                        })?;
                     }
                 }
                 if reverse {
@@ -196,8 +199,8 @@ impl Fixture {
                     .resolve(
                         RULE,
                         &[ConnectionCapacity::Incident(&[1, 2, 1])],
-                        rows,
-                        candidates,
+                        &rows,
+                        &candidates,
                         |link| link.displacement(&space, points).unwrap()[0].abs() > 1.5,
                         |_| true,
                     )
@@ -231,7 +234,8 @@ impl Fixture {
         let bytes = 224
             + ParticleRk4::<1>::storage_bytes(3).unwrap()
             + Motion::bytes(indexed)
-            + Boundary::bytes();
+            + Boundary::fixed_bytes()
+            + pool_bytes;
         assert!(
             matches!(program.prepare(&ExecutionContext::declare().memory_limit(bytes-1)),
             Err(Error::MemoryLimit{required,..}) if required == bytes)
@@ -313,6 +317,22 @@ fn failed_assignment_rolls_back_weighted_motion_and_impulses() -> Result<()> {
         assert!(
             matches!(fixture.run.execute(), Err(Error::Execution {completed_steps:0,cause,..}) if *cause == Error::Kernel("ID exhaustion"))
         );
+        assert_eq!(fixture.bytes()?, before);
+    }
+    Ok(())
+}
+
+#[test]
+fn a_short_table_cannot_change_membership_or_publish_motion() -> Result<()> {
+    let full = size_of::<[FormationCandidate; PAIRS]>();
+    assert!(Boundary::row_bytes() < size_of::<[Connection<1>; PAIRS]>() + full);
+    let mut fixture = Fixture::with_pool(false, false, 0, full - 1)?;
+    let before = fixture.bytes()?;
+    for _ in 0..2 {
+        assert!(matches!(fixture.run.execute(),
+            Err(Error::Execution {completed_steps:0, cause, ..})
+                if *cause == Error::ScratchLimit { required:full, limit:full-1 }
+        ));
         assert_eq!(fixture.bytes()?, before);
     }
     Ok(())
