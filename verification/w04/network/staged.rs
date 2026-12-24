@@ -62,6 +62,7 @@ impl Prepared {
             "automatic" => Automatic,
             _ => unreachable!(),
         };
+        let granted = cost.capacity();
         let context = cost
             .context(mode, Mixed, "cuda-rk4-host-connections")?
             .with_transfer_cost(traffic)
@@ -79,7 +80,7 @@ impl Prepared {
         let provider = plan.provider();
         let costs = plan.projected_costs();
         let cpu_costs = plan.projected_cpu_costs();
-        let dispatch = super::cost::Dispatch::checked(&plan, mode)?;
+        let dispatch = super::cost::Dispatch::checked(&plan, mode, granted)?;
         let expected = if provider == "cuda-rk4-host-connections" {
             Some(HostExchange {
                 download_bytes: 16 * n + 8,

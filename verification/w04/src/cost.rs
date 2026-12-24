@@ -6,15 +6,22 @@ use staged_physics::compute::{
 
 pub(super) enum Grant {
     Linear(Projection),
-    Profile(Vec<CostPoint>, Vec<(usize, Vec<CpuCostPoint>)>),
+    Profile(Option<Vec<CostPoint>>, Vec<(usize, Vec<CpuCostPoint>)>),
 }
 
 impl Grant {
     pub(super) fn parse(words: &[String]) -> Result<Self> {
         match words {
-            [tag, points @ ..] if matches!(tag.as_str(), "profile" | "joint" | "ceiling") => {
+            [tag, points @ ..]
+                if matches!(
+                    tag.as_str(),
+                    "profile" | "joint" | "ceiling" | "host2" | "host3" | "host4"
+                ) =>
+            {
                 let counts: &[usize] = match tag.as_str() {
-                    "ceiling" => &[2, 3, 4],
+                    "host2" => &[2],
+                    "host3" => &[2, 3],
+                    "ceiling" | "host4" => &[2, 3, 4],
                     "joint" => &[super::workers::COUNT],
                     _ => &[],
                 };
@@ -22,7 +29,9 @@ impl Grant {
                     .iter()
                     .map(|&n| (n, Vec::with_capacity(points.len())))
                     .collect();
-                let mut costs = Vec::with_capacity(points.len());
+                // A host-only grant has no device price or device offer.
+                let mut costs =
+                    (!tag.starts_with("host")).then(|| Vec::with_capacity(points.len()));
                 for point in points {
                     let mut fields = point.split(',');
                     let mut next = || fields.next().ok_or("incomplete cost point");
@@ -35,11 +44,13 @@ impl Grant {
                             parallel_step_ps: next()?.parse()?,
                         });
                     }
-                    costs.push(CostPoint {
-                        items,
-                        cpu_step_ps: cpu_ps,
-                        gpu_step_ps: next()?.parse()?,
-                    });
+                    if let Some(costs) = &mut costs {
+                        costs.push(CostPoint {
+                            items,
+                            cpu_step_ps: cpu_ps,
+                            gpu_step_ps: next()?.parse()?,
+                        });
+                    }
                     if fields.next().is_some() {
                         return Err("extra cost column".into());
                     }
@@ -56,6 +67,14 @@ impl Grant {
         }
     }
 
+    /// The last column of the ordered host table is the largest granted width.
+    pub(super) fn capacity(&self) -> usize {
+        match self {
+            Self::Linear(_) => 0,
+            Self::Profile(_, hosts) => hosts.last().map_or(0, |(width, _)| *width),
+        }
+    }
+
     pub(super) fn context(
         self,
         mode: &str,
@@ -66,6 +85,7 @@ impl Grant {
         if mode == "pool" {
             return Ok(context.cpu_workers(super::workers::COUNT.try_into()?)?);
         }
+        let capacity = self.capacity();
         Ok(match self {
             Self::Linear(cost) => context.grant_gpu(cost),
             Self::Profile(points, hosts) => {
@@ -83,9 +103,14 @@ impl Grant {
                             Ok(CpuProfile::new(workload, width.try_into()?, points)?)
                         })
                         .collect::<Result<Vec<_>>>()?;
-                    context.grant_cpu_profiles(super::workers::COUNT.try_into()?, profiles)?
+                    context.grant_cpu_profiles(capacity.try_into()?, profiles)?
                 };
-                context.grant_gpu_profile(CostProfile::new(class, name, points)?)
+                match points {
+                    Some(points) => {
+                        context.grant_gpu_profile(CostProfile::new(class, name, points)?)
+                    }
+                    None => context,
+                }
             }
         })
     }
@@ -110,7 +135,11 @@ impl Dispatch {
         }
     }
 
-    pub(super) fn checked(plan: &staged_physics::compute::Plan, mode: &str) -> Result<Self> {
+    pub(super) fn checked(
+        plan: &staged_physics::compute::Plan,
+        mode: &str,
+        granted: usize,
+    ) -> Result<Self> {
         let selected = plan.cpu_workers().unwrap_or(0);
         let ranked = plan
             .cpu_estimates()
@@ -125,10 +154,10 @@ impl Dispatch {
             }
         } else {
             let max = plan.cpu_estimates().iter().map(|c| c.workers).max();
-            if max != Some(super::workers::COUNT) {
+            if max != Some(granted) {
                 return Err("unexpected pool capacity".into());
             }
-            super::workers::COUNT
+            granted
         };
         let expected = match mode {
             "shared2" => 2,
@@ -160,5 +189,43 @@ impl Dispatch {
             "dispatch {} {} {:?}",
             self.capacity, self.selected, self.ranked
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Grant;
+
+    fn parse(args: &str) -> super::Result<Grant> {
+        Grant::parse(
+            &args
+                .split_whitespace()
+                .map(String::from)
+                .collect::<Vec<_>>(),
+        )
+    }
+
+    #[test]
+    fn host_columns_are_exact_and_have_no_device_offer() {
+        for (tag, width, row) in [
+            ("host2", 2, "1,9,7"),
+            ("host3", 3, "1,9,7,3"),
+            ("host4", 4, "1,9,7,3,5"),
+        ] {
+            let grant = parse(&format!("{tag} {row}")).unwrap();
+            assert_eq!(grant.capacity(), width);
+            let Grant::Profile(None, hosts) = grant else {
+                panic!("expected host-only costs")
+            };
+            assert_eq!(hosts.len(), width - 1);
+            assert_eq!(hosts[0].1[0].serial_step_ps, 9);
+            assert_eq!(hosts[0].1[0].parallel_step_ps, 7);
+            assert!(parse(&format!("{tag} {row},1")).is_err());
+        }
+        assert!(parse("host3 1,9,7").is_err());
+        assert!(matches!(
+            parse("ceiling 1,9,7,3,5,8").unwrap(),
+            Grant::Profile(Some(_), _)
+        ));
     }
 }

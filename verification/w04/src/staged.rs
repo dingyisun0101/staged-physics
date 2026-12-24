@@ -42,6 +42,7 @@ impl Prepared {
             "automatic" => Automatic,
             _ => unreachable!(),
         };
+        let granted = cost.capacity();
         let context = cost
             .context(mode, Gpu, "cuda-particle-rk4")?
             .select_device(selection);
@@ -57,7 +58,7 @@ impl Prepared {
         let provider = plan.provider();
         let costs = plan.projected_costs();
         let cpu_costs = plan.projected_cpu_costs();
-        let dispatch = super::cost::Dispatch::checked(&plan, mode)?;
+        let dispatch = super::cost::Dispatch::checked(&plan, mode, granted)?;
         let run = plan.instantiate(inputs)?;
         Ok(Self {
             x,

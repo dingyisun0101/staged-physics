@@ -69,15 +69,15 @@ def schedule(design=DEFAULT):
                 yield index, family, n, variant, job
 
 
-def references():
+def references(sizes=SIZES):
     """Share the exact clocks, fields, observations and native event references."""
     if digest(REFERENCE) != REFERENCE_HASH:
         raise ValueError("changed reference")
     models = json.loads(REFERENCE.read_bytes())["models"]
     payloads = {(f, n): bytes.fromhex(m["payloads"][str(n)])
-                for f, m in models.items() for n in SIZES}
+                for f, m in models.items() for n in sizes}
     events = {r["n"]: r["events"] for r in models["network"]["runs"]
-              if r["round"] == -1 and r["job"] == "direct" and r["n"] in SIZES}
+              if r["round"] == -1 and r["job"] == "direct" and r["n"] in sizes}
     return payloads, events
 
 
@@ -124,12 +124,18 @@ def invoke(key, deadline, refs, design=DEFAULT):
     index, family, n, variant, job = key
     path = raw_path(key, design)
     binary = design.root / variant / BINS[family]
-    args = ["taskset", "-c", ",".join(map(str, CPUS)), binary, job, str(n), path, "inspect"]
     if job in ceiling.NATIVE_POOLS:
-        args += ["0"]*4
+        costs = ["0"]*4
     else:
         points = ceiling.profile_for({}, "shared" + job[-1])["points"]
-        args += ["ceiling", *(",".join(map(str, point)) for point in points)]
+        costs = ["ceiling", *(",".join(map(str, point)) for point in points)]
+    return execute(key, deadline, refs, binary, path, costs, CPUS)
+
+
+def execute(key, deadline, refs, binary, path, costs, cpus):
+    """Run one CPU process, reject device projections and check every output byte."""
+    index, family, n, variant, job = key
+    args = ["taskset", "-c", ",".join(map(str, cpus)), binary, job, str(n), path, "inspect", *costs]
     if family == "network":
         args += ["0", "0", "0", "preflight" if index < 0 else "qualification"]
     lines = subprocess.check_output(args, text=True, timeout=deadline-time.monotonic()).splitlines()
