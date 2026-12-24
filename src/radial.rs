@@ -5,7 +5,7 @@
 use crate::{
     Force, ForceSum, LinearSpring, PairForce, ParticleError,
     math::{
-        CartesianSpace, Neighbor, PairMode,
+        CartesianSpace, Neighbor, PairMode, PairWorkspace,
         law::{CompiledLaw, Law, Term},
     },
 };
@@ -51,6 +51,21 @@ impl<const D: usize, N: Term<f64, Value = f64>> RadialInteraction<D, N> {
         sum.neighbors(&self.space, self.radius, PairMode::Unordered, |hit| {
             self.contribution(hit)
         })
+    }
+    /// Rebuild a reusable first-axis index from the current positions.
+    /// Uses exactly the same pair and addition order as [Self::apply].
+    pub fn apply_indexed(
+        &self,
+        sum: &mut ForceSum<'_, D>,
+        index: &mut PairWorkspace,
+    ) -> Result<(), ParticleError> {
+        sum.indexed_neighbors(
+            &self.space,
+            self.radius,
+            PairMode::Unordered,
+            index,
+            |hit| self.contribution(hit),
+        )
     }
 }
 

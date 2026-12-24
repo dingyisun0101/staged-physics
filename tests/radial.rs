@@ -31,6 +31,29 @@ fn coefficient_uses_distance_and_pair_direction() {
     );
 }
 
+#[test]
+fn periodic_index_rebuilds_from_each_trial_in_logical_order() {
+    let cell = CartesianSpace::periodic([16., 16.]).unwrap();
+    let law = RadialInteraction::new(cell, 4., Law::<f64>::input().finish().unwrap()).unwrap();
+    let mut index = staged_physics::math::PairWorkspace::new(4).unwrap();
+    let mut work = ParticleForces::new(4).unwrap();
+    for moving in [15., 8., 17., 4., 0.] {
+        let x = [[0., 0.], [moving, 0.], [3., 1.], [14., 1.]];
+        let state = Particles::new(&x, &[[0.; 2]; 4], &[Mass(1.); 4]).unwrap();
+        let eval = |f: &[Force; 2]| f.map(|v| v.0.to_bits());
+        let direct: Vec<_> = work
+            .evaluate(state, 0., |sum| law.apply(sum))
+            .unwrap()
+            .iter()
+            .map(eval)
+            .collect();
+        let indexed = work
+            .evaluate(state, 0., |sum| law.apply_indexed(sum, &mut index))
+            .unwrap();
+        assert!(indexed.iter().map(eval).eq(direct));
+    }
+}
+
 #[cfg(feature = "particles")]
 mod staged {
     use super::*;
@@ -76,6 +99,57 @@ mod staged {
         assert_eq!(run.observe(v.field())?, [-2., 2.]);
         assert_eq!(run.observe(&kinetic)?, 8.);
         assert_eq!(run.observe(time.field())?, [1.]);
+        Ok(())
+    }
+
+    #[test]
+    fn periodic_index_is_charged_only_when_it_can_prune() -> Result<()> {
+        use staged_physics::math::PairWorkspace;
+
+        let host_bytes = |count, radius, space| -> Result<usize> {
+            let model = Model::declare(Dimensionless);
+            let n = Axis::with_length(count)?;
+            let d = Axis::with_length(1)?;
+            let mut x = Positions::declare(&model, &n, &d)?;
+            let mut v = Velocities::declare(&model, &n, &d)?;
+            let m = Masses::declare(&model, &n)?;
+            let mut time = SimulationTime::declare(&model)?;
+            let mut fields = ParticleFields::<_, 1>::new(&mut x, &mut v, &m)?;
+            let law = LinearSpring::new(0.5)
+                .unwrap()
+                .within(space, radius)
+                .unwrap();
+            let step = fields
+                .radial_dynamics(&mut time, law)
+                .integrate(RungeKutta4, 0.25)?;
+            let program = Program::declare().transition(step);
+            let context = ExecutionContext::declare();
+            let bytes = program.prepare(&context)?.storage_bytes();
+            assert!(matches!(
+                program.prepare(&context.clone().memory_limit(bytes - 1)),
+                Err(Error::MemoryLimit { required, .. }) if required == bytes
+            ));
+            let mut inputs = Inputs::new();
+            x.bind(&mut inputs, vec![0.; count])?;
+            v.bind(&mut inputs, vec![0.; count])?;
+            m.bind(&mut inputs, vec![1.; count])?;
+            time.bind(&mut inputs, 0.)?;
+            let mut run = program
+                .prepare(&context.memory_limit(bytes))?
+                .instantiate(inputs)?;
+            run.execute_steps(2)?;
+            assert_eq!(run.observe(time.field())?, [0.5]);
+            Ok(bytes)
+        };
+        let cell = CartesianSpace::periodic([8.]).unwrap();
+        let open = CartesianSpace::open().unwrap();
+        let direct = host_bytes(3, 4., cell)?;
+        assert_eq!(host_bytes(3, 1., open)?, direct);
+        assert_eq!(host_bytes(2, 1., cell)?, host_bytes(2, 4., cell)?);
+        assert_eq!(
+            host_bytes(3, 4.0_f64.next_down(), cell)?,
+            direct + PairWorkspace::storage_bytes(3).unwrap()
+        );
         Ok(())
     }
 

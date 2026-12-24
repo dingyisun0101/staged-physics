@@ -5,6 +5,7 @@ use crate::{
     Convention, Error, ForceSum, ParticleError, ParticleFields, ParticleMotion, ParticleRk4,
     Particles, Result, RungeKutta4, SimulationTime, TimeStep,
     compute::{Element, Field, ReadSet, Transition, Workspace},
+    math::PairWorkspace,
     particle_fields::kernel_error,
     particle_rk4::stage_times,
 };
@@ -67,8 +68,26 @@ impl<M: Convention, const D: usize> ParticleFields<'_, M, D> {
             move |dt: TimeStep| {
                 #[cfg(feature = "cuda")]
                 let stage = crate::cuda_particles::Stage::new(self, time, interaction, dt);
-                let motion = self.dynamics(time, move |sum| interaction.apply(sum));
-                let step = (motion.0)(dt)?;
+                // A first-axis index cannot discard any pairs at or above
+                // half the first period. Open space has no declared extent.
+                let n = self.count();
+                let prune = interaction
+                    .space
+                    .periods()
+                    .is_some_and(|p| interaction.radius < p[0] - interaction.radius);
+                let step = if n > 2 && prune {
+                    let bytes = PairWorkspace::storage_bytes(n).map_err(|_| Error::SizeOverflow)?;
+                    let index = Workspace::new(bytes, move || {
+                        PairWorkspace::new(n).map_err(|_| Error::AllocationFailed)
+                    });
+                    let motion = self.dynamics_with(time, (), index, move |step, (), index| {
+                        step.forces(|sum| interaction.apply_indexed(sum, index))
+                    });
+                    (motion.0)(dt)?
+                } else {
+                    let motion = self.dynamics(time, move |sum| interaction.apply(sum));
+                    (motion.0)(dt)?
+                };
                 #[cfg(feature = "cuda")]
                 let step = step.with_device_stage(stage)?;
                 Ok(step)

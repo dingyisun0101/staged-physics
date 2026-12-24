@@ -99,6 +99,10 @@ assert_eq!(forces[1], [Force(-3.0), Force(-4.0)]);
 
 The native construction needs no features. Use `particles.radial_dynamics(&mut time, law).integrate(RungeKutta4, step)?` for a portable transition. For a host law with other contributions, call `law.apply(sum)?` at the intended point in the callback. Use the same call inside `particles.forces` to observe the force on the host.
 
+For a periodic box with at least three particles and a cutoff below half the first period, the host transition reserves one [pair workspace](../src/particle_dynamics.rs) per run. At each RK4 stage it rebuilds the first-axis index from the trial positions. It visits accepted pairs in the same logical order as a direct scan. The storage grant includes `PairWorkspace::storage_bytes(n)?`. The device path omits this host workspace. Open space, one or two particles and wider cutoffs keep direct traversal. This rule can save work for a dispersed cloud. If the first coordinates cluster, the sort can cost more than the pairs it excludes.
+
+Standalone callers can choose `law.apply_indexed(sum, &mut index)?` or `law.apply(sum)?` directly. For an explicitly direct host transition with no index storage, use `particles.dynamics(&mut time, move |sum| law.apply(sum))`.
+
 ### Resident CUDA motion
 
 Enable `particles,cuda` and grant a GPU in the compute context. The [provider](../src/cuda_particles.rs) offers a single typed radial RK4 transition with live or initial kinetic energy. It supports positive particle counts, one through 32 components and at most 214,748,364 position entries. The component limit bounds per-lane arrays and the entry limit keeps scratch indexing in range. The planner rejects an unsupported required device schedule, including arbitrary Rust callbacks, a following connection boundary, or a retained force table. The CPU path remains independently usable.
@@ -107,7 +111,7 @@ Preparation binds the field identities and compiles the law only for the selecte
 
 For $n$ particles and $D$ components the device allocation uses $8(7nD+n+1)+4$ numerical bytes. Positions and velocities use two full tables, stage positions alternate between two more, and three store accelerations. Masses, the clock and an error flag account for the rest. Energy observations reuse the position scratch and the math layer's 256-lane reduction tree. Compute charges the host bindings and any retained initial result separately. A new run from a checkpoint rebuilds the private buffers.
 
-The [correctness checks](../verification/w04/README.md#resident-radial-motion) compare host and device results including restart and [verified provider migration](CONTRACT.md#migration-between-cpu-and-cuda). Both implementations use direct search. The projection uses $n^2$ partner slots, including the diagonal check. Supply a per-slot rate for a complete RK4 step at the intended dimension, law and density. Account for observation cadence in recurring costs. The host visits each unordered pair once per stage. The device gathers from each endpoint separately. The tests use synthetic placement estimates and establish no speed advantage.
+The [correctness checks](../verification/w04/README.md#resident-radial-motion) compare host and device results including restart and [verified provider migration](CONTRACT.md#migration-between-cpu-and-cuda). The device uses direct search. The projection normalizes both implementations to $n^2$ partner slots, including the diagonal check. Supply a per-slot rate for a complete RK4 step at the intended dimension, law and density. Account for observation cadence in recurring costs. The host visits each unordered pair once per stage. The device gathers from each endpoint separately. The tests use synthetic placement estimates and establish no speed advantage.
 
 ## Measuring and advancing the same law
 
