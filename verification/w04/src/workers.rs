@@ -28,7 +28,7 @@ impl Workers {
         // Target one or two chunks per worker on small fields, using the
         // same size limits as the staged kernel. The final chunk can be short.
         let chunk = match n {
-            0..=8 => 8,
+            0..16 => 8,
             _ if n <= count * 8 => n.div_ceil(count).max(4),
             _ if n <= count * 16 => n.div_ceil(count * 2),
             _ => 8,

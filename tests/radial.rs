@@ -454,7 +454,7 @@ fn cpu_profile_preserves_each_step_and_restart() -> staged_physics::Result<()> {
         CartesianSpace::open().unwrap(),
         CartesianSpace::periodic([8.0, 8.0]).unwrap(),
     ];
-    let lengths = [16_u32, 17, 20, 28, 37, 65];
+    let lengths = [12_u32, 15, 16, 17, 20, 28, 37, 65];
     for (count, space) in lengths.into_iter().flat_map(|n| spaces.map(|s| (n, s))) {
         let model = Model::declare(Dimensionless);
         let len = usize::try_from(count).unwrap();

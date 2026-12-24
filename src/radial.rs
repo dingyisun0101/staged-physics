@@ -10,13 +10,15 @@ use crate::{
     },
 };
 
-/// Keep tiny fields in one callback and retain eight-row chunks for large fields.
+/// Wait for two complete eight-row chunks before changing the original size.
+/// This avoids the measured penalty at twelve sites. Keep the original size
+/// above sixteen rows per worker as well, so large fields skip the division.
 /// Between those limits, aim for one or two regions per selected worker. Rounding
 /// up avoids creating an extra tail region. Four rows is the minimum target
 /// size to avoid scheduling individual rows. The grant always has workers.
 #[cfg(feature = "particles")]
 fn region_rows(n: usize, workers: usize) -> std::num::NonZeroUsize {
-    let rows = if n <= 8 || n > workers.saturating_mul(16) {
+    let rows = if n < 16 || n > workers.saturating_mul(16) {
         8
     } else {
         let share = n.div_ceil(workers);
@@ -153,7 +155,9 @@ impl LinearSpring {
 fn force_regions_follow_the_selected_width() {
     let widths = |n| [2, 3, 4].map(|w| region_rows(n, w).get());
     assert_eq!(widths(8), [8, 8, 8]);
-    assert_eq!(widths(9), [5, 4, 4]);
+    for n in 9..16 {
+        assert_eq!(widths(n), [8, 8, 8]);
+    }
     assert_eq!(widths(16), [8, 6, 4]);
     assert_eq!(widths(17), [5, 6, 5]);
     assert_eq!(widths(20), [5, 7, 5]);
