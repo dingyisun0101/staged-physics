@@ -50,6 +50,45 @@ The check tests feasibility. When several feasible subsets exist, the interactio
 
 The native check resets one scratch counter per particle and visits each supplied connection once. Reuse scratch across checks. Only the selected set can advance connection state and ID assignment. Restore model limits as fixed model data or checkpointed fields. Counts are derived again from the active set. The [host checks](../verification/w04/README.md#shared-capacity) include conflict, restart and order invariance.
 
+## Selecting new connections
+
+At a formation boundary, apply breakage first. Pass surviving pairs and eligible new events to the [selector](../src/selection.rs). Each supplied limit covers the whole batch. An overfull survivor set is an error. Selection never evicts a survivor. The result contains only accepted new events, in rank order.
+
+Each event has a model priority and a stable key unique within this selection. Larger signed priorities come first. Ties use the smaller unsigned key. The model can rank events by any criterion before calling the selector. A key must identify the same event across discovery orders and restarts. A repeated pair needs distinct event keys for separate proposals. The lifetime ID is assigned later.
+
+| Model rule | Objective | Winner with one site each and BC ranked first |
+| --- | --- | --- |
+| `FormationRule::Priority` | Accept the next highest-ranked event that fits until the list ends | BC |
+| `FormationRule::MaximumCardinality` | Maximize new connections, then prefer inclusion at the first differing rank | AB and CD |
+
+```rust
+use staged_physics::{
+    ConnectionCapacity, FormationCandidate, FormationRule, FormationSelector,
+    math::PairMode,
+};
+
+let [ab, bc, cd] = [0, 1, 2].map(|i| PairMode::Unordered.pair(i, i + 1).unwrap());
+let candidates = [
+    FormationCandidate { key: 7, pair: ab, priority: 0 },
+    FormationCandidate { key: 9, pair: bc, priority: 10 },
+    FormationCandidate { key: 8, pair: cd, priority: 0 },
+];
+let sites = [ConnectionCapacity::Incident(&[1; 4])];
+let mut selector = FormationSelector::new(4)?;
+
+let first = selector.select(FormationRule::Priority, &sites, &[], &candidates)?;
+assert_eq!(first, &[candidates[1]]);
+let most = selector.select(FormationRule::MaximumCardinality, &sites, &[], &candidates)?;
+assert_eq!(most, &[candidates[0], candidates[2]]);
+
+let held = selector.select(FormationRule::MaximumCardinality, &sites, &[bc], &candidates)?;
+assert!(held.is_empty());
+```
+
+The [math matcher](https://github.com/dingyisun0101/staged-math/blob/7382bdade8c8da084366832531f9e286f38ab932/docs/CONTRACT.md#ranked-pair-matching) uses the order of events. Priority magnitudes are never added. The model chooses the rule explicitly. A provider must preserve it, including tie resolution. A model using randomness to decide eligibility or priority must address the draw by a stable logical event before selection.
+
+Reuse the workspace for the same logical particle count. It retains candidate and matching buffers as the set changes. Ranking and checking survivors recur at each call. Exact selection can require multiple matching searches. Only after successful selection may the transition assign IDs and publish the complete result. Record the rule, key and priority conventions with the model revision. See the [restart checks](../verification/w04/README.md#formation-selection).
+
 ## Displacement of a persistent connection
 
 Each interaction law selects a [connection image](../src/connection.rs). The choice affects the force and any breakage rule that depends on separation. The native operation is available in the default build.

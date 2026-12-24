@@ -1,9 +1,9 @@
 # W04 · Particle interactions on the host
 
-The geometry check moves three particles. The connection checks isolate the history of one pair. Run them from the physics repository with the `chain` feature, which enables the math and compute dependencies used by the tests.
+The geometry check moves three particles. The connection checks cover individual lifetimes and competition between pairs. Run them from the physics repository with the `chain` feature, which enables the math and compute dependencies used by the tests.
 
 ```sh
-python3 tools/limited_run.py --record target/w04-host.json -- cargo test --release --locked --features chain --test particle_geometry --test connection_identity --test connection_boundary --test connection_images --test pair_direction --test connection_capacity
+python3 tools/limited_run.py --record target/w04-host.json -- cargo test --release --locked --features chain --test particle_geometry --test connection_identity --test connection_boundary --test connection_images --test pair_direction --test connection_capacity --test formation_selection
 ```
 
 ## Open and periodic geometry
@@ -44,7 +44,18 @@ The [capacity checks](../../tests/connection_capacity.rs) enumerate all 64 subse
 
 A prepared plan starts with connection 17 on BC. At one site per particle, proposing AB and BC exceeds B's capacity. Two failed attempts preserve the original checkpoint bytes. Raising B's limit to two allows AB to form with ID 18 while BC keeps ID 17. A separate proposal retires BC and accepts AB and CD with IDs 18 and 19 under unit limits. Restoring that archive and checking the same active set again preserves both IDs and the issue count.
 
-These are explicitly supplied sets. The checks leave the choice between competing eligible formations open.
+## Formation selection
+
+The [selection tests](../../tests/formation_selection.rs) use one site each at A, B, C and D. BC has highest priority. AB and CD have equal priority with AB first by event key. All six permutations must give the same result under the [declared rule](../../docs/CONNECTIONS.md#selecting-new-connections). Separate cases check tied alternatives, repeated lifetimes, intersecting incident and directional limits, duplicate keys and malformed proposals.
+
+| Boundary | Priority | Maximum cardinality |
+| --- | --- | --- |
+| BC survives | BC keeps ID 17 | BC keeps ID 17 |
+| BC retires and all three pairs compete | BC gets ID 18 | AB gets ID 18 and CD gets ID 19 |
+
+Import the first boundary into a separately prepared host plan with reversed discovery order. The resulting archive must match an uninterrupted two-step batch byte for byte. The fixture records the rule in the model identifier and rejects cross-rule import. In a separate run with only one ID left, failure on the second winner leaves the previous checkpoint unchanged on both attempts.
+
+The fixture uses local scratch for each boundary. The standalone API supports reuse. Compute-managed scratch, device execution and sustained cost remain unmeasured for this operation.
 
 ## Persistent images
 

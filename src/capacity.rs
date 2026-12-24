@@ -69,6 +69,7 @@ impl ConnectionCapacity<'_> {
     /// Check the entire proposed active set, including every surviving link.
     /// Pass one key per lifetime. Repeated keys consume distinct sites.
     /// The scratch is reset on entry and can be reused after success or failure.
+    /// On success it holds the exact number of occupied sites per particle.
     /// Input order never selects a winner or changes the reported conflict.
     pub fn check(
         self,

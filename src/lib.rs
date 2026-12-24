@@ -6,6 +6,10 @@ pub use capacity::{CapacityError, ConnectionCapacity};
 mod connection;
 pub use connection::{Connection, ConnectionError, ConnectionId, ConnectionImage};
 
+mod selection;
+pub use math::MatchingRule as FormationRule;
+pub use selection::{FormationCandidate, FormationSelector, SelectionError};
+
 mod parameters;
 pub use parameters::{FrictionRate, Impulse, Mass, Stiffness, ThermalEnergy, TimeStep};
 mod forcing;
