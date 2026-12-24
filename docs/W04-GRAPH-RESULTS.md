@@ -11,6 +11,8 @@
 
 At 512 particles, setup and teardown brought the median Automatic totals to 1,425.8 ms for radial motion and 1,516.5 ms for persistent springs. Both stayed below native indexed CPU totals of 2,901.9 and 3,099.0 ms, respectively. At 64 particles the CPU was already faster during stepping.
 
+Both sizes also supplied the calibration data. A [separate test at seven new sizes](W04-HOLDOUT-RESULTS.md) held those estimates fixed. Automatic missed the recurring limit in four of the 14 new cases.
+
 ## What the comparison isolates
 
 The [measured revision](https://github.com/dingyisun0101/staged-physics/tree/68b11064c61154b5a982721a31ff7356700cb5c5) gives both the [native](../verification/w04/src/resident.rs) and [staged](../src/cuda_particles.rs) particle drivers their own graphs for one RK4 step, kinetic reduction and, for the network, applying a nonzero impulse. Native execution calls the kernels without staged dispatch. Both drivers use the same arithmetic and synchronize at the same boundaries. Shared arithmetic limits what agreement says about model accuracy.

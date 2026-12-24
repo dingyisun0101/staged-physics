@@ -1,5 +1,7 @@
 # W04 · Automatic placement at uncalibrated particle counts
 
+The [recorded results](../../docs/W04-HOLDOUT-RESULTS.md) include every paired comparison and [offline replay instructions](../../docs/W04-HOLDOUT-RESULTS.md#replay).
+
 ## Question
 
 Does the existing two-point projection select a path within 10% of each eligible native strategy during sustained work at new sizes? Use the [CUDA graph protocol](GRAPH-PERFORMANCE.md) with the archived [radial](../../docs/verification/w04-graphs/radial/freeze.json) and [network](../../docs/verification/w04-graphs/network/freeze.json) costs fitted at 64 and 512 particles. The [collector](holdout.py) pins both files by SHA-256 and checks the dependency lock. Keep those estimates fixed throughout both campaigns. No test times or event counts enter placement.
@@ -16,7 +18,7 @@ Use 48, 68, 84, 88, 128, 320 and 544 particles in each model. The endpoints prob
 
 ## Reproduction
 
-Start at the physics root with NVRTC 12.4 available and the locked dependencies cached. Use a new build directory for a repeat. The collector refuses existing run directories.
+Start at the physics root of the [measured revision](https://github.com/dingyisun0101/staged-physics/tree/29b17939567ab5da7891b41ca906d8a08ed931bf) with NVRTC 12.4 available and the locked dependencies cached. Use a new build directory for a repeat. The collector refuses existing run directories.
 
 ```bash
 set -e

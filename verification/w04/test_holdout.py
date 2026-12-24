@@ -4,7 +4,9 @@ from hashlib import sha256
 import struct
 import unittest
 
+import audit_holdout as audit
 import holdout as h
+from audit import read
 
 
 class Holdout(unittest.TestCase):
@@ -59,6 +61,40 @@ class Holdout(unittest.TestCase):
                 bad["projection"][0] += 1
             with self.subTest(error=error), self.assertRaises(ValueError):
                 h.analyze(bad)
+
+    def test_replay_archives(self):
+        for family in h.SEEDS:
+            folder = audit.ROOT / family
+            data = audit.audit(family)
+            self.assertEqual(len(list(audit.placements(data))), len(h.SIZES))
+            limit = read(folder / "limits.json")
+            if family == "network":
+                self.assertEqual(len(list(audit.transfers(data))), len(h.SIZES))
+            for error in ("score", "phase", "order", "payload", "limit", "build", "binary", "activity"):
+                with self.subTest(family=family, error=error):
+                    record, cap = deepcopy(data), deepcopy(limit)
+                    if error == "score":
+                        row = record["results"]["48"]["recurring_ratios"]["automatic/indexed"]
+                        row["pass"] = not row["pass"]
+                    elif error == "phase":
+                        record["phase"] = "preflight"
+                    elif error == "order":
+                        record["runs"][70:72] = reversed(record["runs"][70:72])
+                    elif error == "payload":
+                        record["runs"][-1]["sha256"] = "wrong"
+                    elif error == "limit":
+                        cap["exit_code"] = 1
+                    elif error == "build":
+                        record["revisions"]["staged-physics"] = "changed"
+                    elif error == "binary":
+                        record["binary_sha256"] = "changed"
+                    elif family == "network":
+                        for row in record["runs"][:3]:
+                            row["events"]["formations"] = 0
+                    else:
+                        record["runs"][0]["ns"][1] = 0
+                    with self.assertRaises(ValueError):
+                        audit.verify(family, record, cap)
 
 
 if __name__ == "__main__":

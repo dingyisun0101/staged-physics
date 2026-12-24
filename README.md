@@ -53,6 +53,8 @@ For [persistent spring networks](docs/PARTICLES.md#persistent-spring-networks), 
 
 Both particle providers now capture CUDA graphs at instantiation. The [allocation checks](verification/w04/README.md#cuda-launch-and-observation-storage) cover motion, membership changes and scalar energy reads. The timing results above apply to the earlier revisions. In the [matched graph comparison](docs/W04-GRAPH-RESULTS.md), all 24 comparisons passed. The highest upper bound on median recurring overhead was 1.38%.
 
+With those estimates held fixed at [seven new particle counts](docs/W04-HOLDOUT-RESULTS.md), Automatic met the 10% limit in 10 of 14 cases. It chose CUDA too early for radial motion at 68, 84 and 88 particles and mixed execution too early for persistent springs at 88. Indexed CPU was faster in all four cases.
+
 Use [verified migration](docs/CONTRACT.md#migration-between-cpu-and-cuda) when changing providers at a checkpoint. The destination replays a separate reference trajectory before accepting the saved simulation.
 
 The [previous library](legacy/README.md) is archived outside the active workspace. Neither it nor the independent solver is a runtime dependency.

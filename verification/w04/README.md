@@ -2,6 +2,8 @@
 
 The [CUDA graph protocol](GRAPH-PERFORMANCE.md) and [matched results](../../docs/W04-GRAPH-RESULTS.md) cover radial and mixed motion after launch capture. The [offline audit](audit_graphs.py) verifies both archives and optionally checks the original binary files.
 
+The [holdout protocol](HOLDOUT.md) tests Automatic at seven new sizes per model with those graph estimates unchanged. The [results](../../docs/W04-HOLDOUT-RESULTS.md) show four early switches away from indexed CPU. The [holdout audit](audit_holdout.py) also replays the original calibration.
+
 The geometry check moves three particles. The connection checks cover individual lifetimes and competition between pairs. Run them from the physics repository with the `chain` and `particles` features for their respective host declarations.
 
 ```sh
