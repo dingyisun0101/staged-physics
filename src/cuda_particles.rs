@@ -1,6 +1,6 @@
 //! One resident, direct-search radial RK4 transition. The prepared stage
 //! binds immutable field identities and compiles the typed coefficient.
-//! Only the device buffers and stream belong to an individual run.
+//! Each run captures the fixed kernel schedules on its own stream and buffers.
 
 use crate::{
     Convention, Error, ParticleFields, RadialInteraction, Result, SimulationTime, TimeStep,
@@ -12,7 +12,7 @@ use crate::{
     },
 };
 use cudarc::driver::{
-    CudaContext, CudaFunction, CudaSlice, CudaStream, DriverError, PushKernelArg,
+    CudaContext, CudaFunction, CudaGraph, CudaSlice, CudaStream, DriverError, PushKernelArg, sys,
 };
 use std::{cell::RefCell, sync::Arc};
 
@@ -87,10 +87,10 @@ impl<const D: usize, N: Term<f64, Value = f64>> DeviceStage for Stage<D, N> {
             return Ok(());
         };
         let mut fields = DeviceBindings::<Motion>::new("cuda-particle-rk4", items, bytes);
-        let q = fields.state(x, [n, D], |block| block.read(&block.x))?;
-        let u = fields.state(v, [n, D], |block| block.read(&block.v))?;
+        let q = fields.state(x, [n, D], Motion::positions)?;
+        let u = fields.state(v, [n, D], Motion::velocities)?;
         let masses = fields.input(m, [n])?;
-        let t = fields.state(stage.clock.field(), [], |block| block.read(&block.clock))?;
+        let t = fields.state(stage.clock.field(), [], Motion::clock)?;
         fields.reduction(&stage.energy, (v, m), Motion::energy)?;
         let (law, h) = (stage.law, stage.dt);
         schedule.offer(
@@ -115,6 +115,7 @@ impl<const D: usize, N: Term<f64, Value = f64>> DeviceStage for Stage<D, N> {
 
 /// One compiled motion variant. A network kernel has one additional
 /// argument and an associated boundary kernel. Bind them together.
+#[derive(Clone)]
 pub(super) struct Code {
     context: Arc<CudaContext>,
     advance: CudaFunction,
@@ -143,8 +144,8 @@ impl Code {
         })
     }
 
-    /// Shapes and signed index bounds are checked by the offer. Copy only
-    /// the starting values here. Restoring a checkpoint uses the same path.
+    /// Bind a fresh stream and capture against its fixed addresses after
+    /// the initial uploads finish. Restore rebuilds every graph here too.
     pub(super) fn bind(
         &self,
         [x, v, m, t]: [&[f64]; 4],
@@ -156,7 +157,7 @@ impl Code {
             return Err(Error::IncompatibleProvider);
         }
         let stream = self.context.new_stream().map_err(failure)?;
-        let block = Motion {
+        let mut bound = Bound {
             n: i32::try_from(m.len()).map_err(|_| Error::SizeOverflow)?,
             h,
             radius,
@@ -166,23 +167,67 @@ impl Code {
             clock: stream.clone_htod(t).map_err(failure)?,
             work: RefCell::new(stream.alloc_zeros(5 * x.len()).map_err(failure)?),
             failed: stream.alloc_zeros(1).map_err(failure)?,
-            advance: self.advance.clone(),
-            kinetic: self.kinetic.clone(),
+            code: self.clone(),
             links: links
                 .map(|rows| stream.clone_htod(rows))
                 .transpose()
                 .map_err(failure)?,
-            jump: self.jump.clone(),
-            stream,
+            stream: stream.clone(),
         };
-        block.stream.synchronize().map_err(failure)?;
-        Ok(block)
+        stream.synchronize().map_err(failure)?;
+        let (step, ()) = capture(&stream, || bound.record_step())?;
+        let (kinetic, energy_index) = capture(&stream, || bound.record_kinetic())?;
+        let jump = self
+            .jump
+            .as_ref()
+            .map(|function| {
+                capture(&stream, || bound.record_jump(function)).map(|(graph, ())| graph)
+            })
+            .transpose()?;
+        stream.synchronize().map_err(failure)?;
+        Ok(Motion {
+            step,
+            kinetic,
+            jump,
+            energy_index,
+            bound,
+        })
     }
 }
 
+/// Record only launches with stable arguments. Always terminate capture on
+/// a returned error so that cleanup can use the stream again. Upload during
+/// instantiation and synchronize once after all graphs have been uploaded.
+fn capture<T>(
+    stream: &Arc<CudaStream>,
+    record: impl FnOnce() -> Result<T>,
+) -> Result<(CudaGraph, T)> {
+    stream
+        .begin_capture(sys::CUstreamCaptureMode::CU_STREAM_CAPTURE_MODE_THREAD_LOCAL)
+        .map_err(failure)?;
+    let result = record();
+    let graph = stream.end_capture(sys::CUgraphInstantiate_flags_enum(0));
+    let value = result?;
+    let graph = graph.map_err(failure)?.ok_or(Error::IncompatibleProvider)?;
+    graph.upload().map_err(failure)?;
+    Ok((graph, value))
+}
+
+/// Graphs must drop before their functions and private device storage.
+/// The mixed provider decides whether to launch the jump after each solve.
 pub(super) struct Motion {
+    step: CudaGraph,
+    kinetic: CudaGraph,
+    jump: Option<CudaGraph>,
+    energy_index: usize,
+    bound: Bound,
+}
+
+/// All pointers captured by the graphs remain valid for the whole run.
+/// State, adjacency and momentum change in place, on this stream alone.
+struct Bound {
     links: Option<CudaSlice<i32>>,
-    jump: Option<CudaFunction>,
+    code: Code,
     n: i32,
     h: f64,
     radius: f64,
@@ -192,22 +237,13 @@ pub(super) struct Motion {
     clock: CudaSlice<f64>,
     work: RefCell<CudaSlice<f64>>,
     failed: CudaSlice<u32>,
-    advance: CudaFunction,
-    kinetic: CudaFunction,
     stream: Arc<CudaStream>,
 }
 
-impl DeviceBlock for Motion {
-    fn advance(&mut self, steps: u64) -> Result<()> {
-        for _ in 0..steps {
-            self.step()?;
-        }
-        self.check()
-    }
-}
-
-impl Motion {
-    fn step(&mut self) -> Result<()> {
+impl Bound {
+    /// Record one complete RK4 step. The final stage writes back to x and v,
+    /// so every replay starts with the same buffer orientation.
+    fn record_step(&mut self) -> Result<()> {
         for stage in 0_i32..4 {
             // SAFETY: The shape-checked motion buffers each have n*D
             // entries, m has n, clock and failed have one entry each.
@@ -217,7 +253,7 @@ impl Motion {
             // by valid partner indices, assembled in cuda_network.
             #[allow(unsafe_code)]
             unsafe {
-                let mut launch = self.stream.launch_builder(&self.advance);
+                let mut launch = self.stream.launch_builder(&self.code.advance);
                 launch
                     .arg(&mut self.x)
                     .arg(&mut self.v)
@@ -238,29 +274,10 @@ impl Motion {
         Ok(())
     }
 
-    /// Finish one weighted step, transferring only positions and status.
-    pub(super) fn endpoint(&mut self, points: &mut [f64]) -> Result<()> {
-        self.step()?;
-        self.stream.memcpy_dtoh(&self.x, points).map_err(failure)?;
-        self.check()
-    }
-
-    /// Refresh the adjacency only on change. The first scratch vector is
-    /// idle between steps and holds the candidate momentum for this launch.
-    pub(super) fn publish(&mut self, links: &[i32], impulse: &[f64]) -> Result<()> {
-        let jump = self.jump.as_ref().ok_or(Error::IncompatibleProvider)?;
-        let target = self.links.as_mut().ok_or(Error::IncompatibleProvider)?;
-        if links.len() != target.len() || impulse.len() != self.v.len() {
-            return Err(Error::ShapeMismatch);
-        }
-        self.stream.memcpy_htod(links, target).map_err(failure)?;
-        if impulse.iter().all(|&j| j == 0.0) {
-            return self.stream.synchronize().map_err(failure);
-        }
+    /// Capture the optional velocity update using the same scratch address
+    /// that receives the host impulse after a successful selection.
+    fn record_jump(&mut self, jump: &CudaFunction) -> Result<()> {
         let work = self.work.get_mut();
-        self.stream
-            .memcpy_htod(impulse, &mut work.slice_mut(..impulse.len()))
-            .map_err(failure)?;
         // SAFETY: Exactly n velocity and impulse vectors, n scalar masses,
         // a single sticky status word and one stream for all launches.
         #[allow(unsafe_code)]
@@ -275,41 +292,12 @@ impl Motion {
                 .launch(cuda::config(self.n))
                 .map_err(failure)?;
         }
-        self.check()
-    }
-
-    fn check(&self) -> Result<()> {
-        let mut status = [0_u32];
-        self.stream
-            .memcpy_dtoh(&self.failed, &mut status)
-            .map_err(failure)?;
-        self.stream.synchronize().map_err(failure)?;
-        if status[0] != 0 {
-            return Err(Error::Kernel("invalid resident particle step"));
-        }
         Ok(())
     }
-}
 
-impl Motion {
-    fn read(&self, data: &CudaSlice<f64>) -> Result<Vec<f64>> {
-        let out = self.stream.clone_dtoh(data).map_err(failure)?;
-        self.stream.synchronize().map_err(failure)?;
-        Ok(out)
-    }
-
-    pub(super) fn positions(&self) -> Result<Vec<f64>> {
-        self.read(&self.x)
-    }
-    pub(super) fn velocities(&self) -> Result<Vec<f64>> {
-        self.read(&self.v)
-    }
-    pub(super) fn clock(&self) -> Result<Vec<f64>> {
-        self.read(&self.clock)
-    }
-
-    pub(super) fn energy(&self) -> Result<f64> {
-        let mut work = self.work.borrow_mut();
+    /// The fixed particle count determines every pass and the final sum slot.
+    fn record_kinetic(&mut self) -> Result<usize> {
+        let work = self.work.get_mut();
         let (mut count, mut input, mut output) = (self.n, -1_i32, 0_i32);
         loop {
             // SAFETY: The first pass reads n velocities of D components
@@ -318,7 +306,7 @@ impl Motion {
             #[allow(unsafe_code)]
             unsafe {
                 self.stream
-                    .launch_builder(&self.kinetic)
+                    .launch_builder(&self.code.kinetic)
                     .arg(&self.v)
                     .arg(&self.m)
                     .arg(&mut *work)
@@ -335,12 +323,93 @@ impl Motion {
             input = output;
             output = self.n - output;
         }
-        let index = usize::try_from(output).map_err(|_| Error::SizeOverflow)?;
-        let mut sum = [0.0_f64];
+        usize::try_from(output).map_err(|_| Error::SizeOverflow)
+    }
+
+    /// Complete this stream and propagate any failure from the batch.
+    fn check(&self) -> Result<()> {
+        let mut status = [0_u32];
         self.stream
-            .memcpy_dtoh(&work.slice(index..index + 1), &mut sum)
+            .memcpy_dtoh(&self.failed, &mut status)
             .map_err(failure)?;
         self.stream.synchronize().map_err(failure)?;
+        if status[0] != 0 {
+            return Err(Error::Kernel("invalid resident particle step"));
+        }
+        Ok(())
+    }
+
+    /// Full field readbacks deliberately allocate an independent host copy.
+    fn read(&self, data: &CudaSlice<f64>) -> Result<Vec<f64>> {
+        let out = self.stream.clone_dtoh(data).map_err(failure)?;
+        self.stream.synchronize().map_err(failure)?;
+        Ok(out)
+    }
+}
+
+impl DeviceBlock for Motion {
+    fn advance(&mut self, steps: u64) -> Result<()> {
+        for _ in 0..steps {
+            self.step.launch().map_err(failure)?;
+        }
+        self.bound.check()
+    }
+}
+
+impl Motion {
+    /// Finish one weighted step, transferring only positions and status.
+    pub(super) fn endpoint(&mut self, points: &mut [f64]) -> Result<()> {
+        self.step.launch().map_err(failure)?;
+        self.bound
+            .stream
+            .memcpy_dtoh(&self.bound.x, points)
+            .map_err(failure)?;
+        self.bound.check()
+    }
+
+    /// Refresh the adjacency only on change. The first scratch vector is
+    /// idle between steps and holds the candidate momentum for this launch.
+    pub(super) fn publish(&mut self, links: &[i32], impulse: &[f64]) -> Result<()> {
+        let jump = self.jump.as_ref().ok_or(Error::IncompatibleProvider)?;
+        let bound = &mut self.bound;
+        let target = bound.links.as_mut().ok_or(Error::IncompatibleProvider)?;
+        if links.len() != target.len() || impulse.len() != bound.v.len() {
+            return Err(Error::ShapeMismatch);
+        }
+        bound.stream.memcpy_htod(links, target).map_err(failure)?;
+        if impulse.iter().all(|&j| j == 0.0) {
+            return bound.stream.synchronize().map_err(failure);
+        }
+        let work = bound.work.get_mut();
+        bound
+            .stream
+            .memcpy_htod(impulse, &mut work.slice_mut(..impulse.len()))
+            .map_err(failure)?;
+        jump.launch().map_err(failure)?;
+        bound.check()
+    }
+
+    pub(super) fn positions(&self) -> Result<Vec<f64>> {
+        self.bound.read(&self.bound.x)
+    }
+    pub(super) fn velocities(&self) -> Result<Vec<f64>> {
+        self.bound.read(&self.bound.v)
+    }
+    pub(super) fn clock(&self) -> Result<Vec<f64>> {
+        self.bound.read(&self.bound.clock)
+    }
+
+    /// The reduction reuses motion scratch only at completed boundaries.
+    pub(super) fn energy(&self) -> Result<f64> {
+        let work = self.bound.work.borrow_mut();
+        self.kinetic.launch().map_err(failure)?;
+        let index = self.energy_index;
+        let mut sum = [0.0_f64];
+        self.bound
+            .stream
+            .memcpy_dtoh(&work.slice(index..index + 1), &mut sum)
+            .map_err(failure)?;
+        self.bound.stream.synchronize().map_err(failure)?;
         if !sum[0].is_finite() {
             return Err(Error::Kernel("invalid particle kinetic energy"));
         }

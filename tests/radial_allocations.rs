@@ -1,4 +1,5 @@
-//! Count Rust allocations on the calling thread across the entire host step.
+//! Count Rust allocations on the caller during host, resident and mixed work.
+//! CUDA driver allocations and other threads are outside this counter.
 //! This separate test binary never instruments the timing executable.
 #![cfg(feature = "particles")]
 
@@ -187,4 +188,143 @@ fn changing_membership_fits_the_prepared_host_workspace() -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// With 257 unit masses, kinetic energy needs two reduction passes. Only
+/// the first two particles move. A zero force isolates the optional jumps.
+#[cfg(feature = "cuda")]
+fn device_allocations(mixed: bool) -> Result<()> {
+    use staged_physics::{
+        FormationRule, Impulse, PairImpulse, SpringNetwork,
+        compute::{Field, Gpu, Mixed, Projection, TransferCost},
+        math::PairMode,
+    };
+    let model = Model::declare(Dimensionless);
+    let sites = Axis::with_length(257)?;
+    let components = Axis::with_length(1)?;
+    let mut x = Positions::declare(&model, &sites, &components)?;
+    let mut v = Velocities::declare(&model, &sites, &components)?;
+    let m = Masses::declare(&model, &sites)?;
+    let mut time = SimulationTime::declare(&model)?;
+    let mut fields = ParticleFields::<_, 1>::new(&mut x, &mut v, &m)?;
+    let energy = fields.kinetic_energy();
+    let spring = LinearSpring::new(0.).unwrap();
+    let law = spring.within(CartesianSpace::open().unwrap(), 0.).unwrap();
+    let mut ids = Field::<u64>::new([2])?;
+    let step = if mixed {
+        let net = SpringNetwork::new(
+            law,
+            spring,
+            [0., 0.5],
+            FormationRule::Priority,
+            vec![PairMode::Unordered.pair(0, 1).unwrap()],
+            vec![1; 257],
+        )?
+        .with_impulses(
+            PairImpulse::balanced([Impulse(-0.5)]),
+            PairImpulse::balanced([Impulse(0.5)]),
+        )?;
+        fields
+            .connected_dynamics(&mut time, &mut ids, net)
+            .integrate(RungeKutta4, 1.)?
+    } else {
+        fields
+            .radial_dynamics(&mut time, law)
+            .integrate(RungeKutta4, 1.)?
+    };
+    // Synthetic prices. Each test requires its specific placement.
+    let ctx = ExecutionContext::declare()
+        .grant_gpu(Projection {
+            cpu_ps: 10,
+            gpu_ps: 1,
+            cpu_fixed_ns: 0,
+            gpu_fixed_ns: 0,
+        })
+        .with_transfer_cost(TransferCost {
+            download_ps: 1,
+            upload_ps: 1,
+            sync_ns: 1,
+        })
+        .select_device(Required(if mixed { Mixed } else { Gpu }));
+    let plan = Program::declare()
+        .transition(step)
+        .retain(&energy)
+        .prepare(&ctx)?;
+    let mut input = Inputs::new();
+    let mut positions = [10.; 257];
+    let mut speeds = [0.; 257];
+    positions[..2].copy_from_slice(&[-1., 1.]);
+    speeds[..2].copy_from_slice(&[1., -1.]);
+    x.bind(&mut input, positions)?;
+    v.bind(&mut input, speeds)?;
+    m.bind(&mut input, [1.; 257])?;
+    time.bind(&mut input, 0.)?;
+    if mixed {
+        input.bind(&ids, [0; 2])?;
+    }
+    // The dynamic driver loader resolves symbols once per process. Include
+    // this first dispatch and read separately, before any checkpoint transfer.
+    let mut first = plan.instantiate(&input)?;
+    let before = CALLS.get();
+    first.execute()?;
+    let advanced = CALLS.get();
+    let initial_energy = first.observe(&energy)?;
+    let observed = CALLS.get();
+    assert_eq!(initial_energy, if mixed { 2.25 } else { 1. });
+    println!(
+        "{} first use, advance {} and energy {} Rust allocation calls",
+        plan.provider(),
+        advanced - before,
+        observed - advanced
+    );
+
+    // Start a second run with distinct storage. Count its very first use,
+    // every later batch and first use after rebuilding from a checkpoint.
+    let mut run = plan.instantiate(input)?;
+    let initial = run.checkpoint()?;
+    for pass in 0..2 {
+        if pass == 1 {
+            run.restore(&initial)?;
+        }
+        // Contact, separation, then unchanged membership in a batched call.
+        for (i, steps) in [1, 1, 2].into_iter().enumerate() {
+            let before = CALLS.get();
+            run.execute_steps(steps)?;
+            let advanced = CALLS.get();
+            let actual = run.observe(&energy)?;
+            let observed = CALLS.get();
+            assert_eq!(actual, if mixed && i == 0 { 2.25 } else { 1. });
+            assert_eq!(
+                (advanced - before, observed - advanced),
+                (0, 0),
+                "Rust allocations (advance, energy), pass {pass}, batch {i}"
+            );
+            if mixed {
+                assert_eq!(run.observe(&ids)?, [u64::from(i == 0), 1]);
+            }
+        }
+        let before = CALLS.get();
+        let points = run.observe(x.field())?;
+        assert!(CALLS.get() > before);
+        let end = if mixed { 3.5 } else { 3. };
+        assert_eq!(&points[..2], &[end, -end]);
+    }
+    // Graph replay and restoration of the other run cannot touch this one.
+    assert_eq!(first.observe(&energy)?, initial_energy);
+    assert_eq!(&first.observe(x.field())?[..2], &[0., 0.]);
+    Ok(())
+}
+
+#[cfg(feature = "cuda")]
+#[test]
+#[ignore = "requires CUDA and NVRTC"]
+fn resident_motion_and_energy_reuse_storage() -> Result<()> {
+    device_allocations(false)
+}
+
+#[cfg(feature = "cuda")]
+#[test]
+#[ignore = "requires CUDA and NVRTC"]
+fn mixed_motion_impulses_and_energy_reuse_storage() -> Result<()> {
+    device_allocations(true)
 }

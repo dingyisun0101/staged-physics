@@ -51,6 +51,8 @@ The [W04 checks](verification/w04/README.md) cover [open and periodic geometry](
 
 For [persistent spring networks](docs/PARTICLES.md#persistent-spring-networks), the same declaration can run on the host or keep motion on CUDA and select connections on the CPU. The [network comparison](docs/W04-NETWORK-RESULTS.md) passed all 12 recurring checks with exact CPU selection. Automatic chose indexed CPU at 64 particles and mixed execution at 512. Arbitrary particle callbacks remain on the host.
 
+Both particle providers now capture CUDA graphs at instantiation. The [allocation checks](verification/w04/README.md#cuda-launch-and-observation-storage) cover motion, membership changes and scalar energy reads. The timing results above apply to the earlier revisions.
+
 Use [verified migration](docs/CONTRACT.md#migration-between-cpu-and-cuda) when changing providers at a checkpoint. The destination replays a separate reference trajectory before accepting the saved simulation.
 
 The [previous library](legacy/README.md) is archived outside the active workspace. Neither it nor the independent solver is a runtime dependency.

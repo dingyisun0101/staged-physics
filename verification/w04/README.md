@@ -74,6 +74,32 @@ The [allocation test](../../tests/radial_allocations.rs) checks both search path
 python3 tools/limited_run.py --record target/w04-allocation.json -- cargo test --locked --release --features particles --test radial_allocations
 ```
 
+### CUDA launch and observation storage
+
+The [caller allocation checks](../../tests/radial_allocations.rs) run the resident and mixed particle providers in separate processes. Each case uses 257 unit masses on an open line with zero spring stiffness, a zero radial cutoff and unit steps. Two particles start at $(-1,1)$ with velocities $(1,-1)$. The other 255 stay at 10. This size requires two kinetic reduction passes.
+
+The mixed case has one slot between the moving particles, one site each and priority selection. At contact the second particle receives momentum $-1/2$ and the first receives $+1/2$. Kinetic energy rises from 1 to 2.25. Separation beyond $1/2$ on the next step retires the link and reverses those impulses. Energy returns to 1. After two more steps the first particle is at 3.5. Without connections it reaches 3. The second particle mirrors the first.
+
+Run the first step and energy read before any checkpoint transfer. Then instantiate an independent run, save its initial state, step through formation and retirement and batch the last two steps. Repeat from the checkpoint. Verify the original run remains at the contact boundary. Each full position copy must trigger the allocation counter.
+
+| Caller operation | [Previous revision](https://github.com/dingyisun0101/staged-physics/tree/a9c62406ccde50c5a6adbf2ab4a900b548a272b4) | With captured graphs and typed live reads |
+| --- | ---: | ---: |
+| First resident step in a fresh process | 14 | 2 |
+| First mixed step in a fresh process | 16 | 2 |
+| Resident step after first use | 12 | 0 |
+| Mixed step with formation or retirement after first use | 14 | 0 |
+| Two steps without a membership change after first use, either provider | 24 | 0 |
+| One energy read, including first use | 5 | 0 |
+
+Counts include Rust allocation and reallocation calls on the calling thread. The previous revision used the same inputs and assertions on results with the count assertion replaced by logging. The two first-use calls are consistent with lazy symbol resolution in the pinned driver bindings. The regression asserts zero on the independent run, including its first step and the first step after restore. Setup, checkpoint operations, owned field copies, driver storage, GPU allocations and other threads are outside those assertions. The [radial](../../docs/W04-RESULTS.md) and [network](../../docs/W04-NETWORK-RESULTS.md) timings cover their frozen revisions. No speed estimate follows from these counts.
+
+Use a fresh process for each provider to reproduce the first-use counts. The combined test suite can reuse driver symbols.
+
+```sh
+python3 tools/limited_run.py --record target/w04-resident-storage.json -- cargo test --locked --release --features particles,cuda --test radial_allocations -- --ignored --nocapture resident_motion_and_energy
+python3 tools/limited_run.py --record target/w04-mixed-storage.json -- cargo test --locked --release --features particles,cuda --test radial_allocations -- --ignored --nocapture mixed_motion_impulses
+```
+
 ## Independent directions
 
 The [direction tests](../../tests/pair_direction.rs) assign opposite continuous images to the two orientations of one periodic pair. Both survive an endpoint crossing with their own IDs. An unordered connection on the same pair retains the canonical orientation.
