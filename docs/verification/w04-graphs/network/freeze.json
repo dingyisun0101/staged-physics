@@ -1,0 +1,80 @@
+{
+  "binary_sha256": "98e1f2bd3be5528f05a28c2804eef75ac52ccad9cbcc2b1afadaae4f0645eedd",
+  "lock_sha256": "914e13f492be82486319ad82e5090ebd05b8d88e41d1f7ee3cf4acd9c4ba69bf",
+  "projection": [
+    93139,
+    34126,
+    22255,
+    459160,
+    2357,
+    2201,
+    185
+  ],
+  "projected_ps": {
+    "64": [
+      403752344,
+      605413788
+    ],
+    "512": [
+      24438085016,
+      9454092060
+    ]
+  },
+  "boundary_traffic": {
+    "64": [
+      526980,
+      268548,
+      673
+    ],
+    "512": [
+      1049420,
+      1105228,
+      211
+    ]
+  },
+  "per_step_bound": {
+    "64": [
+      1032,
+      1668,
+      2
+    ],
+    "512": [
+      8200,
+      13316,
+      2
+    ]
+  },
+  "payload_sha256": {
+    "64": "d15e30a8d89b7cecdbea01d4b32f812f2d5cda912d27f3e1b90c1937f2e3733e",
+    "512": "d39deb50551bf33a07a694da76eba55f917968654248be5face99ab903d8d73d"
+  },
+  "steps": {
+    "64": 512,
+    "512": 128
+  },
+  "strategies": [
+    "direct",
+    "indexed",
+    "hybrid",
+    "cpu",
+    "mixed",
+    "automatic"
+  ],
+  "comparisons": {
+    "cpu": [
+      "direct",
+      "indexed"
+    ],
+    "mixed": [
+      "hybrid"
+    ],
+    "automatic": [
+      "direct",
+      "indexed",
+      "hybrid"
+    ]
+  },
+  "rounds": 19,
+  "rank": 14,
+  "seed": 10405
+}

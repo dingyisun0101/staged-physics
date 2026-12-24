@@ -1,5 +1,7 @@
 # W04 · Radial particle performance
 
+This comparison predates particle graph capture. See the [matched CUDA graph results](W04-GRAPH-RESULTS.md) for the later measurements.
+
 **All 12 recurring comparisons passed the 1.10 limit.** Automatic selected the fastest measured native strategy's device at each size. Against indexed CPU at 64 particles its one-sided upper bound on overhead was 0.33%. Against native CUDA at 512 particles it was 0.93%. This last comparison had the highest bound in the experiment.
 
 At 64 particles, automatic CPU execution took 166 ms of recurring work. Required GPU execution took 286 ms plus 208 ms of setup. At 512 particles, automatic CUDA execution took 1,124 ms of recurring work, compared with 2,898 ms for native indexed CPU. Even including setup and completion, the median automatic run at 512 particles took 1,419 ms.

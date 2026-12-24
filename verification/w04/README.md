@@ -1,5 +1,7 @@
 # W04 · Particle interactions
 
+The [CUDA graph protocol](GRAPH-PERFORMANCE.md) and [matched results](../../docs/W04-GRAPH-RESULTS.md) cover radial and mixed motion after launch capture. The [offline audit](audit_graphs.py) verifies both archives and optionally checks the original binary files.
+
 The geometry check moves three particles. The connection checks cover individual lifetimes and competition between pairs. Run them from the physics repository with the `chain` and `particles` features for their respective host declarations.
 
 ```sh
@@ -91,7 +93,7 @@ Run the first step and energy read before any checkpoint transfer. Then instanti
 | Two steps without a membership change after first use, either provider | 24 | 0 |
 | One energy read, including first use | 5 | 0 |
 
-Counts include Rust allocation and reallocation calls on the calling thread. The previous revision used the same inputs and assertions on results with the count assertion replaced by logging. The two first-use calls are consistent with lazy symbol resolution in the pinned driver bindings. The regression asserts zero on the independent run, including its first step and the first step after restore. Setup, checkpoint operations, owned field copies, driver storage, GPU allocations and other threads are outside those assertions. The [radial](../../docs/W04-RESULTS.md) and [network](../../docs/W04-NETWORK-RESULTS.md) timings cover their frozen revisions. No speed estimate follows from these counts.
+Counts include Rust allocation and reallocation calls on the calling thread. The previous revision used the same inputs and assertions on results with the count assertion replaced by logging. The two first-use calls are consistent with lazy symbol resolution in the pinned driver bindings. The regression asserts zero on the independent run, including its first step and the first step after restore. Setup, checkpoint operations, owned field copies, driver storage, GPU allocations and other threads are outside those assertions. The [radial](../../docs/W04-RESULTS.md) and [network](../../docs/W04-NETWORK-RESULTS.md) timings cover their frozen revisions. See the separate [matched graph comparison](../../docs/W04-GRAPH-RESULTS.md) for wall times.
 
 Use a fresh process for each provider to reproduce the first-use counts. The combined test suite can reuse driver symbols.
 

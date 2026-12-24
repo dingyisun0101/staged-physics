@@ -1,0 +1,43 @@
+{
+  "binary_sha256": "179357d7205f73f954598afabbe96bda545b1be549ff359e0e6aa57b205f5e0c",
+  "lock_sha256": "914e13f492be82486319ad82e5090ebd05b8d88e41d1f7ee3cf4acd9c4ba69bf",
+  "projection": [
+    85713,
+    31950,
+    178653,
+    423065
+  ],
+  "payload_sha256": {
+    "64": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2",
+    "512": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+  },
+  "steps": {
+    "64": 512,
+    "512": 128
+  },
+  "jobs": [
+    "direct",
+    "indexed",
+    "cuda",
+    "cpu",
+    "gpu",
+    "automatic"
+  ],
+  "references": {
+    "cpu": [
+      "direct",
+      "indexed"
+    ],
+    "gpu": [
+      "cuda"
+    ],
+    "automatic": [
+      "direct",
+      "indexed",
+      "cuda"
+    ]
+  },
+  "rounds": 19,
+  "rank": 14,
+  "seed": 10404
+}

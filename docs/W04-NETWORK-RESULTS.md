@@ -1,5 +1,7 @@
 # W04 · Persistent spring network performance
 
+This comparison predates particle graph capture. See the [matched CUDA graph results](W04-GRAPH-RESULTS.md) for the later measurements.
+
 **All 12 recurring comparisons passed the 10% limit.** Automatic chose the strategy with the lowest native median recurring time at both sizes. Its one-sided upper bound on median overhead was **0.65%** against indexed CPU at 64 particles and **0.04%** against native mixed execution at 512. The largest bound across all comparisons was **0.81%** for required mixed execution at 512.
 
 The fastest native strategy at each size stays fastest when setup and completion count. At 64 particles, Automatic took 207 ms of recurring work on the CPU. Required mixed execution took 309 ms of recurring work plus 236 ms of setup. At 512 particles, Automatic took 1,197 ms of recurring work with mixed execution, compared with 3,100 ms for native indexed CPU. Including setup and completion, the median automatic run took 1,481 ms.

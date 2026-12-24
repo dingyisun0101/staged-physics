@@ -10,16 +10,20 @@ from measure import FLAGS, digest
 from network import (ARCHIVE, HERE, JOBS, MATCHES, MIXED, RANK, ROUNDS, STEPS,
                      analyze, exchange, freeze, load)
 
-NAMES = {"direct": "Native direct CPU", "indexed": "Native indexed CPU", "hybrid": "Native mixed",
+NAMES = {"direct": "Native direct CPU", "indexed": "Native indexed CPU",
+         "cuda": "Native CUDA", "gpu": "Required GPU", "hybrid": "Native mixed",
          "cpu": "Required CPU", "mixed": "Required mixed", "automatic": "Automatic"}
+PROVIDERS = {MIXED: "mixed", "cuda-particle-rk4": "CUDA", "host": "CPU"}
 
 
-def check_energy(n, raw):
+def check_energy(n, raw, *, radial=False):
     """Recompute the last synchronized energy from the final velocity table."""
-    # Unit masses, two components, logical particle order. Reduce each
+    # Use the declared masses and two components in logical order. Reduce each
     # 256-lane block in the same order and then reduce the block results.
     values = struct.unpack(f"<{2*n}d", raw[-16*n:])
-    work = [0.5*(a*a+b*b) for a, b in zip(values[::2], values[1::2], strict=True)]
+    pairs = zip(values[::2], values[1::2], strict=True)
+    work = [0.5 * (1.0 + (i % 3)/2 if radial else 1.0) * (a*a+b*b)
+            for i, (a, b) in enumerate(pairs)]
     while len(work) > 1:
         sums = []
         for k in range(0, len(work), 256):
@@ -30,18 +34,19 @@ def check_energy(n, raw):
                 block = [x+y for x, y in zip(block[:width], block[width:], strict=True)]
             sums.append(block[0])
         work = sums
-    start = len(raw) - 32*n - 8*(2+3*n//4)
+    # The network sample also includes every lifetime and the issue counter.
+    start = len(raw) - 32*n - (8 if radial else 8*(2+3*n//4))
     if raw[start:start+8] != struct.pack("<d", work[0]):
         raise ValueError("final velocity and kinetic energy disagree")
 
 
-def check_pairs(data):
+def check_pairs(data, matches=MATCHES):
     """Check the exact ranks and decision again by counting, without sorting."""
     for n in STEPS:
         samples = {(r["round"], r["job"]): r["ns"][1]
                    for r in data["runs"] if r["n"] == n and r["round"]}
         summary = data["results"][str(n)]["recurring_ratios"]
-        for job, references in MATCHES.items():
+        for job, references in matches.items():
             for ref in references:
                 row = summary[f"{job}/{ref}"]
                 pairs = [(samples[i, job], samples[i, ref]) for i in range(1, ROUNDS+1)]
@@ -118,7 +123,7 @@ def tables(data):
             samples = [r for r in rows if r["job"] == job]
             label = NAMES[job]
             if job == "automatic":
-                label += " → mixed" if samples[0]["provider"] == MIXED else " → CPU"
+                label += " → " + PROVIDERS[samples[0]["provider"]]
             recurring = [r["ns"][1] for r in samples]
             drift = 100*(median(recurring[-5:])/median(recurring[:5])-1)
             a, b, c, total = [t/1e6 for t in ns]

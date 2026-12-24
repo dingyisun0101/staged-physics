@@ -1,0 +1,3462 @@
+{
+  "utc": "2026-12-24T06:49:43.664189+00:00",
+  "revisions": {
+    "staged-compute": "7e56812c4f7540bc884c779c924c87c90689c3d8",
+    "staged-math": "91cfee31a35cf6789be6a108dfaf161725cf4e7f",
+    "staged-physics": "68b11064c61154b5a982721a31ff7356700cb5c5"
+  },
+  "dirty": false,
+  "binary_sha256": "179357d7205f73f954598afabbe96bda545b1be549ff359e0e6aa57b205f5e0c",
+  "lock_sha256": "914e13f492be82486319ad82e5090ebd05b8d88e41d1f7ee3cf4acd9c4ba69bf",
+  "flags": {
+    "RUSTFLAGS": "-Ctarget-cpu=native -Cllvm-args=-fp-contract=off",
+    "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "1",
+    "CUDA_VISIBLE_DEVICES": "0"
+  },
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "python": "3.13.2",
+  "kernel": "7.0.0-48-generic",
+  "cpu": "13th Gen Intel(R) Core(TM) i9-13900KF",
+  "gpu": "NVIDIA GeForce RTX 4090, 580.196.07, 24564 MiB",
+  "nvrtc": "12.4",
+  "cpu.max": [
+    900000,
+    100000
+  ],
+  "memory.max": 8589934592,
+  "affinity": [
+    2
+  ],
+  "clock_resolution_s": 1e-09,
+  "phase": "qualification",
+  "projection": [
+    85713,
+    31950,
+    178653,
+    423065
+  ],
+  "runs": [
+    {
+      "round": 0,
+      "n": 64,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        6275,
+        305427491,
+        722,
+        305434488
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 0,
+      "n": 64,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        5332,
+        165942525,
+        400,
+        165948257
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 0,
+      "n": 64,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        245836551,
+        295939808,
+        43828844,
+        585605203
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 0,
+      "n": 64,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        34903,
+        166429591,
+        6130,
+        166470624
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 0,
+      "n": 64,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        213426387,
+        285780870,
+        46306512,
+        545513769
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 0,
+      "n": 64,
+      "job": "automatic",
+      "provider": "host",
+      "ns": [
+        35490,
+        167110126,
+        5988,
+        167151604
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 0,
+      "n": 512,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        19539,
+        4937750348,
+        862,
+        4937770749
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 0,
+      "n": 512,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        22444,
+        2898923688,
+        1255,
+        2898947387
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 0,
+      "n": 512,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        248095852,
+        1120448520,
+        44403761,
+        1412948133
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 0,
+      "n": 512,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        70074,
+        2902964057,
+        13008,
+        2903047139
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 0,
+      "n": 512,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        250003199,
+        1121690314,
+        44579558,
+        1416273071
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 0,
+      "n": 512,
+      "job": "automatic",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        205154146,
+        1109652565,
+        43776460,
+        1358583171
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 1,
+      "n": 64,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        209875965,
+        284366148,
+        43821830,
+        538063943
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 1,
+      "n": 64,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        204349754,
+        283624469,
+        43292117,
+        531266340
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 1,
+      "n": 64,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        7059,
+        165928192,
+        423,
+        165935674
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 1,
+      "n": 64,
+      "job": "automatic",
+      "provider": "host",
+      "ns": [
+        36858,
+        167597374,
+        6191,
+        167640423
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 1,
+      "n": 64,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        3441,
+        306495467,
+        982,
+        306499890
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 1,
+      "n": 64,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        41259,
+        167999113,
+        8774,
+        168049146
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 1,
+      "n": 512,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        213950277,
+        1109827932,
+        47425443,
+        1371203652
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 1,
+      "n": 512,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        209280766,
+        1109738793,
+        44187683,
+        1363207242
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 1,
+      "n": 512,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        65761,
+        2903443562,
+        12495,
+        2903521818
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 1,
+      "n": 512,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        21622,
+        2900429588,
+        1027,
+        2900452237
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 1,
+      "n": 512,
+      "job": "automatic",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        249470748,
+        1130172337,
+        46171801,
+        1425814886
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 1,
+      "n": 512,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        21265,
+        5701206826,
+        1165,
+        5701229256
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 2,
+      "n": 512,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        22514,
+        5139261159,
+        1089,
+        5139284762
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 2,
+      "n": 512,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        252060152,
+        1122307733,
+        43863944,
+        1418231829
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 2,
+      "n": 512,
+      "job": "automatic",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        209438303,
+        1109828498,
+        43312175,
+        1362578976
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 2,
+      "n": 512,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        67288,
+        3197561920,
+        13325,
+        3197642533
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 2,
+      "n": 512,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        244320662,
+        1120541703,
+        44382798,
+        1409245163
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 2,
+      "n": 512,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        25583,
+        2897447793,
+        1117,
+        2897474493
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 2,
+      "n": 64,
+      "job": "automatic",
+      "provider": "host",
+      "ns": [
+        34260,
+        166681722,
+        4761,
+        166720743
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 2,
+      "n": 64,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        256009796,
+        297110866,
+        45783228,
+        598903890
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 2,
+      "n": 64,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        35340,
+        167945255,
+        7213,
+        167987808
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 2,
+      "n": 64,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        7183,
+        166030089,
+        618,
+        166037890
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 2,
+      "n": 64,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        4469,
+        306521534,
+        345,
+        306526348
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 2,
+      "n": 64,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        273049861,
+        288705815,
+        54997466,
+        616753142
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 3,
+      "n": 64,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        8296,
+        463643794,
+        1169,
+        463653259
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 3,
+      "n": 64,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        303110391,
+        287826270,
+        55962879,
+        646899540
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 3,
+      "n": 64,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        59618,
+        233267138,
+        11087,
+        233337843
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 3,
+      "n": 64,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        225159132,
+        283681259,
+        48209417,
+        557049808
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 3,
+      "n": 64,
+      "job": "automatic",
+      "provider": "host",
+      "ns": [
+        67595,
+        270159864,
+        14050,
+        270241509
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 3,
+      "n": 64,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        13629,
+        234220265,
+        1422,
+        234235316
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 3,
+      "n": 512,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        216318025,
+        1109902627,
+        44298824,
+        1370519476
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 3,
+      "n": 512,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        30937,
+        2892807153,
+        1384,
+        2892839474
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 3,
+      "n": 512,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        19618,
+        4990924964,
+        1437,
+        4990946019
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 3,
+      "n": 512,
+      "job": "automatic",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        259761312,
+        1130433622,
+        47336768,
+        1437531702
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 3,
+      "n": 512,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        66891,
+        2904779665,
+        16194,
+        2904862750
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 3,
+      "n": 512,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        264484631,
+        1117594335,
+        43954123,
+        1426033089
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 4,
+      "n": 512,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        22551,
+        5018119791,
+        1206,
+        5018143548
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 4,
+      "n": 512,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        24004,
+        2910505080,
+        1185,
+        2910530269
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 4,
+      "n": 512,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        71343,
+        2981017338,
+        18041,
+        2981106722
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 4,
+      "n": 512,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        330403149,
+        1120718882,
+        47185771,
+        1498307802
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 4,
+      "n": 512,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        240127277,
+        1110091231,
+        44920058,
+        1395138566
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 4,
+      "n": 512,
+      "job": "automatic",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        243185480,
+        1110300442,
+        44606477,
+        1398092399
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 4,
+      "n": 64,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        4862,
+        306575538,
+        825,
+        306581225
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 4,
+      "n": 64,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        231716173,
+        283509118,
+        45357529,
+        560582820
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 4,
+      "n": 64,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        8251,
+        203357244,
+        926,
+        203366421
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 4,
+      "n": 64,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        226884615,
+        283518511,
+        45143869,
+        555546995
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 4,
+      "n": 64,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        37869,
+        167590116,
+        7855,
+        167635840
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 4,
+      "n": 64,
+      "job": "automatic",
+      "provider": "host",
+      "ns": [
+        33329,
+        166477763,
+        5817,
+        166516909
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 5,
+      "n": 64,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        6645,
+        165973122,
+        340,
+        165980107
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 5,
+      "n": 64,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        229196606,
+        283490492,
+        45691609,
+        558378707
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 5,
+      "n": 64,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        5358,
+        311093871,
+        1066,
+        311100295
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 5,
+      "n": 64,
+      "job": "automatic",
+      "provider": "host",
+      "ns": [
+        33883,
+        166329835,
+        5755,
+        166369473
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 5,
+      "n": 64,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        33685,
+        166397125,
+        5082,
+        166435892
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 5,
+      "n": 64,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        220445850,
+        284412985,
+        45112486,
+        549971321
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 5,
+      "n": 512,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        315421859,
+        1110044983,
+        52858093,
+        1478324935
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 5,
+      "n": 512,
+      "job": "automatic",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        331953731,
+        1109984545,
+        44130293,
+        1486068569
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 5,
+      "n": 512,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        67095,
+        3570925938,
+        20573,
+        3571013606
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 5,
+      "n": 512,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        27889,
+        2901892295,
+        1097,
+        2901921281
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 5,
+      "n": 512,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        267014736,
+        1117406244,
+        44668249,
+        1429089229
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 5,
+      "n": 512,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        19884,
+        4962024040,
+        955,
+        4962044879
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 6,
+      "n": 512,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        265184516,
+        1126458613,
+        44340185,
+        1435983314
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 6,
+      "n": 512,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        28131,
+        2900024023,
+        976,
+        2900053130
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 6,
+      "n": 512,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        239141926,
+        1130256211,
+        54259298,
+        1423657435
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 6,
+      "n": 512,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        92753,
+        3561742184,
+        34600,
+        3561869537
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 6,
+      "n": 512,
+      "job": "automatic",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        258428800,
+        1119428075,
+        44939299,
+        1422796174
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 6,
+      "n": 512,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        23993,
+        5087102120,
+        807,
+        5087126920
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 6,
+      "n": 64,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        3410,
+        304297755,
+        535,
+        304301700
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 6,
+      "n": 64,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        6274,
+        166445496,
+        659,
+        166452429
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 6,
+      "n": 64,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        300737223,
+        297520684,
+        44233608,
+        642491515
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 6,
+      "n": 64,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        225277704,
+        284070997,
+        45015826,
+        554364527
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 6,
+      "n": 64,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        35828,
+        166568270,
+        5942,
+        166610040
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 6,
+      "n": 64,
+      "job": "automatic",
+      "provider": "host",
+      "ns": [
+        36163,
+        166722066,
+        4732,
+        166762961
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 7,
+      "n": 64,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        37974,
+        166894523,
+        4736,
+        166937233
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 7,
+      "n": 64,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        238689133,
+        283562510,
+        48253610,
+        570505253
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 7,
+      "n": 64,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        222563204,
+        283579821,
+        44018245,
+        550161270
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 7,
+      "n": 64,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        7713,
+        165967884,
+        583,
+        165976180
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 7,
+      "n": 64,
+      "job": "automatic",
+      "provider": "host",
+      "ns": [
+        31829,
+        166713007,
+        8023,
+        166752859
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 7,
+      "n": 64,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        4058,
+        331216548,
+        1086,
+        331221692
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 7,
+      "n": 512,
+      "job": "automatic",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        232569590,
+        1110547113,
+        46772213,
+        1389888916
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 7,
+      "n": 512,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        68320,
+        2896596175,
+        14354,
+        2896678849
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 7,
+      "n": 512,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        262691115,
+        1129811836,
+        44877906,
+        1437380857
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 7,
+      "n": 512,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        29861,
+        6046733877,
+        955,
+        6046764693
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 7,
+      "n": 512,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        280090544,
+        1128058596,
+        46653562,
+        1454802702
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 7,
+      "n": 512,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        29409,
+        2884928720,
+        911,
+        2884959040
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 8,
+      "n": 512,
+      "job": "automatic",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        268286541,
+        1125706277,
+        44903958,
+        1438896776
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 8,
+      "n": 512,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        25372,
+        4932806623,
+        1064,
+        4932833059
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 8,
+      "n": 512,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        286687648,
+        1120892966,
+        44284480,
+        1451865094
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 8,
+      "n": 512,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        94099,
+        4346128717,
+        13826,
+        4346236642
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 8,
+      "n": 512,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        291404395,
+        1126800175,
+        44451267,
+        1462655837
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 8,
+      "n": 512,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        25987,
+        2944308420,
+        902,
+        2944335309
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 8,
+      "n": 64,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        278529461,
+        291603369,
+        47724939,
+        617857769
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 8,
+      "n": 64,
+      "job": "automatic",
+      "provider": "host",
+      "ns": [
+        38449,
+        166255276,
+        5317,
+        166299042
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 8,
+      "n": 64,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        43488,
+        166492704,
+        4580,
+        166540772
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 8,
+      "n": 64,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        223574654,
+        283638846,
+        46076975,
+        553290475
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 8,
+      "n": 64,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        5819,
+        166130935,
+        278,
+        166137032
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 8,
+      "n": 64,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        4035,
+        307138600,
+        362,
+        307142997
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 9,
+      "n": 64,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        5905,
+        165891138,
+        274,
+        165897317
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 9,
+      "n": 64,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        2693,
+        303897599,
+        572,
+        303900864
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 9,
+      "n": 64,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        270129165,
+        284132561,
+        45122911,
+        599384637
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 9,
+      "n": 64,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        223872654,
+        283958803,
+        45866443,
+        553697900
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 9,
+      "n": 64,
+      "job": "automatic",
+      "provider": "host",
+      "ns": [
+        37540,
+        166628281,
+        5758,
+        166671579
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 9,
+      "n": 64,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        27909,
+        166218442,
+        3934,
+        166250285
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 9,
+      "n": 512,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        19928,
+        4937679089,
+        738,
+        4937699755
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 9,
+      "n": 512,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        279783122,
+        1126500409,
+        45571605,
+        1451855136
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 9,
+      "n": 512,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        62733,
+        2886101197,
+        15000,
+        2886178930
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 9,
+      "n": 512,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        287621170,
+        1130532763,
+        44165476,
+        1462319409
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 9,
+      "n": 512,
+      "job": "automatic",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        209753625,
+        1109600207,
+        45992177,
+        1365346009
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 9,
+      "n": 512,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        37980,
+        2998500780,
+        974,
+        2998539734
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 10,
+      "n": 512,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        25599,
+        2922782974,
+        964,
+        2922809537
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 10,
+      "n": 512,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        251639202,
+        1125563711,
+        43853412,
+        1421056325
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 10,
+      "n": 512,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        24121,
+        4915087369,
+        1014,
+        4915112504
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 10,
+      "n": 512,
+      "job": "automatic",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        257646062,
+        1126581019,
+        46821403,
+        1431048484
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 10,
+      "n": 512,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        63594,
+        2882797188,
+        14443,
+        2882875225
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 10,
+      "n": 512,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        238698685,
+        1125573614,
+        44587465,
+        1408859764
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 10,
+      "n": 64,
+      "job": "automatic",
+      "provider": "host",
+      "ns": [
+        36476,
+        166489166,
+        6145,
+        166531787
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 10,
+      "n": 64,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        5967,
+        166358010,
+        278,
+        166364255
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 10,
+      "n": 64,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        210256351,
+        283946314,
+        44140708,
+        538343373
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 10,
+      "n": 64,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        36059,
+        166406667,
+        5935,
+        166448661
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 10,
+      "n": 64,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        212369740,
+        284101670,
+        44287162,
+        540758572
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 10,
+      "n": 64,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        5384,
+        303072185,
+        720,
+        303078289
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 11,
+      "n": 64,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        38157,
+        188886992,
+        7759,
+        188932908
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 11,
+      "n": 64,
+      "job": "automatic",
+      "provider": "host",
+      "ns": [
+        32358,
+        166412020,
+        5047,
+        166449425
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 11,
+      "n": 64,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        204962242,
+        283676831,
+        44898070,
+        533537143
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 11,
+      "n": 64,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        4205,
+        303954986,
+        339,
+        303959530
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 11,
+      "n": 64,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        5321,
+        165670313,
+        271,
+        165675905
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 11,
+      "n": 64,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        212655379,
+        284254538,
+        44390923,
+        541300840
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 11,
+      "n": 512,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        220797570,
+        1109684069,
+        44838911,
+        1375320550
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 11,
+      "n": 512,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        26653,
+        3031603662,
+        1109,
+        3031631424
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 11,
+      "n": 512,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        63223,
+        2900812894,
+        12545,
+        2900888662
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 11,
+      "n": 512,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        266843993,
+        1117252890,
+        44960784,
+        1429057667
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 11,
+      "n": 512,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        21667,
+        4949884881,
+        1112,
+        4949907660
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 11,
+      "n": 512,
+      "job": "automatic",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        271092251,
+        1129603345,
+        49337787,
+        1450033383
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 12,
+      "n": 512,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        66134,
+        2909247586,
+        16458,
+        2909330178
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 12,
+      "n": 512,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        246624792,
+        1123116182,
+        44332403,
+        1414073377
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 12,
+      "n": 512,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        23889,
+        4937246705,
+        1025,
+        4937271619
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 12,
+      "n": 512,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        21380,
+        2895431909,
+        964,
+        2895454253
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 12,
+      "n": 512,
+      "job": "automatic",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        272222817,
+        1122313918,
+        44335523,
+        1438872258
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 12,
+      "n": 512,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        211696576,
+        1109315208,
+        46661936,
+        1367673720
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 12,
+      "n": 64,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        41570,
+        170580696,
+        8978,
+        170631244
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 12,
+      "n": 64,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        3289,
+        305631375,
+        381,
+        305635045
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 12,
+      "n": 64,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        213313021,
+        283693618,
+        44554387,
+        541561026
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 12,
+      "n": 64,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        6706,
+        166214678,
+        372,
+        166221756
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 12,
+      "n": 64,
+      "job": "automatic",
+      "provider": "host",
+      "ns": [
+        31055,
+        166365643,
+        6013,
+        166402711
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 12,
+      "n": 64,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        212564439,
+        283658126,
+        44419651,
+        540642216
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 13,
+      "n": 64,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        37880,
+        166792356,
+        5565,
+        166835801
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 13,
+      "n": 64,
+      "job": "automatic",
+      "provider": "host",
+      "ns": [
+        29146,
+        166675690,
+        5412,
+        166710248
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 13,
+      "n": 64,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        3165,
+        306046465,
+        633,
+        306050263
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 13,
+      "n": 64,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        213493924,
+        284236058,
+        46622237,
+        544352219
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 13,
+      "n": 64,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        212534315,
+        283644940,
+        49465335,
+        545644590
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 13,
+      "n": 64,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        7385,
+        166190318,
+        785,
+        166198488
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 13,
+      "n": 512,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        24104,
+        2904817088,
+        1141,
+        2904842333
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 13,
+      "n": 512,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        20144,
+        4949936896,
+        807,
+        4949957847
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 13,
+      "n": 512,
+      "job": "automatic",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        258753074,
+        1121266907,
+        44536048,
+        1424556029
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 13,
+      "n": 512,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        63712,
+        2903658424,
+        25137,
+        2903747273
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 13,
+      "n": 512,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        278144458,
+        1118892673,
+        44639423,
+        1441676554
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 13,
+      "n": 512,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        239480721,
+        1109622161,
+        47968667,
+        1397071549
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 14,
+      "n": 512,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        228037171,
+        1109594540,
+        44700133,
+        1382331844
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 14,
+      "n": 512,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        25463,
+        4957373942,
+        731,
+        4957400136
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 14,
+      "n": 512,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        21418,
+        2965748524,
+        957,
+        2965770899
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 14,
+      "n": 512,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        55732,
+        2875312657,
+        11537,
+        2875379926
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 14,
+      "n": 512,
+      "job": "automatic",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        265925562,
+        1120346889,
+        44435205,
+        1430707656
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 14,
+      "n": 512,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        213056666,
+        1109603098,
+        44243768,
+        1366903532
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 14,
+      "n": 64,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        7431,
+        165965485,
+        289,
+        165973205
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 14,
+      "n": 64,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        4508,
+        306090320,
+        347,
+        306095175
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 14,
+      "n": 64,
+      "job": "automatic",
+      "provider": "host",
+      "ns": [
+        33677,
+        166810329,
+        5501,
+        166849507
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 14,
+      "n": 64,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        211465040,
+        283611261,
+        44953369,
+        540029670
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 14,
+      "n": 64,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        211444855,
+        283705482,
+        46843227,
+        541993564
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 14,
+      "n": 64,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        36128,
+        166152780,
+        5481,
+        166194389
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 15,
+      "n": 64,
+      "job": "automatic",
+      "provider": "host",
+      "ns": [
+        39092,
+        166543958,
+        5118,
+        166588168
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 15,
+      "n": 64,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        208452894,
+        283641644,
+        44251666,
+        536346204
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 15,
+      "n": 64,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        219151206,
+        283971830,
+        45086226,
+        548209262
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 15,
+      "n": 64,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        5069,
+        305776192,
+        356,
+        305781617
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 15,
+      "n": 64,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        4207,
+        165845767,
+        343,
+        165850317
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 15,
+      "n": 64,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        32141,
+        166182365,
+        5267,
+        166219773
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 15,
+      "n": 512,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        21393,
+        2901870481,
+        1018,
+        2901892892
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 15,
+      "n": 512,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        65681,
+        2906255550,
+        13226,
+        2906334457
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 15,
+      "n": 512,
+      "job": "automatic",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        261891144,
+        1119545106,
+        44696644,
+        1426132894
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 15,
+      "n": 512,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        23966,
+        4930036336,
+        868,
+        4930061170
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 15,
+      "n": 512,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        282553538,
+        1127223502,
+        46703125,
+        1456480165
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 15,
+      "n": 512,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        272173798,
+        1109375747,
+        45350126,
+        1426899671
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 16,
+      "n": 512,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        284259906,
+        1109258321,
+        44607616,
+        1438125843
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 16,
+      "n": 512,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        20778,
+        4946163303,
+        860,
+        4946184941
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 16,
+      "n": 512,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        22062,
+        3034422829,
+        1150,
+        3034446041
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 16,
+      "n": 512,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        53835,
+        2904572256,
+        11224,
+        2904637315
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 16,
+      "n": 512,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        262118399,
+        1129134167,
+        44045721,
+        1435298287
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 16,
+      "n": 512,
+      "job": "automatic",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        222219167,
+        1109404012,
+        45065063,
+        1376688242
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 16,
+      "n": 64,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        6594,
+        165851096,
+        355,
+        165858045
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 16,
+      "n": 64,
+      "job": "automatic",
+      "provider": "host",
+      "ns": [
+        31267,
+        166038711,
+        5558,
+        166075536
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 16,
+      "n": 64,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        4734,
+        305958131,
+        309,
+        305963174
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 16,
+      "n": 64,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        214223995,
+        284274533,
+        44416468,
+        542914996
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 16,
+      "n": 64,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        213786503,
+        283742681,
+        44034160,
+        541563344
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 16,
+      "n": 64,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        41201,
+        166141742,
+        3839,
+        166186782
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 17,
+      "n": 64,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        217350094,
+        283722060,
+        46783128,
+        547855282
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 17,
+      "n": 64,
+      "job": "automatic",
+      "provider": "host",
+      "ns": [
+        35468,
+        166476782,
+        4466,
+        166516716
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 17,
+      "n": 64,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        6994,
+        165941207,
+        307,
+        165948508
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 17,
+      "n": 64,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        30765,
+        166301230,
+        4586,
+        166336581
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 17,
+      "n": 64,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        4161,
+        305387755,
+        688,
+        305392604
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 17,
+      "n": 64,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        226309090,
+        283711903,
+        46733396,
+        556754389
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 17,
+      "n": 512,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        67676,
+        2902700294,
+        11205,
+        2902779175
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 17,
+      "n": 512,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        19316,
+        4938627875,
+        1009,
+        4938648200
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 17,
+      "n": 512,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        295623757,
+        1125570285,
+        45261204,
+        1466455246
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 17,
+      "n": 512,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        27221,
+        2894223354,
+        1053,
+        2894251628
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 17,
+      "n": 512,
+      "job": "automatic",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        250994692,
+        1124642156,
+        44979919,
+        1420616767
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 17,
+      "n": 512,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        236122745,
+        1109864770,
+        46119864,
+        1392107379
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 18,
+      "n": 512,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        23789,
+        4969739659,
+        858,
+        4969764306
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 18,
+      "n": 512,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        22540,
+        2897932218,
+        743,
+        2897955501
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 18,
+      "n": 512,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        55545,
+        2901464575,
+        15088,
+        2901535208
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 18,
+      "n": 512,
+      "job": "automatic",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        270988601,
+        1117348324,
+        44418194,
+        1432755119
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 18,
+      "n": 512,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        214374427,
+        1110033295,
+        46493386,
+        1370901108
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 18,
+      "n": 512,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        208679746,
+        1109502711,
+        45629722,
+        1363812179
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 18,
+      "n": 64,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        7051,
+        166039933,
+        369,
+        166047353
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 18,
+      "n": 64,
+      "job": "automatic",
+      "provider": "host",
+      "ns": [
+        32959,
+        166696950,
+        4373,
+        166734282
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 18,
+      "n": 64,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        223414064,
+        283679692,
+        44684236,
+        551777992
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 18,
+      "n": 64,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        208401856,
+        284641420,
+        43837621,
+        536880897
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 18,
+      "n": 64,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        37003,
+        166165934,
+        7018,
+        166209955
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 18,
+      "n": 64,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        5377,
+        306452987,
+        413,
+        306458777
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 19,
+      "n": 64,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        42391,
+        166193575,
+        4769,
+        166240735
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 19,
+      "n": 64,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        218400121,
+        283654414,
+        45350163,
+        547404698
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 19,
+      "n": 64,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        6351,
+        305433127,
+        579,
+        305440057
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 19,
+      "n": 64,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        205004408,
+        283677853,
+        45838748,
+        534521009
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 19,
+      "n": 64,
+      "job": "automatic",
+      "provider": "host",
+      "ns": [
+        39347,
+        166460655,
+        4826,
+        166504828
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 19,
+      "n": 64,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        5835,
+        166380411,
+        503,
+        166386749
+      ],
+      "sha256": "a2a7e1ae3e16c45fd647814ecc35972d0e57f8f4c3b79c7d7a274c4c1c275ac2"
+    },
+    {
+      "round": 19,
+      "n": 512,
+      "job": "gpu",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        205755337,
+        1110624860,
+        44699942,
+        1361080139
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 19,
+      "n": 512,
+      "job": "cuda",
+      "provider": "native-cuda",
+      "ns": [
+        238078623,
+        1109260875,
+        44754609,
+        1392094107
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 19,
+      "n": 512,
+      "job": "automatic",
+      "provider": "cuda-particle-rk4",
+      "ns": [
+        210989353,
+        1109768346,
+        46326461,
+        1367084160
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 19,
+      "n": 512,
+      "job": "indexed",
+      "provider": "native-indexed",
+      "ns": [
+        28504,
+        2897468494,
+        1056,
+        2897498054
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 19,
+      "n": 512,
+      "job": "cpu",
+      "provider": "host",
+      "ns": [
+        54616,
+        2888278339,
+        13131,
+        2888346086
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    },
+    {
+      "round": 19,
+      "n": 512,
+      "job": "direct",
+      "provider": "native-direct",
+      "ns": [
+        19086,
+        4941463905,
+        1161,
+        4941484152
+      ],
+      "sha256": "bc5e1d2846982a75b1a5c80edf2894ca94ee06071783cfc9935fe3fbff6e1031"
+    }
+  ],
+  "payloads": {
+    "64": "000200000000000000000000000020400000000000ec1140bab5631c30eb1140ea3e059f85e811404f24dfaef3e11140142e165292d81140e0f3140445cb1140488502dafcba1140b4b2e6d504a71140f4f26b193391114020d7b7add57711402a077688085b1140465d8ccb313a1140acad0412591511408c4425a65bec1040744d1c5448bf1040138038c3228f1040beaada5fb45f104008698284c12e104058d064c6d1f80f40ce1b10b30f930f40fc8183ba44370f400735cb2c2ae40e4050e227da66960e40074237bff4500e40b0144eed02130e40af848f5a02e20d40cdd0cbfdfebc0d404abb445d80a30d4054f0b838c6930d40bf4f0f470d880d406e72312af97a0d408b8a14f4636b0d4004eeecf0d75e0d409007537a620d07c012d7fbefff1efdbfc4f6d7feb231e5bfba32ae237424fc3fdb39c77a9d93f83f26d3faecafe715401f77ce9f0a5a0d408d8c0f27c532224033473fa19af917403f952680dc0f2a409dd62e10a46920405b97eb99d2c72740aea1da00527a2440a7ce34994d182f404a6444a4649717403b029e7a5c960340c75c58291c1f204079f2fd042fd81840d5e5f9a4fead24403786868e17e72340553f57f984ec284056566406c8b82140c54e83a1cf722d40d46b09d2f7192940107ccccdcd0b3140ce448c78b14c304010670eacb3200e40136d44d35ea70a40b079b7667d59e3bf7e79ff0f70a41b408571890fe09bf93fb8109e2987cf164059ab5f0eb4880e40c3226a8336032340b96aec81b73318409cfa0ff0ed9c2a40dd73692f67602040a40c3bd022e63040f39a226094c124405dc170ff331a1040689760c03f382940932894c0578f064004314b96e3692040b4b647e344d91940f958a1d218bd2440e89886671a872440a130d87a432a29406d502d7b93f32b404d3fbf46ed052e4022889adeb6993140e9315c5fe08df93f2afeec11f6bdc2bf5949a674720c0f4034e022a08f6a0c406617e20d3bac1740a49f824df7e31c40c00243a19125fb3fb7df86d065e025401cd9725a5bc80e40f1635d8271632d4020a59a90ba82184053a87bf0520c2b40d31687b0026b2040a7b98d64a2b1e13f6366f18dded42440b7ef71d9ac0d11408598da27c31629400838d182951920406a51e54deab42d40b17cc0d855a82740d0a5ec5213b32440e9ebaed416e82440d7836c1105952940e10711bc83522c40c9ef729687fbdebfebe4c4deb6f4f33f5231976e5616fc3f886c7f6739f41340e56f5f2f39170f404bba87b91a4c21401696ce47a8951840f475d472d2491e402492d7d890c5204039f09ac2149826402100180d8b541040d199442debba2d4038bb3c5b826718409deb4a02813fff3fa46d5a37579320404a26c2a63abd164073817e515ed024401ca5e7348b441240b6b5b75542542940b40eab422ba920405a7a029f4dd02d401530a3a5b30b28400512fa940f20314056192a01b39b2f4076d16cc09fb604c02dbee61cd8300540a87190287eaeddbfd13287ad1349f73f6ca66c96139ffc3f8cfafe3fa4951440e2bb6882e2d10f40cf7f3e1682db21402ff76c9883e818407b58699442812940e6570a69c4c32040ddc0a1796867304052b0aa22db1225405f9439011af6f6bfada71d3fbc7d1840c29fbd234dc801400879fdca84bd2040ad7c9f112b9917407fb7a0e97e24254051d5d08d67792340c601b39874902940dd5d2e3c49de2a40593624ba13fe2d40ac02091aeed62840b399409d0ad4fc3f04e5b55dfacee2bfa28f4be39b47104019e250a2a12308407206b81a4242cbbf4429c52f9e141a401b104e34460bd5bf74a8473b0486cbbfca964149043dccbf8d537197a8b4c0bfca2a4d0f9f94bcbfa1f830533c567dbf0335abb34b7090bf7a8cb3069bb2b43f771d1fac45e5be3fb983693eb629d03fda491b13bf28cf3fc4073e6229eacbbf799603d83c65d43fef07c4459a18bebf5be9aa8a40bed5bfd9ffcd8eafab85bf81c793945c2dcebfc614a4f7999bbc3fb2e8a8096d22bbbf3baa46aacac3cd3fa7480f91ebd882bfedf41f523776cbbfde507743e8b1bd3f142a7125220fbcbf19a65c3d86bacf3f81ebc34c11c6903fd61825666462d43f919c1b4023d8c13ff5c22ef624d7d5bf684bfc48dd4ccd3f04b4d4e08e77cabfeebcf52f167ed0bfb6cf915f5877babff466854b3391bfbf1450d6b848dd8b3f3f69b78a1d398d3f213a49a14919bb3f99145fc753fbb93ffb7d64f764f4ca3fa3c3d9c7855ad03f349e0538c467d63f4fe9e94b8920cebf938c737b8c86d4bf9f1c0f08f53cc1bf66466a8df304ccbfa79a668c2401693f01c5542c783bbbbff626c6b6efd8bc3ffad0e6e619f2ab3f5e17d4a98873c93f285e661c4426b83f2644e28457aecbbf903dac6f1199cc3f74b0b5e07785bcbf5cdf77e459a7d33ff813591238cc6bbfef09301b8b4fd5bf61752a7c57bebb3f8208687a5060cdbf5cd56e451465ce3f157f584fcf68b5bfaadaae71c2b3cdbf2310910327e58abf7085404b8441bdbfa81ed3f54621ba3f97a38c5b4f237d3f000d78cfc95ac83f838c68a91d85c23f4038c6c8cbf1d43ff0b88fc5f26cd13f05f38785ee1bd6bfc89c4410b19ed0bfa365e16f02d7c6bfbaa0147ef095c2bf465b0efd8b88bebff549578fbaec7fbfeb3c537268d248bf722402351320be3fa724a1cb0497b63fbfd71878213bcb3fe734f0eb0f5ecd3f37dba3bbff44cebf3890e2ded5a4d63f92967a472ba8bcbfac6f7d670c36d3bfeacc1ebb18589abfbaec78149086cdbf1bd1bd13022bbc3fedc4b7d8a18abebf67f54a1dcab4cd3f8eb6a4730f4e99bf196bee9e84f5ccbf0e8767e8a94dba3fe1782addb114b9bfda1280b5a565cc3fed07e89c470e833f5c167aa7bbf0d43f32582c0a78cac13f14e3cb76b67ad5bf22aad94703c9cb3f299f85e280eacdbf7c08881ae27cd0bfdde22bd05579bbbf2d9f4f6213d7c1bf3fc2b3823e9872bf535e8259b34190bf66ca45514616be3f29d8b37d1d54c03f19a1d49fdc65ca3f93d0eb20f6b1cc3f8ae03e524a3ad53f5aa61159bd87cebf91a88d89ba33d6bf79a88bb0cf89c0bfa3580d447e61ccbfa6de844d7a2c95bf01d999c99b4fbcbf6dbc30ea6b35bf3f44e839f2f260773fe4c5bdf4b188cd3f68c0014e4082bd3fa9fa9de70e90c9bfc5f8363907b6c93fe67c2e2b6646b5bf015dd862fc29d53f8805ac5e880e7a3f0341d5663467d3bfec153229fe77b33f",
+    "512": "8000000000000000000000000000004000000000800042400d6f12121ff54140868cdfd75ed24140eddcd9b5409a4140fd5b2d274552414093cfa99172fa40404f90d1e1158f4040d302f5e15e0e40408e9ac58158063f4006779ba2e903edbf981b74eb8d2fdabf75977f753dade53f5e11990609230440659f7c5790be0140c9b10d4983101640bb51dbb4c0640d407cdc22b4100e21402a3c58abf4c71440f8dd91f6e20c2740c4ce331933cb1a40317fe33009992a4052af7a00b7482040abd08a424f4a3040bef7bcc57fd21f4068a2579f42f303405cd1dde0adf42240d4cbaae4a50a16401fde847d51e525405438a0c4560b21409ac2c0a293de2840a779f3aa3a8c244048f50b7387ea2b406424aef81e912a405afd2760bbef2e40820c066c564130404a7879bcdf3efa3fd569a650ae4b04406a212cd6b8dff73fc546f15383081640d5ffcd190a8307406f4076b5191d1d40f0c1cc3dadd0114061ecc480ae8a2440343b2b4877e6174065a723373d972a40b35aaebf80c11d403a999c7ad245304070320e57a7d421401ba4b21d6d1c04406396168f40de244029d6ddbdd81f1140210d31ba036d2440a19653cc7b1a1d40a43355702c712740409802d4928a24408a2b35b3b6782a407e09ed5f7c932a40e3d24b5c8d7f2d40468e5b28d43b3040dc0704b72a7aec3fb667b23635cff43feda25c7990950340486a81c8711d11409efca069300a0f40ab6e8b8e482d1d40c8615b31e9e50d40bb23281dc186244051e79a6c20fd1440428039197e912a40a09fa72745ce1a40f6c72bd823102e40d1c29900a35a20405b4f3fcc516ef43f5ef92241766923408afe6a0bbd14114055c79beb6a4e264006e2b84e91291d40169d1c2ef95b2940ef0cdb91f18e2440b2bb0ea045f62840e7d964a2db082840d412c700effc2b40a4d185115efc2d4054a4be742952c43f6d59a9858792f43f0f6a40ae368ffb3f8444f28211181140efc5bdd72674094038c4421459261d40666babe6ebb412400c157e4f0c122240223f57d3c8c3184093a6f12ca60f28407cfdfca8190f1840510a562b3f172e4079ab11c646d31d4032cae4c14e26f43f4b91f80056f4214000507d1b75061140b65a4f0c11d52440b4bf9dc6872318404c1ec21ea5e027408c98dfec710d224084ffee10eee62a40e346c538aa0b2840175533f97ee12d403439b227d3132e40c5674ebfb809e2bf6d0dd4f18a7ef43f990aecd190fdee3f2fec6c1d9b210840a7501b89008903405e02846ccc151840ad17cc6cfba60f40a004ad453d0a224023a4abe507da154008f999e1800828405d50c29d94c71b4024569d377f1d2e4072f61cfa5ac9204069a90c6a04b6a63fc370e09c1a722040bdab7e82dee9074097043a9b886f2340b50b5f520818184043e8c178fd712640a13ea22ce4072240cc9c2f0a8472294052151da1700628405fb82ddc4c602c40bee1424ba5972b407e049c077dbbd73fadfa846d1a19b13f92c4d7963001ff3ff2e9a8ede9330840488333dcc7e3fb3fa0e209936d0a184095b8cdad2ce40940585f80ca2a0222405cfeb0736cdf1240d3c22a0793842540c741691ae6cf1840074b4a5ea09c2b4080b94edd11b31e40ebac22af5d73a13fdf01c1ad03612240d81e3adc65fa0740a455086c67502540c4c4488233231840e75abeabcbf524403c5f7f62400a1f40c7a25f4078f527409bec0b65e0832540056578a9c5f42a40dd30efc36c922b4078495fc34d082e400a9bbcd028ba30402800c0010a1ef33f38bba361a51c0840bc65a9fd343705407587b8910d2c13407da967c8c7b41040488253b7161e1f40e52f1cc47ef80f40db1bfa1bad842540dd5d9c67b80c1640f2b735d33d9f2b402d91375678fd1b40c91441c4d7bd3040a0a027061de42040066efa749e0cfc3f9adf5cc272d623400bbec165721e13404051e5f260e22640c3e13e0283181f405be5769a80e62940f8ae1d6fb7882540493b50447e8d29401831e4e554902b40840a4f5cd8862c402b1b9020bbf72e40b6481334375ddc3fcf0c8f0d7b53fc3f928cf6ae0936ff3f35fbcd96571f1340748b23f02caa0b4048619327c5131f4035126b271bdd13401cde68db4389254035b7e5b9daa4194059a348eb273429408b54707d8e0819405643721908012f40c7f3402040e71e40a9c68c6add19fc3fe5e7cd8df3702240fc40e4a9ab131340e002a318bd722540db18170c81101f4026b970345a6a28409c19d2c37b08234016b716690f5c2b400749f0aaf82b2940ac83acd69a732e4020e8189abe052f40fb751383b058d2bf0d0b2cbed63bfc3f6781e0e4f0f3f33fa04b9801541113401f5d8e89e0bd0540f2c562b03f0f1a40455019a7bee21040ffdc79e215072340068ba1585cc8164041e54d236a1b2940dd0332cd62dd1c40ebafac23630a2f40b7808fe7cb632140afac35d1ec53fc3fa8fa7a24c1f120404d3609d738f00b40003884cd36f723407c9c02d5370d1a4091eb9bfd55f72640b7f7da720c052340900e4cd980eb2940e072e7698e0d294019e9b5f16afd2c40f1cbada702fd2e406d69b93f8662e53f983219b5c07ae13f19bc792ea65d01403ad4583f47990c407deb27713c0700407ea1d8c6e50b1a40bea356ca24f80b40b00a174166032340ea03d9ec5ef013407c4381c9ce08294081ffdf7d0ee71940e974d531828d2c4003549fccf4cc1f407fe62b5b12b4e03f18808366becb2240bdbbac2197eb0b40b64213ffe3e225403233bde48d171a40ea5e58736a842540fe8c9f1add0123403d26ad1b93702840c74436c4dd8626405104ec96a17e2b401e907ef8f1832c408180ec1a8f84b2bf843aac6944f9e03fde87aad8f7fdf63f113e79ee28430c40a22c520038b307406f3fcf8f7d141a40aa21ca5617ce1140294db071168b2040bd2375fa59ff1040db414bdc138626403b13a2973f0f1740f87bcbf1e98e2c40e4f5250e7ae41c40bdb8e3697152e03ffe5dcfa0f0632140eecd0ce54ccf0b409b1053b952672440ea03367ac0101540f60be957b76c27409a86bd1aa0892040d5205011d8522a406cf940027f8f26402a0ca468bc0c2a40417f75bba7812c407ae49e20e4032d40d821e7760d6bdf3fd77126419932e53f5486c70b26250240412e39a4b4c20140264f9e73fc0b1540b42df12422c70d40c364841ee2842040cc7dabe894c0144038f1a611fb8a26408dc40a5bc0df1a40d049781286932c40940228e1cf0a1a40fa5004de03fb2f4050184ff190d31f405cccd7b798d7014036445bd837f82240b68e1136c8061540c5c5d511ecf725409d4d347b1383204038d4f5befdeb28407f4f01564b8a264052af5d1ca3ec2b406aedada267162a40374421c6aefd2e40c5efdedc2b003040f16ac77d2f8aacbfda0ff99138000240661d1fc7d90df83fcdd7a334600315406d543767d8fa074034356a8a01822040dc06569cd3cf1140934ac321440a24403a52ae3d34eb17404de2819319192a40f35c32901aec1d401923c7e2c201304036685b2659c721404eb43866aafc014097bae479aa89214083df2b1a94fe14407caf3e3fb37b24403d4046a91b061c40278659c56373274026c9904d1c072440714d8b3e397e2a4081891bb312172a40b8139b0f7d852d401b6ead4eb8fa2f40e26301b60363ec3f7eb59974554f024058d0f32ce892034025aa5595d72210407bd46e86e20b0240001e9b288b041c4006ac86a0bb070e40b5f684147a052440fa03949d43091540daae7cc53e102a400d4facd9f2051b40dc6bf2462a003040e7d0fdb8d4522040b6cd5b1cb16ff03f3e38e87c7d6923407545ed35b014104035de0d5a266c26408e4802314a0e1c40ffc5fce7ed0b264032ff6187ecfe234033854392a9072940f104e599f8042a40879e3976eb042c40301c6b95c07d2d4013bce3ccf0a2c13f2c25699b5cd3f03f2cc4c9cf44aefb3f89fccceef41e10402824f9a5cccd09406505f98ede0b1c40c83126a1eec612408e99599b1c0e2440c736d18fb6051240f4678cf8ec822740349e7d5fe80f18401b2a2584d3852d40debd9222e6d71d400834755f162af03f98ab569170f521406987f90585f00f409ddca2f1a9f924409ec38bb4940b1c4026ade730d2de2740b2e986e3109221409b38b705bae62a40b97ba16de48c2740087ef1a1718d2a409221df5a8e7a2d402bc6d417cbbae2bfae08a4c2f360f03fa05c265cb8ffef3f971688e11d0c1040e5ae20825cdb0340393acddb55061740a0251277d6a80f4016672132bd8a2140355631e1dddc1540621c4d54e2872740c909279d80ed1b4022d0b99bc78a2d405ece12fbce081b40c891e71772c5ef3fa97563954c742040ebaa1fe229cc054083d5bf3f687c2340bdddb3ed99031740cc3cd460bb7626407a10303beb872140dca0b9ce7f7529408f2c1d28a8842740a87355da937e2c406caceabb9a822d40a285375d24622f4003ef8eb5cf6eccbf2aebc2a58a4acd3fff5de1c92ae805401b9220fa641ffc3f15b76d72c90017401eb1121179020a4022072ae2e37d21400fc03f5a57fe1240227f8f3bd6822740ad740b95d6f31840aba08c3c550c2b40ef83322149a51e401e2ba042806acabfd0058555cb5c2240e356ec30b9de0540ff1c028eae082240b3e86ac35cfa1640f44e1d64860c254043864578cb7a2140d1a2d655aff92740609b99dc32012540643d02456aff2a40cd6269ef8f062b4040bf83855c182e408e989d1afb7630408135d0092407f33f29d4106c09160640c74567ba05d20540a003b902df081740ee4987e15526044001c7ce9d31ff1d400e6eee1e71081040580bfffdcf0025404bbde1b448111640a1418e8f710c2b402d7c9bbd3c141c40b3447f25ad7a30406db0e8b81ff12040529eb30292e90540c846e421cdf123401bb81372f50d1240b053c99407e026403e5638bbc51d1e403af448e7758c2640697de41f59002540c8b1c0b03e8d2940fcacda1d88072b40d0a265b753a62c406cb426452b703040411fd5039933dc3f53501b187162f83f06e5629a8bc8ff3f7c1146e4200c12408d804eacdda90b4067e8edcf040f1e405826d7aad9de13406103a58729062540abd898b16e2613406694f42de2052b4084ed0bc073211940a8f597fd5c792e40e243efb4a9ed1e40fbb9d5add6fff73f58d968baab7d224051011a9efc0312402a5db6b175772540f6263c5af80c1e40017a91009d77284002392939b4052540f685b30302722b402b1d677a688f2840464114b5b3242b4062ea2af2e7662e403d1833168fb4d2bfc06f5172d311f83fe70aa583592bf43f6362e9b3e40612405e9e676ee6160640e566d3931d081e404be5183c31e91040d7fbecb46086224057727cf0c8ec164092e681c37d882840d1c818fd66e71c408c340e02a78d2e409cfab2e3c10b1c40a816016badbaf73f527acfd378092140931979924cf8114044a3eb4a0cfd234051c518bf530319406db9ca39dbfb26402229e25ac48222401011cc5bfdfa2940ca1c3512938328406e64312b60092d408cdbc544427c2e404a4f2c1066a0e53fef5bba99bc95f83f8576d659d632e03fc8c5345c29fb0940141b8e07ec2d0040e471626cf4f918406eb42114b8110c403470b8d84a7f2240fade4b846703144061c5552f02812840962e6b87561e1a40c3ae16a8d2892e4035de84482ccb1f40c039d0e4b653d13f899c85731bea2240f6bd6da9eee10940866f8c2aa99722407296f5eecbfa1840d2feae29be8c2540ed0f3c20157d2240cd8c92c2e0862840fc8cb28e337e28403599c3d697882b40eb13704cad002c40882159b92d7f2e403cd24bd45b0acf3ff0949ad58c91f73fa9bed1ced90a0a404445245c1eb30740677c4c565707194008fca790fa4d0640869693e62277224044d16d0d850811406bd95d37e6fc2540f88f984b93271740f7cac56f020a2c402cba81f527eb1c400a8ba8460f73d03ff4c8d2c9e57621400b989e6e5dd709406af6691b207924403f2eada1480819402cfb19554a6d2740f306543c1b07204088edc44b7b0a27407caeff4fecfc2540625bc8cc531c2a40d21ac88022fc2b4051781197cd092d400b3648100118cd3f19c71ab87e6ce73fd623daa015e80940c4c3f325b3ce01407e0b3b039d0114401fce8f002bd00d40acb9cf7a25012040e107a0cd6ae914406ed71956190026406f143b2fb3601440a5a9f3869a092c40e7c15a037c361a40ec566298c0f630404f784a27f8f21f404ab32bb438b3ff3f690075d5e5fd2240e38ec36df3f6134090d01cee5afc2540d45cd97ddcfd1f40d24dc65cdbfa2840acf59f041f002640532cc016d8fd2b40a15cdde5ac092c40f3fe2670c3a02b408e2b11cda7672f405b07ee38079892bf2258945defedff3f879461b3d767f83fe4410292b9f5134051302047ed160840dee2055251fb1f4061d86962f1051240bbd85a05e5ff25402b1aceedfaf6174074e9ffd8c09d29404c7ed9105bf61d407a99d68291812f400e11e0f02c111d401781dbd5ffb9ff3ffcf6300339982140db95246b9cec1340dd1113734d8d2440ca1e554d09f51f4057a0b19b557e27401e539fa1497e23404c32f88c08862a40e05500c98b9729409e5f6d895e8f2d400b64f85056772f4003589dce2c84ee3f95e3a205761e004055e24ddf1140ea3f1dd6b6696ae61340dbbfa37c7f2802406fd415b52ff61a40865d00e39d160e403bf63d90847d2340ec133172f71b1540ad8429142e892940abcd4bee55161b40fc382d803e7b2f4027e2cf6f4c79204035fa33554d01004079ea2d47c3672340e8a05450ff110e40ac3bc40c5612234079e053a9daf51a402e8ec11f400b2640bbad5135217b23401deebf764f1329403c2147bc567a2940959565c870172c403f8b40517c6c2f40e6845d18c61bca3ffa3abbb548bae83f2e4f1c10c9d3fb3f232aba255f410e4098f55661edd50940b16e0201c8001b40413ed7e043450840f8253e8f2679234022ac9876b13c1240bc8b54358d732940e0c103323f201840ee93e60e38ff2c402f983b703df71d40f0afb0925afce73f4e09829d4ef62140c2d66aed1ba50d40614eb175bcfd24409c5bb93e65001b409524e99723fc2740b005324b1680234017cbe328649827406bbddf3abdf52640e353effb48992a402232b2d251f52c4017a8d655c18d2d40f2f254c8fe2ae73f438008a7e132f03f9681e8ec88f40d40c88772812c1e04400f03bc15c2fb1a40fa4bd39d18e90f40b3f7de6741012140a1a760b0f4df1540d853c53a040327409085a8095f48154097a913061b012d40fc935079330f1b40a5a815ef609fe73f9b1339cdb28d2040984caa7f77760d400a0d6766ab812340cf916d60e4f6154057d0c5614a802640009f3e62b0ff2040601f3cb466792940a79bc87c6bfc2640f4be7f5074842c400d75af15e5fe2c405568fd2646172c403710c1d4f6fae63f702c7ccd0761ce3f214f943393c30340388503dea75afc3f76aa4212d6f215400189f5b346150a40f8f098f0a7fa2040568da70a7510134005d3448cddf9264018c956de88191940e18380e5e0052d403ae002fe1ede1e4054d8219f04eedebfa499ea12f1271e40ffecffa4fb8103409bf467b66c1222400c3a9691d7ec1540ec419a41a50b2540b05585d83df920406725bf3e48132840db4e913de9f62640eaf11b18b2062b40a77f3a50e9842a40eb29f6c009112e40e934aba4be393040e5f525b792e5f23f1dd20fe3700b0440308fb42d33dbf03ffb52fa5df2e715408a103d7c2b4904407499955553f72040e362a679e81e104043ff445f23762440037b9942ed241640f67c78d6d98a2a4065f74f8853161c40fc425a70f33b3040dd954e7480f22040d33790f23aaf0340c05195de72fe2340b27f5e1738f91540cf35dea20a902340f8cddfbb67f31c40f5d43c22b59b2640aed730d1647524401a3a89d0b59929401b9d2baf1b872a40ac906339fb982c404db3307cff3630406a874c202ca3dd3f1e03387bb6ed034074e267b42eefff3f8cc9f1bcb70611404cffa9f1b4e90b40a0a2b41912ff1c40d8645317bca20a40357c6a9701722440f1ad1ff4174313408537de32ef832a40d03f424a7e31194034ee2d65b83a3040cef6e05c5ffa1e40e151062b6ac5f33f4600a6b3a783224022aa6d47fbf910404ee86e1b14802540c60461d2dbfa1c40951a98d1ed7b28401a5545b8857b2440bcf4db9701232840431d69ce28782a401922a31277182b40da6b7e9f27f12d4001dfd7b4f269d2bfef9c4cc03b0df43fee75121a1f72f43fd0edff40f1001140696e13b3361f06400213b9b41dfa1c401131df2e4416114020215ed3d97b244009365bd75af116401d20219dbf0228403c2daa3fd73b16407662bf6464fc2d4036d19518a82a1c4069317a8d8b72f33f5a7bddbfea1121400723541b03e2104058cc7dcca40d2440cdf278536ff71c4013fbf820f5042740c7c9e5e723fd2140e5d7286d55002a40c1d9b5368dff274069fb2248450a2d401cc86c5d02fc2d4023dbbe8012b82c40c0eb0561e19af23f550e532341a3e13f9a58cc46b6f31040ecb0d0eb352b0040af167d2296f21740ea787335c5430c409e970eaa3ff72140501734835011144042598a78effa27409f0757d698181a4042048464fdff2d40dcec5ebbc2ed1f406cc04f1fb5f7f33fed9373d879221f404a917e45e1950740569e7dd5b790224020e606e63df217409fe8641d229d25400e68780ac0f321409bfcf7e52e902840b58b85811ff82740d4c08d751f922b406c5d936dbef62d40bb6d8f773c8a2e40f7172af65e5690bfd582dae31d7af73f94c67427b1e60740528d0a7201bcf43fa6acfa4958ed1740815e17bb7f9c06403a89b32d45ea2140a3c7df9e0a331140a265766ee6f52740284d7340451e17405d3a884fda802b403e7a685f4df81c40949a19aeeabc40bf35be70d063792140ac080ad691a707401c5e8b6ce8802440fe11876447f717401eb0e2ba69322440db780cdb78e721400d450fa56b1427409b1ca6548a7425407bcdd42de5132a40f07aa4d6957b2b40fddf46c0b2182d40365b351d2bc8a4bf2859fe320fbbe73f423c57b5cfda0740b047559751220240b2ab5b506bf61740052661ba42e60d40ea9194c8d8fa1e404da7fd21107d0c40934b02430d752540451f15230b3c1440497bd30a7e812b40c838118a55671a40f1cc449752af3040845cec0d950d2040269a677d0dae0740e51ac13261052340d21f068a35f812408b7b5d094d062640c78170ca01f51e404a917ec9030029405df8fe20ba7a2540550c2a7731a128407e7b6757237b2b40878aed5ea8ca2b4078c7d02618a43040d1cc6984201b80bf31edc75e51e2fb3f26fd4401bf64f83f54c86adb6bf71240818df19adc4808409c3a60d6cde91e40ce4cff67bb151240b251e9a37f7a2540040665ef8b1a184060c88059f9862b4029fbd851c475174072af13d955e42e40349ba923ed261d404dc50906288cfb3f14e47c0a9a91214042016926fcef12404fcb113dc59f2440bb6fff7139e71e40d793b7559992274063a36de1337925404e3f72f761872a407c2ed5b2690629407b42d0d2e89a2d40993a67de70e72e40e181a505759fe7bfb4cac189a29ffb3f2ba588e8c284e93ff9e5fd6d17f01240b2a6234eeeb102405c78b49ad1de1e404e15f284a03b0e40aed52528c4f822404fafc9eb46161540d8324bf466ff2840a2c33b937b391b40040bccdb8bf52e401d69f467a27d2040007d745230d0fb3f13559c76df1c2040ea6962da1ee5124015aa22bfe3242340d5f89dc6f9de19400f06a5b29b1626407be860d222f62240ce97380da80e29406221fe825df92840fd1f2279cf2f2c40322e8c79f5e22e40a62e06f18f1b2f4001b06a6b3653fb3fb55dfd31070efc3fe064948108180c402d979589baa3f93f9650c049f2df19402163c902e67b0840864268d283f42240af070407782c12409f0c8f8ffaf82840734fac33ac741840df4be19fe6f72e4004532c5f52041e404866fdb76991df3f72d9a55eafff214094dfc3a155bb0b408eef2680380625405888253561f019408db33d08fba624408afcc22ec3f122406e7999d5979a2740cfcbea5b69f528405917386432af2a4084327503e36a2c407890da68ab992d40af094c137d91dd3f4758302eed2df03f334f974a27e10b40539636e78f580440bde3197199ec1940c7c0f23e3f161040006a486e71f92240c0182714f3630e40cf4c18e109762640d849eb39ee7d154096acdcf10d792c4085330d4217241b40fdb2e4212998de3fc2e9f72c268d20409312a25306b10b4091dccd0c88a123409ad0207687ea1940621fcd87b887264041d190ba087c204036ac21e88c82294080f334a2eb7b2640348bdaa51e4229401d78a79ba8672c40868e3c649e232c40573124db66a0dc3f75327eccb067d13f24ad3b216cb90b4078b9b9b985ddfc3f1df0ba7e28e11440621d12d1383b0a40f67c23126076204063ca9f30451213403fc3c22db1782640d5fc6080d0391940206d534adb802c40c2e36837b64518408b83e78a1118de3f845cae8ce01e1e40397b2e80f9b001403fc0f130952622400bbb5b5e7ad91440a0209ad2111725409b68652b0d74204047678f12d80f2840cb1b8b100e79264043e0320a81252b40d2e689286b752c40d7cc0579f91a2e405e89f7271dea2f4000d3413eda9ddebf444d1efe6fc60140fb168af640a2f13f22881cf470d41440ee2ceaa25f840440f11fa767dc722040295dfdc3e72e1040f9ad9dc78f7726405ccb2659c64a1640fa18742869092a40fc9f9e3c842e1c4020a65fe097f32f40ea503ea1e0fd2040d91f3e0f6fc201405521348c5ebf2040ee544c0279ca1440c20d3764a8a72340a220c6d1ad6e2040679a495214932640197c117870f623405b66da58afb02940b5b299ca4c052a40bc61f1e96da82c40ab0a8f501de72f40f51a6e989691df3f0b71a410e8f20140fd1b703732620040acc3ab4f22ee1440661e294b862afd3ff4682289f7e21b40b48ad089a6680a400492b7eef4f52340a3430c4729711340cc82e1d2b4f929404e57d745404f194002d4999361ed2f4060b02517c91c1f40b3dd702988d30140c4619ba523902240960d5fcae2d60f40d33998f67487254033743b07daf11b401ec5d443711f254085929a3c53f3234008125c1fa23c28402b41a43725eb2940717b1a7f69312b4049f81073dbde2f4051f3eb5ae5182e406e7d307e2fbfee3f340e3b7ed8fff43f2d2d63a5fffc0f40590ae02627420640a5c1353895ec1b404e7e332512161140d73cfc8418fa23403cec000df88810404596a06cd2e12940068b44726d5916408342017f3e732d4093e631384f211c402486daa7b246ef3fc37fd1b142212140652b48b75b6d0f406549ecb464192440fdc1b64bf5ec1b409c436ba0ba1027402abc7d9f6cf823409a3ec5d6f3092a405a23c9331c7827401cbaa0c54eb22940d6b64d9f3b682d405ae2fcb8e079e0bfb25d3fc6fca1c5bf5ff11429342fd4bfc1f4798cd1ddbcbf5d6041a81b73c3bf9a44bb8ff25e8e3ffd7971cc540ab2bf934894339f02c33f7e5344329652b23f21c040bf2da9d13f7880e4da2636c83fbb5c791545efc8bf7fea81d5fb70cf3fd94d9ecee5b4b2bfea0c4bdaacdbd9bf32b1b7cc1eb990bf39373870c2d3d0bfe6b5e5f7dba4c03f1e93d9d0c485c4bf7ff40501470bd13ff2ce1843014fb1bf797587ea287fccbf2e97a56502a0b43f79175a77b8f0b5bf1d34f090972cca3f9ab58edaf99b863f4370f14b8a80d03fb913327f432bc53fb533b1d9608bd7bf73795840122ed03fb3de5cc36b50d3bfb2511281142acdbf614c2e13d931c5bfa8c3ddf8aa7cbabf78e93e01dcf697bf57f6454ab599a73faa316dd427b5af3f64569d435ecdc23f666f0194e2d2c43ff8cf0b5f34f0d03f9d3f699bbcfed23f7453c72af25ccbbf867132fd2e10d9bf0385cebd8884bbbfa475b40eab29d1bfc845995491508f3f2e4ab32bdcfcc0bfcdfdf9f97555c43fcd74f30c7d47793f2f3e449c7c32cd3f8460de55a1f2823fdc2aba7328e2c8bf25ea42f2606dc83f59bc03359976b7bf3a8026515948ce3fb5cdb8bd4018ab3ffac56f774eadd7bf329a3e90aab6c03f63e1c4230cd8cebf2d6c7258b3d6d13fb73daf369ecfc5bf73d2b155f5dacbbf42114a1c757ab2bf4a027c365e66b8bf87519acd5349b43ff37ae9fdb4cb973f87b68d727da4c23f6e9800a3b7ddc53fb3844b5aab06d33f2a72cc3f9d35d23fae010b03e6bfd8bf66f705e5517dcebf67831bc53738cfbfd58720a4c315c1bfe434cac34d6acabf828a8b307eaea13f9d14c465db809abf11cda73bc9bec23fe50f0bee1e79ad3f38ac3d729f40d23fd78d047e7d2dc53f0fac5e1dabbdcabf7e768276b589d33f71e2e2d0b4d6b6bf1bf322b6108dd5bf6998f31f1bbfa03f07c1051c06e6d1bfcf400d86a03cc03f1da2b3aafae3c1bf79c49ddd463bd03fc96738c2bb26b6bf0f4652b5f002cbbff9f61b1073d3ae3f4dd87886e5f5b7bfa4dad489dbf9c83fd1b99977f1469b3ffd652c07b617d33f927456654394c53fe6051fddcfc4dabfa22020a42a2ed13f8ec0bef91a11d2bf8cae483f15b1cebf03330747fe6ac6bf8d8eed4273d6babfabc348890152a5bfa3dfe6219782953f1d4aa0b7da15b63f853a647d9f34c23f95a3b6890659c83f314c24f300ddd33f51a747a0e325d03f7c286837c353c9bf2d332c7caa17d9bf33d119c65609c2bfd9ef7d163e04d1bf757d46104ea58f3f67c70349bf76c2bf520f1d56bc76c13f8970b17590a897bf2e38a3a46aa0d03f2e7111c55aafaa3fa61e300400efc8bf55b317de9146bd3f3c479771507cabbfe00770859592d33f0e42266e5d07a03f64b2d7c19cc1d6bf3ebd70e9d5b4bf3fb5970f0956e7cfbf1c8d32c21ac0cf3fcc85f15059f0c3bf231ea99a92e0cebfc351c715dc93a7bfd2b11980e180b0bf4b5973ea5241a83fb0a4fea85188a23f418c49d5cebbc73f9108931e5813c03fd9304e400563d13f3bc265c454b7d23f0e522d2b8b95d8bf929207161148cfbf12bf282807dfd0bf9e1050bf1067bebf900fd008b6a9c1bff6f4cc7e839f9e3f8c80d3b55ad4913fc3c578fa5e8fb93f45deb2141743b23f2f27c1bd03d2d03f819c2923bc86c13fae7a57914938c9bf2e65d51c3657d23f93ccd45de1cdb6bfca62f5c4727fd7bf82cbc07af4d1703f56f4142a81b7cbbfb858bbff58a2c63f288fbf51e635bebfd485ad3bc704ce3f0c8e177b5290acbf13a1d4a50b10cfbfd1e585e493d7a33fa61cf5ba566ab6bf8e60f7648090c73f7161e0834e679d3f573ce3b22c44d43f6719edda07bcc23f3c9bf89d305ed4bf5fec6d630123d13f7f43c4dd9a14cebf70d65020ad40d1bf9d79cc6ed8e2c6bf2980a207c9f1babf11ba4cab2147a8bf9555b98c18499e3fdf3249e30284b43f1b49de199465c23fffbb9c91f63dcb3f209c7886a747d13fdd333d11aea7d03ffe679a5001e0c1bf12d8f2ec9897d6bfdaac61b9e55dc0bff3b3f0c29cffd0bf4fcb61118925633f8ab36956e958c2bf7818b28cc769c13f2899e2cc15fe95bf4c407f3292cad03fa7e3135f6ca3b33f07a0c5725d8ecdbfd77120dad25dc53f434f4475068a9fbfb4ef15bd4e81d53f398308269972913f02535335df73d9bfd92ab7326a09c13f28ad870d7ac8cdbfd0f0a7f77e5cd03ff98b2086c904c4bf3de5e0621944cebf3a5010d6274e9dbfb90fee0cbfd7bbbf86d192fdb4c2b03f00ee4e956a52ac3ff32cbf7e50a3ca3f052a0a1f32bbc23f4d180c3c4317d43fa01642422687d13f7710ac341e22d9bfcaadc2b813c7d1bfd6cabb738393d0bfbf94fbbdefa7bdbf6ece08e95fa0c1bfaf4ff5d9fbbe7e3f07052edd4eeda1bf06409e2840ebc23f989fc8c3a373be3f5c21f5ebc8ccce3f0e0eef198796c43fd128c6936c8ac9bfcd5e275afb91d13ff371155d93c6a5bf442400265edbd6bf5ee48dbd38a56b3f838f7a97fa5fcfbfbc176523f631c03f0105c72f1648c0bf399d90527686d03f9543424e47c59cbffa35e664f13bccbfa7727559831eb23f06c22100f9c6b9bf1e2b2374df80c13fd211d275183d53bf8cce2cf97f9dd33fc70890746789c33f1d95fbd75e84d6bf3b23bd63bfb5cf3ffc1a5a421b7ad1bf1634fe3aa942cfbfb0c848c166a8bfbf3485e136c29cbdbf5b380a8d5f0cb2bf698af57f87049e3f15469a95630eb03fc0e8fb069999c43f109cdb6a7ab0ca3f078a1bd60980d13f2b1a19bdef06d43f955a46504ab3ccbfdf73c52f28d4d6bf11666783ad34bfbf360f39a42cd3ccbf97e508c109e7963f5cb6dc4f80b6c2bf533e3f82f3a1c03fa818a86de526a8bfdb3fac5e4fedcb3f667d616c3c9eb13ff322bfcb5279cdbf1c0e2fcd0643ca3f27c3c47c74f0b9bfaa4a6d341f12d13f016582090ca7a33fa0cdb84a9f6fd5bf0bfd3e4a2415be3fdcebc2c337c3cdbfa58993680ff5cd3faa4ab137ae2fcbbf01a4056b2dd2cdbf40039b70a46f9ebf98d997d75d16bcbf50e0d5acaff2b73f8d3a32c5f2f2853f6ec85babf7d5c63f65064864876fc33f555860f9c16dd53f253f87bd62c2d23f56cc32c7f7d5d6bf563e9f14edd3d0bfa6496af7f0eed1bffe258682254dc3bf7d81e9d97e46c1bf3b9980d1bc536c3fb2a1ef5997988dbf4be3626e3179c03fa6853ef8bfeeb53fc6ab977a9f3dd13f1c44ed3fbea0c93faa5163fd053cc9bf700d8e3a98e1d63f007822a25f3dbebfcd657570770bdabf8a9cb3af044187bf39f52b565c06cebfe733b5071355bf3f236ee4991214bfbf6118035f04f0cf3f999d7fdeeef8a9bfadefe83e85d2ccbf1d9dbe2edc87b93fef61ff44b9bfb1bf7f44d64f0e91cc3f3fd75c9bd964853f57c9582868c6cf3f70a695077b76c03f10fc20260490d5bfb167912063d4ce3f96a63ef5bc4cd0bf5c99a19b2393cfbfa90449c66b55c2bfbc7331f1828fbcbfb2cfa3f0c48261bf8e76855c8ee1a63f6f7dec8e9602c13fe5acd9a4d84dbd3f11ca66836a3bc13f5c7927d33773d23f2c8fdcb42768d33f1411d2f945eecabf9c3c12e8d603d7bf4a25274df8d0bfbfb28943e26d7ecdbf697e5cd25e5c713feb8f52ba60d5bbbfff1d679d2361c33f263d00d06ce6823f28c4eba203b2cf3fbb51c45f379c9b3ffdb56ea82362cbbfa6a9aa2ad41ec93fe9c0f98e4e2bb9bf5375c99a28d8d43f7d9cfd756d7c933fff92af5e61e6d4bfbf512b6c4e59bc3f51a5ee37b319ccbfb6069a448143d03f2fd0893b9090bdbfc6ef889f2e28d0bff4c6ce4ca537bcbf462dfbb45675b2bf3343cb0de7bdb93f486f4a3ecb2fa03f2ac440875025cc3f5df6cf5060cac13f6f358cc920b4d33f19c658a8b94fd23ff3ce07a1c204d7bfccaa267ca2edcfbf48f5d7656d27cdbf74da74fcdf6fbdbfe128cf4a05aec3bfdc570ac466a67c3faa737050afa591bfdc3c9fd7ccf1bd3f311b5c42cbc8bc3f2ba9a39449b9d03f8d50dfc1637bc53ff80168d3a06acabfbfd41c0f60d9d33f2108f37068ddb7bf210f9aac68a5d5bfe8a68102ebf18ebf801bcfdcdf23d4bfb9faa2f8b86dc13f614fec280070bdbf332dc4d8948fd03fbf8f7672dfb994bf83621934c5e7cebfe442f866a744b33f4b973eb2bdc3b8bfec9447d61672ca3f61ed25842f52953f094f31c94d4cd63feee6ea6b9178c33f6caeed14446bd5bf73b08e83986ecd3fdaba25ff1817d1bfe31113a807c6d1bf3e6cdea3628dc0bf6fc9a16caf2fbfbf79d2e1f9056890bf359cc9d3862f913f38a6937371f8b93fd7ac2444ea21c13f8bdc04f94a5fcf3fbd11a8da4778d03f996f8e964794d23f7fac503dae59cabfcc656db52ea7d8bfd131f86de954c2bf481a221ccb08cebf765ed465c78463bf23cd46e1816fbdbfa2aecad9a0f9bc3fddc7dd9f98dd683f618199567b42d03fd8d8ab7acf5ebb3fecc12c16a328ccbf47e9b90dbcb6c23f74330657f779b2bf86d289167abcd23f91392e56ff4b81bf9ea60e215720d6bfd6a7e0789e16bd3f81004d8dae22cabf16ea3de2d8e4cd3f30e5843dea6fc1bf310d3b73cf99cfbfa30f0dd120ba4cbfb24a17e441bebbbfec42a7e822b2c43f69b59336f8a2a0bf5224527c4464c73f6b9b4d48bc93c13f74a6f80a312ad63ff4fd5e0222dcd03f5af13487e9ead5bf142ba69dbb8ad0bf5e0fca7836d5cdbfacadb54cc213c0bffaea18694b87babfdd7643278ebb973f1af8ec2991c4963f724b826a5dccb93f7f809026e5b2b83f9e0c4f6c9d72ce3f84841915c934cb3f9b90814f62a4cdbf6c6e28fa7489d23fdf0f7bd5a8a1b5bfdbea27ecc983d5bf409b7727c48e77bfb39855b1076bcbbfc919c5e06e46c13fb91ca22132b6a4bf74054968e010c73fd930d03eb389afbf13ceca8c9e4cccbf559516d39535bb3f9a59fb843434bcbf25417a873dd5c83f28f3dd158813973f117ea2867b31d53f3bba8b18f742c23fa065783c73a9d4bf08641f552358d03f33aaed5f4bcdcabf63e0a9d556e3d0bf691819fe13b6c1bf703468aaf1c2bfbf794671ca7d6070bf448aba3cede6723fa2cf8cbc288aba3fb58dd106e398c13f180f89346758cd3ffa03611774f8d03f70be83ef3456d53f7c51105029accbbf1299ad2b7563d2bfb0abd67557a0c6bf61b8192f37ead1bfb50caab559cf4a3ff6e40d1fda34bcbf5339cf959958c03f0c6587c6c38a903f748a13095f29d03f92526e9e104cb83f44385389cab6cdbf06e7c04e037dcc3f0a71e6faacbdbabf697911e795eed43f43ee54b9ae31a23fe7aba710261fd6bfffad4d354f95b93f34dce2e07151ccbf6bcffc87508dce3fa4e0b2fdfb97c0bf2fa4b67f4480cfbf2b6f770c28b681bf23aa20f7fecebdbf37645eb60198bc3f994430963480813f3073b308d154d03fe2ca7f80ffb0be3f70ab46c2a9e8d23f3a165c18a38bd23fcaa720a00b7bd7bfa2194e9deebad0bf080e124cd9a0cbbf7b70161a576bc1bfda264448f88fbcbf0eef60388b866abf5bf6d4b6e060703f37e455fbd1eebf3f93732984148fc33fe1f643583919d13fccba7db361bcc73f263b9026f970ccbf500c850b687cd43fa4761621ee00c1bfe8ec998140b6d3bfcac7a1fe8a9f8dbf0dffdc69fc5dcbbfd7d9afefd7edbc3f02404778210cbbbf675b839d6403cf3fbdaf73809556843fd536fef6c1f2cebfe42d049e249abd3f982a73a8b877c0bff595163610f3cb3faf9c4fa383fa863fa746a36cab6cd43f4570d6d0f7d2c13f9082637c1872d4bfe79396784ce9cc3fa6fb2418616ecebfa87652cd9a87d0bf29ec0ac95351b5bfb74c4a193655bbbf9a38da16009e93bf0b6cfb8e4e417e3fcaaf20ab7010bb3f976545dda43abb3f70e531c07b65cd3fac8a1b6bfcedd03fd84a196b0387d43ffa00228d654fcdbf95bf9706580fd6bf9e567534361ac1bf766d3657823ac7bfb54a49a85a6590bf44836558d67ab9bf3ab4f1724a47b93f2b4d09b4d60d8dbfd12ae9f7dd21ce3f47b348d70901b73f77482a4e3c8ccebf6ca15a4b9189cb3f02d9368d6ebabdbf2ef2de6db9e4d53f90273a6ed947753f827018f8875fd0bfcdfe396945fec03f41357c976e99c7bfcbdd66b78746ca3fdcd61f317871c1bf3e0a7edc7b0bd1bf081dfb9dba9776bf4218f33e8a75c0bfee493218e6e8bc3f365f60e9be46203ffe9baf7b04edcd3fbc41d09eb261c03f2fbe865e5aefd63f9b40ad45a28ed13f8f198b763290d3bf03b7297ffd45d3bf2ece0f907ac5d0bf4a51b64498c9c0bf9d8d8ec47b1bb8bff5867a0ee12a8dbf385551d40a64863f4eb9dfb187bdbd3fd4fd20eaa5acc03f693f744958f2cf3f9c395341f302cc3f40da94f4fd43c7bfce445eee8639d63fe578bd645827bdbf039e6bd3462cd6bffe61ff6a52b296bf18cf4c5cc60cc8bf243080bf8f4bb83f405deb665a62b7bfe72c430962eccd3fba2cc8902f5d7abf2b4b5173f61ad0bf2f00a1d47c55c03fcc3a6c9f603cb2bfcc0dd7b62724d13f1d50b16893e78bbf4eee02061882d43fc39ec78ebd33c23f8e647d2179edd1bf3afc1016a739cb3f20a1852bf7e8ccbf384b3a25b2d9d0bffe14c8276f8ebcbfb8d4b9618496c0bffdf2d6641829993fdeb111cbbd248d3f1160f0e7d427c23f690063be252cbd3fd1dd665aa0d9cd3f03194636a822d03f7da0c44cb336d33f813c731c819ecdbff170fc1a28fad4bf0ffb6232c9f0c1bf62534d02b141ccbfc0fe0b18ab798bbfc9dfdc13d44ab4bf8ac1321070f7ba3f0dbe5415f5e3a83fe5119dc3ce86ca3f2819ebaaebc5b23fa18b5e861096ccbf02c244c9928ecc3fb301197e084eb5bf5ab708803ac3d53fded4e462dece7d3f3f0340b7d414d5bfed745656872bbb3f9935e7e8e321c6bfc0a8ad6c2b9ecb3f4244c473c038b8bf29a57e21a11cd0bf262301c260bd84bf9eba4d5126c8bfbfe88a99c9e41fb93f1b422c89976ea4bf174a07b3d654ce3fb2770e0ac65dc03fe4039b516a07d73f06edb79d2530d03f9258975c143dd4bf379046a77bf0d1bfb734c29146bdc8bf62a2084a79c8c2bf44c16c59f59fb8bfeb2314dcf4fc9cbf78738f665e48903f802abb796583be3f5587883e19c9c13fe3e8fa739489cf3fe42afd624b27cd3f723e37ee6543cfbff77aea854f71d43ffb872d0d6c48bbbfeb7f9a73f99dd2bf749e64c4863a77bfe97008753806cdbf06326230a060bb3fbf1f54476433b6bf877af683820cc63fe55ea6ea59f558bfc2fe207d5674d0bfe17444b5a0f8be3f9db3ca09de22bfbfcc0b94d1db5ecc3f64b3b60fa20835bff8a0b376d1e4d73ff90955c71ab1c03f52ddfa0a505bd4bf98866032fde7ca3f5907339e5f7dd0bf3a475f79a115d2bf9eb7af91c49ab9bf31368108f498c1bf9ecf46093b27833f4e7efcb79d8586bf7f4e65e3264dc13fb1b2a972f948bd3f5e63f211a435d13fa9b2942337ddd03fecddd52f06f1d43fb084390e3600cdbf33454300d769d4bfa439c8fe0e12c9bf4c478393b13ecabf00d83ebf365d98bfd7d84b7ed233b9bf1d139baf8ababb3f6c124c898a3da53ff257f2a64e2dcd3fa9769e741898c03f0e5a1e5754c0cdbf5eeb6c8e637dd13fb8aedc692a72c2bf7d2d7c0f8e5ad23f4da86913f1868e3f621eca064d94d3bf0f0332636b81b83f0d8fc996f745cabfac19d5f2883fcd3f93aae9f05d4eb8bf6b5400b25927d1bffcf2ea7a1849a13f155a57af49bcb9bfc4919f1b5b32c23f3f5607a44a288dbff8c7fecbcee6ca3f1eb8714ae162b63fe61772de5225d73f47aa751cd8b2cf3f46d79be56097d5bfadaeaa2c4409d1bf3105a666c5cfc7bfb77b2de07a41c3bf0c21ddf53ad1b1bffc84a090e76e883fbdac3273b9d7a83fb67ed5228f97b63f59099bafb3f1b63ffb6838cdf272ce3f78ef28ee5486cd3fc6928cad0a78cebff2a181f34a7cd63f797d7e205aabbebfb03c8b66b09ed1bf4e639a6772f4a1bf9102f1afdb53c6bfc82cc260020ac03fb319f425ca1bb2bf9fc4a248efc8cc3f650eb69d04eb87bfaa00b8736474d0bf00327dc87a0fc03f6af05ae04c11c0bfe2366c475509cf3fd3b0fbd4c55f51bf06a6841e1d4dd63f6d142677c50cc03f2181c600a17ed2bf13d817463f0fcd3f2b5ff5de789ac9bffea2f8fcfadbd1bf77cf51570e0fc4bf2bf1d4a39642bfbf26774dd3d1909b3fffed17a3558f503f544d615f7592c13f68f733279a96be3f93a95ca173edd03fc7f73c3202d5cf3f889965b080d5d53f40c0a5bbab6acebf714cacd75fb3d3bf68ef03182661c1bfd69fb9ef7edec8bff262cb3cda11a5bfa6cabc3ccbb3b5bf6ba16f19d471b73fe9f2bfed43dd9d3fa446b4cb8badce3fa72c95bdb944bf3f4fa3c9854892cfbf8e9efd7cc996ce3f1fa81c2ea576bebf239c17dfad91d83fb45486b5ff6362bf98b61369d9eecfbff7783e8473c5983f3107425883d5c7bf8c89f3f2b7dfcd3f25359f372a84babfa55a068914d2d0bfabbcfce54c179e3f6b8575d08182c1bfac66ec77bf7ac13f10c339a7ce457abf465c796de82bd13f4a4daf41c583c03f396e926791e8d53f82705296844bd03f75297b99cc4cd5bf202c737d2ca8d3bfc4a210510428cbbf9de919273312c2bffd27c12583ceafbf1ff9c1aa0a239abf2a54fc572802a03f979302c7fd2fbb3fae41006a00a0c43fca7c7c658dbecd3fbff3aefeb996cf3fe0756e732f28d0bff51b6ada3c1dd53fbd822e15d6f0bfbff8f2915e5862d4bfdb9303da7bd296bf8d2225931498c4bfa7ff5cb840ddb23f7201ab6a5439b1bf9b8a0d7e0816cd3fb760149113bf9a3f76b3be12c543cfbfdf9a9d1e774fbb3f635b1c6eaa57bebf325a3cde1f0bcd3fb4e5c86a66e9a2bf9eb97ad80a86d73f7880771c7f15bf3f3159891bc91bd0bfa3e3e757cdf4c83f03f128d76e50cabf4ad70b2b6a90d1bf328389ff367eb5bf5f09d37c6705c1bfbf6227a0e243a73f1016722284a9a3bf5687460e2902bd3f3f436345c822bb3f4bcc4515eddad03f3ab053180047cf3f7d2a46546647d53f68732f47342ccfbf1182beb32e5bd3bf07f0f5457051c3bf8ab212ffeb93c7bf0cba4a8aba8227bf4eca255fd6a791bfe47521ea7154ac3f56b581d315799e3f8a9d30e03f5aca3f082d20b68c80c03f308298fe8934d0bf2576319df642cf3ff47abb64d2f5bfbf70140bb45112d73f3946b22228025ebf3b37aaaacbfad2bf268c2dfeb1a8bc3ff87dea26ec8eb7bfb469be664e05c13f7680fa31ebd6c0bfe23a49721e3dd0bf30d998ab0d71963fb67e2a1273f6c0bfbaf8c7179651c33f5675bb4fab4e91bfb63ead2fe3d3d03f815c45603643be3f1911a49fd52fd93fa39937dcee34d13f8331a85a0bd4cfbf6d8051bb6aa9d3bf5291886e9c39cabfaf0f03ef7bf3c3bf5e300d91bc73b6bfada47ba9497e91bf27cff8fc2812af3f4ede43491cabb83fbb79dc238387c43f9fa250bf107dce3f5a0218625a25d03f46a1f6b5b4fccdbf39451d15ec91d93f52f2bb93f23dc4bf2d32e2ebd64ed6bff55d2a5f27599ebfc6565164a306c9bf485facc78cefba3f3f39ff3d4f4e9dbf238947005205cb3f72cb1bc043f7983ff05b853d63acd0bf602d34eeebf4c13f1afc3bff60ccbfbf45ecb13d5460d23f8b6c42b3ae638bbfec7b059a58d6d63f031b3998824dbe3fc981f4704c93d3bf58f7605eae0ecc3f0ac59a74d228c6bf689c36881f40d2bf52499b6c3026b4bf03bf63992b8ac2bf74388f79480c9c3fb637c58781508cbfeca525472af2ca3f8e4511e3dfb9b13f5a46398b233ad33f60193eb41627cb3f61b70284515ad73f64ddedf275a1cdbf7267cadc2075d0bfd4c01313e200c5bf29fb8a669f49c7bf6e933072d8dc9bbfbac956fc6a16b4bf655853ffcb7fbb3f0d819da670babd3fa7ce97810244cd3fdabc3cf9ba71be3fbd01e1bb461dd0bf197d460c6cabce3fc2cb7eada5a0c3bf9015b4c29b4cd73f65be52304adc72bfba8f276a0532d2bf4b4457c4d53fb73f4475516d5343c8bf6529d1e17ebecc3f8661eb7f6ff4a1bf234264800450d2bf35e687d6bb01a73f5dd397f77fa5c4bfec46a14f3a01c13fe7e89d8a62b388bf1c69c35d11ddd13f2294d2e69974bc3f3227c042ceb3d83f0e168e9ff30bcf3fe7ac01898a77d4bf4d63fdf47c75d1bf1d0395fed9c6bebf9f47a0d5a95dc2bf9bb94e2a44f7b5bf1e562c2a9c7399bf6ada008bca899a3f0fd20600e083b53f40135249540cc83fcd4df89c1bbbcd3ff36dc9b1f807d03fed742f510316d0bf9c01c453347ad73fb21e3f6c0e48c0bf048f1fc3ad3ccdbf8bc711fcc93cacbfc1c9731d6a12c6bf9d370501eafbb03fcce12cbe70b5b8bf673cf346ce0acb3f5953cc9c6beca73fd34a5cce0278d1bfd72178544da2c23f24cba9cc10dbc1bf98700cb92aa2d03fc8f0f291001085bf6a262b46644ada3f3a55bbb9cea8c13f75e9b9c41072d2bf1e5a409eb51dcb3f0dea76ef7ab1cbbf5c9af455517fd2bf9a53d2f8f17da8bf47cb9ef4fdd4c4bff7c25dd96914a63f701967185f7c98bf969e9f9a8981c33fd691fec095a5bc3f61495972412bd43f4671ee049bc4cd3f54c762b9cc03da3fa5f9ce0bccfed1bf820d061f800fd6bf9fa1422e5708c4bf8ba44f1fc7c0c1bf6e6f0808838ba9bf9ba7487c9086adbf8a440bd994dfb73fc1a336a55e86a83f8ad0d175bd9acd3fda180b019b0fc73fc434d22abf5eccbfc3c2b31cedfcd13f56a9a0079139c2bf86f2cbdd01fdd63fdc19ed4496be98bf121e6058f0b7cdbfe90c15b9a7bdaf3fb35648ff64acc4bf2e30bd74ade7ca3f737149e24f9fb6bf9d725db1c433d1bf31d699a74be0b63f9e30d7648960bcbfcdd26feed5ebc83f029cdd81ae1ca8bf746b0b95786fce3f3d6594b367b1be3f1c53ad9308fcd93f492a06f3d9b2ce3fa30783dd40dad2bfbed8591c6a16d2bfd533776dc4e5c8bfc99a8d349dd8c2bf4ef5ee72fbc98cbf70abe439304194bf3209e43a0b8cb33f214c137e86d9b53fc4092596ec7fc33f149670951d2fcd3f478ea22e4778d03f7378fb0a44cdd0bf07564cc57cd3d73fa42ffddffc99c0bf402abb73c673d3bff17b1cce367b9ebff1e7623b571ebfbf9aaa3da31382b23fe850441b320b97bf796b1d336f0ec73f092c7736c506a63fed3e66397d5ad2bf1e39996bd462c63f889204cc557abebf3c1dc8477761d13f1ffa20b7d98c8bbf098f681f4dc0d83f68ae7250d21fbe3fb949aa9c6408ccbf40517a089d25c73f231e08711888c4bfd743b71f0ebbd1bfbe2c5bd3cb4fb7bf5b0c07371cedc2bf74fabf5f14dfae3f9b9371c6b181b2bf8376ecaed0a1c53f95ed702d5324bb3f8b06f484eccad13f0e7666d6c054ce3f5aafb6753041d73f9b8b58e6b854d0bf25287189f41bd1bfb739cf80d03bc6bf"
+  },
+  "telemetry": [
+    {
+      "round": 0,
+      "load_1m": 1.57861328125,
+      "cpu_khz": 5300000,
+      "package_millidegrees": 53000,
+      "temperature.gpu,clocks.sm,utilization.gpu,power.draw": "33, 210 MHz, 0 %, 28.07 W"
+    },
+    {
+      "round": 1,
+      "load_1m": 1.6728515625,
+      "cpu_khz": 5300000,
+      "package_millidegrees": 52000,
+      "temperature.gpu,clocks.sm,utilization.gpu,power.draw": "36, 2790 MHz, 18 %, 90.40 W"
+    },
+    {
+      "round": 2,
+      "load_1m": 4.84716796875,
+      "cpu_khz": 4894938,
+      "package_millidegrees": 55000,
+      "temperature.gpu,clocks.sm,utilization.gpu,power.draw": "34, 210 MHz, 0 %, 28.29 W"
+    },
+    {
+      "round": 3,
+      "load_1m": 4.4375,
+      "cpu_khz": 5123885,
+      "package_millidegrees": 61000,
+      "temperature.gpu,clocks.sm,utilization.gpu,power.draw": "37, 2790 MHz, 0 %, 81.80 W"
+    },
+    {
+      "round": 4,
+      "load_1m": 8.91796875,
+      "cpu_khz": 5300000,
+      "package_millidegrees": 56000,
+      "temperature.gpu,clocks.sm,utilization.gpu,power.draw": "37, 2790 MHz, 0 %, 89.20 W"
+    },
+    {
+      "round": 5,
+      "load_1m": 8.61572265625,
+      "cpu_khz": 5299883,
+      "package_millidegrees": 57000,
+      "temperature.gpu,clocks.sm,utilization.gpu,power.draw": "38, 2790 MHz, 0 %, 81.46 W"
+    },
+    {
+      "round": 6,
+      "load_1m": 10.162109375,
+      "cpu_khz": 5073898,
+      "package_millidegrees": 58000,
+      "temperature.gpu,clocks.sm,utilization.gpu,power.draw": "36, 240 MHz, 0 %, 28.35 W"
+    },
+    {
+      "round": 7,
+      "load_1m": 11.17431640625,
+      "cpu_khz": 5300000,
+      "package_millidegrees": 59000,
+      "temperature.gpu,clocks.sm,utilization.gpu,power.draw": "38, 2790 MHz, 0 %, 82.58 W"
+    },
+    {
+      "round": 8,
+      "load_1m": 10.853515625,
+      "cpu_khz": 5198547,
+      "package_millidegrees": 54000,
+      "temperature.gpu,clocks.sm,utilization.gpu,power.draw": "37, 390 MHz, 2 %, 33.42 W"
+    },
+    {
+      "round": 9,
+      "load_1m": 12.353515625,
+      "cpu_khz": 5027271,
+      "package_millidegrees": 54000,
+      "temperature.gpu,clocks.sm,utilization.gpu,power.draw": "39, 2790 MHz, 0 %, 82.00 W"
+    },
+    {
+      "round": 10,
+      "load_1m": 10.0478515625,
+      "cpu_khz": 4819548,
+      "package_millidegrees": 61000,
+      "temperature.gpu,clocks.sm,utilization.gpu,power.draw": "37, 360 MHz, 1 %, 32.12 W"
+    },
+    {
+      "round": 11,
+      "load_1m": 9.0888671875,
+      "cpu_khz": 5300000,
+      "package_millidegrees": 59000,
+      "temperature.gpu,clocks.sm,utilization.gpu,power.draw": "40, 2790 MHz, 0 %, 80.84 W"
+    },
+    {
+      "round": 12,
+      "load_1m": 8.40380859375,
+      "cpu_khz": 798104,
+      "package_millidegrees": 56000,
+      "temperature.gpu,clocks.sm,utilization.gpu,power.draw": "40, 2790 MHz, 6 %, 88.26 W"
+    },
+    {
+      "round": 13,
+      "load_1m": 7.02734375,
+      "cpu_khz": 5300000,
+      "package_millidegrees": 58000,
+      "temperature.gpu,clocks.sm,utilization.gpu,power.draw": "40, 2790 MHz, 18 %, 82.25 W"
+    },
+    {
+      "round": 14,
+      "load_1m": 6.34423828125,
+      "cpu_khz": 1079637,
+      "package_millidegrees": 56000,
+      "temperature.gpu,clocks.sm,utilization.gpu,power.draw": "41, 2790 MHz, 24 %, 89.30 W"
+    },
+    {
+      "round": 15,
+      "load_1m": 5.8583984375,
+      "cpu_khz": 800000,
+      "package_millidegrees": 59000,
+      "temperature.gpu,clocks.sm,utilization.gpu,power.draw": "40, 2790 MHz, 0 %, 84.06 W"
+    },
+    {
+      "round": 16,
+      "load_1m": 5.890625,
+      "cpu_khz": 5030680,
+      "package_millidegrees": 58000,
+      "temperature.gpu,clocks.sm,utilization.gpu,power.draw": "41, 2790 MHz, 5 %, 90.54 W"
+    },
+    {
+      "round": 17,
+      "load_1m": 5.2783203125,
+      "cpu_khz": 5300000,
+      "package_millidegrees": 58000,
+      "temperature.gpu,clocks.sm,utilization.gpu,power.draw": "41, 2790 MHz, 0 %, 85.17 W"
+    },
+    {
+      "round": 18,
+      "load_1m": 5.22265625,
+      "cpu_khz": 5294573,
+      "package_millidegrees": 59000,
+      "temperature.gpu,clocks.sm,utilization.gpu,power.draw": "41, 2790 MHz, 6 %, 90.54 W"
+    },
+    {
+      "round": 19,
+      "load_1m": 5.30859375,
+      "cpu_khz": 5125328,
+      "package_millidegrees": 59000,
+      "temperature.gpu,clocks.sm,utilization.gpu,power.draw": "41, 2790 MHz, 0 %, 81.71 W"
+    },
+    {
+      "round": "end",
+      "load_1m": 5.08056640625,
+      "cpu_khz": 4506008,
+      "package_millidegrees": 58000,
+      "temperature.gpu,clocks.sm,utilization.gpu,power.draw": "39, 210 MHz, 0 %, 27.69 W"
+    }
+  ],
+  "elapsed_s": 355.98594048898667,
+  "results": {
+    "64": {
+      "median_ns": {
+        "direct": [
+          4469,
+          306046465,
+          572,
+          306050263
+        ],
+        "indexed": [
+          6706,
+          166030089,
+          369,
+          166037890
+        ],
+        "cuda": [
+          214223995,
+          283693618,
+          44953369,
+          545644590
+        ],
+        "cpu": [
+          37869,
+          166492704,
+          5565,
+          166540772
+        ],
+        "gpu": [
+          219151206,
+          283742681,
+          45143869,
+          548209262
+        ],
+        "automatic": [
+          34260,
+          166543958,
+          5501,
+          166588168
+        ]
+      },
+      "recurring_ratios": {
+        "cpu/direct": {
+          "median": "33260246/61077551",
+          "upper": "33313654/60859551",
+          "pass": true
+        },
+        "cpu/indexed": {
+          "median": "166182365/165845767",
+          "upper": "83396178/83095159",
+          "pass": true
+        },
+        "gpu/cuda": {
+          "median": "283722060/283711903",
+          "upper": "141985915/141820822",
+          "pass": true
+        },
+        "automatic/direct": {
+          "median": "83271979/152888096",
+          "upper": "167597374/306495467",
+          "pass": true
+        },
+        "automatic/indexed": {
+          "median": "862574/859799",
+          "upper": "166628281/165891138",
+          "pass": true
+        },
+        "automatic/cuda": {
+          "median": "166476782/283711903",
+          "upper": "166477763/283509118",
+          "pass": true
+        }
+      }
+    },
+    "512": {
+      "median_ns": {
+        "direct": [
+          22514,
+          4949936896,
+          1009,
+          4949957847
+        ],
+        "indexed": [
+          25599,
+          2901870481,
+          1027,
+          2901892892
+        ],
+        "cuda": [
+          262118399,
+          1120541703,
+          44754609,
+          1426033089
+        ],
+        "cpu": [
+          65761,
+          2903658424,
+          14354,
+          2903747273
+        ],
+        "gpu": [
+          240127277,
+          1117252890,
+          44700133,
+          1418231829
+        ],
+        "automatic": [
+          258428800,
+          1119545106,
+          44939299,
+          1425814886
+        ]
+      },
+      "recurring_ratios": {
+        "cpu/direct": {
+          "median": "362957303/618742112",
+          "upper": "1453127775/2465018168",
+          "pass": true
+        },
+        "cpu/indexed": {
+          "median": "2906255550/2901870481",
+          "upper": "2909247586/2895431909",
+          "pass": true
+        },
+        "gpu/cuda": {
+          "median": "1110033295/1109502711",
+          "upper": "161465173/160922659",
+          "pass": true
+        },
+        "automatic/direct": {
+          "median": "65726372/292337627",
+          "upper": "559772553/2465018168",
+          "pass": true
+        },
+        "automatic/indexed": {
+          "median": "1110547113/2884928720",
+          "upper": "1121266907/2904817088",
+          "pass": true
+        },
+        "automatic/cuda": {
+          "median": "1109984545/1110044983",
+          "upper": "1119545106/1109375747",
+          "pass": true
+        }
+      }
+    }
+  },
+  "complete": true
+}

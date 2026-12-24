@@ -1,5 +1,7 @@
 # W04 · Particle performance with CUDA graphs
 
+The [measured results](../../docs/W04-GRAPH-RESULTS.md) include separate setup costs, recurring comparisons and a replay guide.
+
 ## Question and controls
 
 Can staged execution stay within the 10% recurring overhead limit when the [native driver](src/resident.rs) and [staged provider](../../src/cuda_particles.rs) both prebuild the same launch sequences? Use the existing [radial model and protocol](RADIAL-PERFORMANCE.md) and [persistent spring model and protocol](NETWORK-PERFORMANCE.md). Their published results describe earlier builds. Keep their receipts and frozen designs intact.
@@ -16,7 +18,7 @@ Each workload uses the original six strategies. Run one excluded warm-up per str
 
 ## Reproduction
 
-Use a clean checkout with the pinned dependencies, NVIDIA driver and NVRTC 12.4 available. Set the environment for all commands below. Choose a fresh target directory for each repeat. Collectors refuse to overwrite existing run directories.
+Use a clean checkout of [the measured revision](https://github.com/dingyisun0101/staged-physics/tree/68b11064c61154b5a982721a31ff7356700cb5c5) with the pinned dependencies, NVIDIA driver and NVRTC 12.4 available. Set the environment for all commands below. Choose a fresh target directory for each repeat. Collectors refuse to overwrite existing run directories.
 
 ```sh
 export CARGO_TARGET_DIR="$PWD/target/w04-graphs"
@@ -25,4 +27,51 @@ export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 CUDA_VISIBLE_DEVICES=0
 python3 tools/limited_run.py --record "$CARGO_TARGET_DIR/build.json" -- cargo build --locked --offline --release --manifest-path verification/w04/Cargo.toml --bins
 ```
 
-Use `measure.py` with an explicit `--diagnostic` and `--freeze` for radial qualification. Use `network.py` with `--diagnostic` and `--design` for mixed qualification. Both collectors resolve the executable inside `CARGO_TARGET_DIR/release`. Keep diagnostics in separate directories and pass their receipts in acquisition order. The original campaigns' default frozen files belong to their original binaries.
+Run the following from the physics root with the build environment above. Keep each condition in the same process environment. A failed command ends the sequence. Only invoke qualification after validating the numerical preflight.
+
+```bash
+set -e
+w=verification/w04
+root="$CARGO_TARGET_DIR"
+
+collect_w04() {
+    local family="$1" tag="$2" script="$3"
+    shift 3
+    python3 tools/limited_run.py --record "$root/$family-$tag.json" -- python3 -B "$w/$script.py" "$@"
+}
+
+collect_w04 radial d1 measure diagnostic "$root/radial/d1"
+python3 -B "$w/freeze.py" "$root/radial/d1/receipt.json" "$root/radial/freeze.json"
+python3 -B - "$root" <<'PY'
+from pathlib import Path
+import json, sys
+folder = Path(sys.argv[1]) / "radial"
+current = json.loads((folder / "d1/receipt.json").read_text())
+old = json.loads(Path("docs/verification/w04-radial.json").read_text())
+if current["payloads"] != old["payloads"]:
+    raise ValueError("radial results changed")
+PY
+collect_w04 radial qualification measure qualification "$root/radial/qualification" \
+    --diagnostic "$root/radial/d1/receipt.json" --freeze "$root/radial/freeze.json"
+
+for tag in d1 d2 d3
+do
+    collect_w04 network "$tag" network diagnostic "$root/network/$tag"
+done
+python3 -B - "$root" <<'PY'
+from pathlib import Path
+import json, sys
+folder = Path(sys.argv[1]) / "network"
+cases = [json.loads((folder / f"d{i}/receipt.json").read_text()) for i in (1, 2, 3)]
+old = json.loads(Path("docs/verification/w04-network.json").read_text())
+if any(case["payloads"] != old["payloads"] for case in cases):
+    raise ValueError("network results changed")
+with (folder / "diagnostics.json").open("x") as out:
+    print(json.dumps(cases, indent=2), file=out)
+PY
+python3 -B "$w/network.py" freeze "$root/network/freeze.json" --diagnostic "$root/network/diagnostics.json"
+collect_w04 network qualification network qualification "$root/network/qualification" \
+    --diagnostic "$root/network/diagnostics.json" --design "$root/network/freeze.json"
+```
+
+New measurements have their own executable hashes, timings and local payloads. Keep them separate from the published archive. Use the archived [offline replay](audit_graphs.py) to inspect the recorded campaign. Its optional `--raw` argument checks the original build directory against the published receipts.
