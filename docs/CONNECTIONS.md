@@ -52,6 +52,8 @@ The native check resets one scratch counter per particle and visits each supplie
 
 ## Selecting new connections
 
+For a fixed memory grant, use `FormationSelector::bounded(rule, particles, candidates)` for selection alone or `ConnectionBoundary::bounded(rule, particles, active, candidates)` for a complete boundary. The matching `storage_bytes` queries include the worst-case internal solver scratch. Count all live rows including retiring links and all submitted proposals before stochastic filtering. A maximum-cardinality workspace supports either rule. A priority workspace supports priority alone. Excess rows or an unsupported rule return `SelectionError::WorkspaceExceeded` before invoking predicates. The original constructors retain on-demand growth. See [per-run storage](PARTICLES.md#per-run-storage).
+
 At a formation boundary, apply breakage first. Pass surviving pairs and eligible new events to the [selector](../src/selection.rs). Each supplied limit covers the whole batch. An overfull survivor set is an error. Selection never evicts a survivor. The result contains only accepted new events, in rank order.
 
 Each event has a model priority and a stable key unique within this selection. Larger signed priorities come first. Ties use the smaller unsigned key. The model can rank events by any criterion before calling the selector. A key must identify the same event across discovery orders and restarts. A repeated pair needs distinct event keys for separate proposals. The lifetime ID is assigned later.

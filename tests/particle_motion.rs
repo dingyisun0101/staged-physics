@@ -1,5 +1,5 @@
-//! Couple the native laws in a small, checkpointable host fixture. Scratch
-//! is local to each test callback pending compute-managed run workspaces.
+//! A small checkpointable host fixture. Both operations allocate their
+//! complete numerical scratch once per run under an exact grant.
 #![cfg(feature = "chain")]
 
 use staged_physics::{
@@ -8,6 +8,7 @@ use staged_physics::{
     Impulse, LinearSpring, Mass, PairImpulse, ParticleRk4, Particles, TimeStep,
     compute::{
         CheckpointSchema, Error, ExecutionContext, Field, Inputs, Program, Result, Run, Transition,
+        Workspace,
     },
     math::{CartesianSpace, Pair, PairMode, PairWorkspace},
 };
@@ -18,14 +19,89 @@ struct Fixture {
     x: Field<f64>,
     v: Field<f64>,
     ids: Field<u64>,
+    bytes: usize,
 }
 
 const MASSES: [Mass; 3] = [Mass(1.0); 3];
 
+// Three unordered pairs and at most one lifetime or proposal per pair.
+const PAIRS: usize = 3;
+const RULE: FormationRule = FormationRule::MaximumCardinality;
+
+fn table<T>() -> Result<Vec<T>> {
+    let mut values = Vec::new();
+    values
+        .try_reserve_exact(PAIRS)
+        .map_err(|_| Error::AllocationFailed)?;
+    Ok(values)
+}
+
+struct Motion {
+    rows: Vec<Connection<1>>,
+    order: ConnectionOrder,
+    search: Option<PairWorkspace>,
+    rk: ParticleRk4<1>,
+}
+
+impl Motion {
+    fn bytes(indexed: bool) -> usize {
+        size_of::<[Connection<1>; PAIRS]>()
+            + ConnectionOrder::storage_bytes(PAIRS).unwrap()
+            + ParticleRk4::<1>::storage_bytes(3).unwrap()
+            + if indexed {
+                PairWorkspace::storage_bytes(3).unwrap()
+            } else {
+                0
+            }
+    }
+
+    fn workspace(indexed: bool) -> Workspace<Self> {
+        Workspace::new(Self::bytes(indexed), move || {
+            Ok(Self {
+                rows: table()?,
+                order: ConnectionOrder::bounded(PAIRS).map_err(|_| Error::AllocationFailed)?,
+                search: indexed
+                    .then(|| PairWorkspace::new(3))
+                    .transpose()
+                    .map_err(|_| Error::AllocationFailed)?,
+                rk: ParticleRk4::new(3).map_err(|_| Error::AllocationFailed)?,
+            })
+        })
+    }
+}
+
+struct Boundary {
+    rows: Vec<Connection<1>>,
+    candidates: Vec<FormationCandidate>,
+    boundary: ConnectionBoundary,
+    jumps: ConnectionImpulses<1>,
+}
+
+impl Boundary {
+    fn bytes() -> usize {
+        size_of::<[Connection<1>; PAIRS]>()
+            + size_of::<[FormationCandidate; PAIRS]>()
+            + ConnectionBoundary::storage_bytes(RULE, 3, PAIRS, PAIRS).unwrap()
+            + ConnectionImpulses::<1>::storage_bytes(3).unwrap()
+    }
+
+    fn workspace() -> Workspace<Self> {
+        Workspace::new(Self::bytes(), || {
+            Ok(Self {
+                rows: table()?,
+                candidates: table()?,
+                boundary: ConnectionBoundary::bounded(RULE, 3, PAIRS, PAIRS)
+                    .map_err(|_| Error::AllocationFailed)?,
+                jumps: ConnectionImpulses::new(3).map_err(|_| Error::AllocationFailed)?,
+            })
+        })
+    }
+}
+
 // The fixture fixes the three endpoint keys, so storing a zero for absent
 // or the current ID in each slot suffices. Slot 3 is the issue counter.
-fn links(pairs: [Pair; 3], ids: &[u64], reverse: bool) -> Vec<Connection<1>> {
-    let mut rows = Vec::new();
+fn links(rows: &mut Vec<Connection<1>>, pairs: [Pair; PAIRS], ids: &[u64], reverse: bool) {
+    rows.clear();
     for (pair, &id) in pairs.into_iter().zip(ids) {
         if id != 0 {
             rows.push(Connection::new(
@@ -38,7 +114,6 @@ fn links(pairs: [Pair; 3], ids: &[u64], reverse: bool) -> Vec<Connection<1>> {
     if reverse {
         rows.reverse();
     }
-    rows
 }
 
 impl Fixture {
@@ -51,29 +126,33 @@ impl Fixture {
         let mut ids = Field::<u64>::new([4])?;
 
         let motion = Transition::simultaneous((&mut x, &mut v), |(mut x, mut v)| {
-            x.update_pair_with(
+            x.overwrite_pair_with_workspace(
                 &mut v,
                 "particle motion",
                 &ids,
-                move |(x, v), old, (qx, qv)| {
-                    let rows = links(pairs, old, reverse);
-                    let mut order = ConnectionOrder::default();
+                Motion::workspace(indexed),
+                move |(x, v), old, (qx, qv), _, work| {
+                    let Motion {
+                        rows,
+                        order,
+                        search,
+                        rk,
+                    } = work;
+                    links(rows, pairs, old, reverse);
                     let active = order
-                        .by_id(&rows)
+                        .by_id(rows)
                         .map_err(|_| Error::Kernel("connection IDs"))?;
                     let state = Particles::new(x.as_chunks::<1>().0, v.as_chunks::<1>().0, &MASSES)
                         .map_err(|_| Error::Kernel("particle state"))?;
-                    let mut search = PairWorkspace::new(3).unwrap();
-                    let mut rk = ParticleRk4::new(3).unwrap();
                     // The force is autonomous, so use time relative to the step.
                     let next = rk
                         .advance(state, 0.0, TimeStep(0.5), |sum| {
-                            if indexed {
+                            if let Some(index) = search {
                                 sum.indexed_neighbors(
                                     &space,
                                     1.0,
                                     PairMode::Unordered,
-                                    &mut search,
+                                    index,
                                     |hit| Ok(spring.pair_force(hit.displacement)),
                                 )?;
                             } else {
@@ -92,18 +171,25 @@ impl Fixture {
         })?;
 
         let boundary = Transition::simultaneous((&mut v, &mut ids), |(mut v, mut ids)| {
-            v.update_pair_with(
+            v.overwrite_pair_with_workspace(
                 &mut ids,
                 "connection changes",
                 &x,
-                move |(v, old), x, (after, next)| {
+                Boundary::workspace(),
+                move |(v, old), x, (after, next), _, work| {
+                    let Boundary {
+                        rows,
+                        candidates,
+                        boundary,
+                        jumps,
+                    } = work;
                     let points = x.as_chunks::<1>().0;
-                    let active = links(pairs, old, reverse);
+                    links(rows, pairs, old, reverse);
                     let row = |pair| pairs.iter().position(|&p| p == pair).unwrap();
                     let near = space
                         .neighbors(points, 1.0)
                         .map_err(|_| Error::Kernel("endpoint geometry"))?;
-                    let mut candidates = Vec::new();
+                    candidates.clear();
                     for hit in near.pairs(PairMode::Unordered) {
                         let i = row(hit.pair);
                         if old[i] == 0 {
@@ -117,18 +203,16 @@ impl Fixture {
                     if reverse {
                         candidates.reverse();
                     }
-                    let mut boundary = ConnectionBoundary::new(3).unwrap();
                     let changes = boundary
                         .resolve(
-                            FormationRule::MaximumCardinality,
+                            RULE,
                             &[ConnectionCapacity::Incident(&[1, 2, 1])],
-                            &active,
-                            &candidates,
+                            rows,
+                            candidates,
                             |link| link.displacement(&space, points).unwrap()[0].abs() > 1.5,
                             |_| true,
                         )
                         .map_err(|_| Error::Kernel("connection changes"))?;
-                    let mut jumps = ConnectionImpulses::new(3).unwrap();
                     let velocities = jumps
                         .velocities(&changes, &MASSES, v.as_chunks::<1>().0, |event| {
                             Ok(PairImpulse::balanced([Impulse(match event {
@@ -154,10 +238,16 @@ impl Fixture {
                 },
             )
         })?;
-        let plan = Program::declare()
-            .transition(motion)
-            .transition(boundary)
-            .prepare(&ExecutionContext::declare())?;
+        let program = Program::declare().transition(motion).transition(boundary);
+        // 80 bytes of inputs. Two 24-byte motion outputs and 56 bytes for
+        // velocity and lifetime proposals coexist until publication.
+        let bytes = 184 + Motion::bytes(indexed) + Boundary::bytes();
+        assert!(
+            matches!(program.prepare(&ExecutionContext::declare().memory_limit(bytes-1)),
+            Err(Error::MemoryLimit{required,..}) if required == bytes)
+        );
+        let plan = program.prepare(&ExecutionContext::declare().memory_limit(bytes))?;
+        assert_eq!(plan.storage_bytes(), bytes);
         let mut schema = plan.checkpoint_schema("w04-coupled-particles", 1)?;
         schema.field("positions", &x)?;
         schema.field("velocities", &v)?;
@@ -172,6 +262,7 @@ impl Fixture {
             x,
             v,
             ids,
+            bytes,
         })
     }
 
@@ -184,6 +275,10 @@ impl Fixture {
 fn coupled_springs_selection_and_impulses_match_the_rational_reference() -> Result<()> {
     let mut direct = Fixture::new(false, false, 0)?;
     let mut indexed = Fixture::new(true, true, 0)?;
+    assert_eq!(
+        indexed.bytes - direct.bytes,
+        PairWorkspace::storage_bytes(3).unwrap()
+    );
     let mut batch = Fixture::new(true, false, 0)?;
     batch.run.execute_steps(3)?;
     // Derived in verification/w04/particle_reference.py from a single

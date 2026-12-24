@@ -112,6 +112,16 @@ pub struct ConnectionImpulses<const D: usize> {
 }
 
 impl<const D: usize> ConnectionImpulses<D> {
+    /// Bytes for the shared momentum and velocity table.
+    pub fn storage_bytes(particles: usize) -> Result<usize, ConnectionImpulseError> {
+        if D == 0 {
+            return Err(ConnectionImpulseError::Shape);
+        }
+        std::alloc::Layout::array::<[f64; D]>(particles)
+            .map(|layout| layout.size())
+            .map_err(|_| ConnectionImpulseError::AllocationFailed)
+    }
+
     /// Allocate one vector per logical particle only for models using impulses.
     pub fn new(particles: usize) -> Result<Self, ConnectionImpulseError> {
         if D == 0 {

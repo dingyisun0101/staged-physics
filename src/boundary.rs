@@ -5,6 +5,7 @@ use crate::{
     CapacityError, Connection, ConnectionCapacity, ConnectionId, ConnectionPairingKey,
     FormationCandidate, FormationRule, FormationSelector, SelectionError,
     math::{Pair, PairMode},
+    selection::{reserved, table, total},
 };
 
 /// One live connection and its experimental correspondence. Store and
@@ -53,6 +54,7 @@ impl<const D: usize> Row<D> for PairedConnection<D> {
 /// change, then borrow the same physical order for every integration stage.
 #[derive(Default)]
 pub struct ConnectionOrder {
+    bound: Option<usize>,
     rows: Vec<usize>,
 }
 
@@ -80,6 +82,19 @@ impl<'a, const D: usize> OrderedConnections<'a, D> {
 }
 
 impl ConnectionOrder {
+    /// Maximum logical bytes of the row index for this number of live links.
+    pub fn storage_bytes(active: usize) -> Result<usize, SelectionError> {
+        table::<usize>(active)
+    }
+
+    /// Reserve once and reject more active rows before indexing them.
+    pub fn bounded(active: usize) -> Result<Self, SelectionError> {
+        Ok(Self {
+            bound: Some(active),
+            rows: reserved(active)?,
+        })
+    }
+
     /// Check unique IDs and index the supplied rows without moving the links.
     pub fn by_id<'a, const D: usize>(
         &'a mut self,
@@ -100,6 +115,9 @@ impl ConnectionOrder {
     }
 
     fn prepare(&mut self, count: usize) -> Result<(), SelectionError> {
+        if self.bound.is_some_and(|max| count > max) {
+            return Err(SelectionError::WorkspaceExceeded);
+        }
         self.rows.clear();
         self.rows
             .try_reserve(count)
@@ -205,6 +223,39 @@ impl ConnectionBoundary {
         })
     }
 
+    /// Maximum logical scratch bytes for [Self::bounded]. Input rows, candidate
+    /// storage and optional impulses are separate allocations.
+    pub fn storage_bytes(
+        rule: FormationRule,
+        particles: usize,
+        active: usize,
+        candidates: usize,
+    ) -> Result<usize, SelectionError> {
+        total(&[
+            ConnectionOrder::storage_bytes(active)?,
+            table::<ConnectionId>(active)?,
+            table::<Pair>(active)?,
+            FormationSelector::storage_bytes(rule, particles, candidates)?,
+        ])
+    }
+
+    /// Reserve the largest simultaneous active and candidate sets. Exceeding
+    /// a bound fails before any predicate runs. Never truncate a proposal.
+    pub fn bounded(
+        rule: FormationRule,
+        particles: usize,
+        active: usize,
+        candidates: usize,
+    ) -> Result<Self, SelectionError> {
+        Ok(Self {
+            particles,
+            selector: FormationSelector::bounded(rule, particles, candidates)?,
+            order: ConnectionOrder::bounded(active)?,
+            breakages: reserved(active)?,
+            survivors: reserved(active)?,
+        })
+    }
+
     /// Evaluate pure model predicates on the same boundary state. A successful
     /// breakage releases sites before successful attempts compete for them.
     /// Reuse the same indexed draws on retry. This operation never assigns IDs.
@@ -217,6 +268,7 @@ impl ConnectionBoundary {
         breaks: impl Fn(&Connection<D>) -> bool,
         attempts: impl Fn(&FormationCandidate) -> bool,
     ) -> Result<ConnectionChanges<'a, D>, SelectionError> {
+        self.selector.admit(rule, candidates.len())?;
         self.prepare(active.len())?;
         self.resolve_rows(rule, capacities, active, candidates, breaks, attempts)
     }
@@ -232,6 +284,7 @@ impl ConnectionBoundary {
         breaks: impl Fn(&PairedConnection<D>) -> bool,
         attempts: impl Fn(&FormationCandidate) -> bool,
     ) -> Result<ConnectionChanges<'a, D>, SelectionError> {
+        self.selector.admit(rule, candidates.len())?;
         self.prepare(active.len())?;
         self.order.check_keys(active)?;
         self.resolve_rows(rule, capacities, active, candidates, breaks, attempts)

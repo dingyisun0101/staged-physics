@@ -25,6 +25,19 @@ pub struct ParticleRk4<const D: usize> {
 }
 
 impl<const D: usize> ParticleRk4<D> {
+    /// Logical bytes of five stage tables and one force table. Add the
+    /// storage of any search, connection or model scratch used by the law.
+    pub fn storage_bytes(particles: usize) -> Result<usize, ParticleError> {
+        let force = ParticleForces::<D>::storage_bytes(particles)?;
+        let stage = std::alloc::Layout::array::<[f64; D]>(particles)
+            .map_err(|_| ParticleError::AllocationFailed)?;
+        stage
+            .size()
+            .checked_mul(5)
+            .and_then(|n| n.checked_add(force))
+            .ok_or(ParticleError::AllocationFailed)
+    }
+
     /// Allocate all stage storage once. Geometric indices belong to the law.
     pub fn new(particles: usize) -> Result<Self, ParticleError> {
         let table = || buffer(particles, 0.0);

@@ -63,3 +63,56 @@ For body forces, read `sum.time()` and `sum.particles()`, then call `sum.add(i, 
 **Setup** · Allocate the stepper and any optional observation and search storage once for a fixed particle count. The stepper reserves six tables of $N D$ binary64 components each. It reuses two for the stage and endpoint motion, three for earlier accelerations and one for the current force. The separate measurement uses one more table only when requested. The connection index grows with its largest active set. Rebuild its order after changing the rows.
 
 **Each step** · Four force evaluations read four stage states. Each indexed geometric term rebuilds its spatial index on each evaluation. Each persistent term traverses the ordered links. The stepper reconstructs the two intermediate velocities from the stored accelerations in the original arithmetic order. The caller decides when to copy the endpoint into authoritative storage. These storage counts and operation counts are independent of measured performance. The [host checks](../verification/w04/README.md#coupled-particle-motion) include a changing connection set and a restart.
+
+## Per-run storage
+
+With the `chain` feature, a host operation can supply a [workspace declaration](https://github.com/dingyisun0101/staged-compute/blob/412a5f840ddf23ce06754442507a48bc7d9c8270/docs/CONTRACT.md#per-run-host-workspaces). Query the required storage without creating a trial run. The initializer creates a fresh stepper for each host run. The operation borrows it exclusively for each call.
+
+```rust
+use staged_physics::{
+    LinearSpring, Mass, ParticleRk4, Particles, TimeStep,
+    compute::{Error, ExecutionContext, Field, Inputs, Program, Transition, Workspace},
+    math::{CartesianSpace, PairMode},
+};
+
+let mut x = Field::<f64>::new([2, 1])?;
+let mut v = Field::<f64>::new([2, 1])?;
+let space = CartesianSpace::<1>::open()?;
+let spring = LinearSpring::new(3.0)?;
+let bytes = ParticleRk4::<1>::storage_bytes(2)?;
+let work = Workspace::new(bytes, || {
+    ParticleRk4::<1>::new(2).map_err(|_| Error::AllocationFailed)
+});
+let motion = Transition::simultaneous((&mut x, &mut v), |(mut x, mut v)| {
+    x.overwrite_pair_with_workspace(&mut v, "motion", (), work,
+        move |(x, v), (), (qx, qv), _, rk| {
+            let state = Particles::new(x.as_chunks::<1>().0, v.as_chunks::<1>().0, &[Mass(2.0); 2])
+                .map_err(|_| Error::Kernel("particle inputs"))?;
+            let next = rk.advance(state, 0.0, TimeStep(1.0), |sum| {
+                sum.neighbors(&space, 1.0, PairMode::Unordered, |hit| {
+                    Ok(spring.pair_force(hit.displacement))
+                })
+            }).map_err(|_| Error::Kernel("motion"))?;
+            qx.copy_from_slice(next.positions.as_flattened());
+            qv.copy_from_slice(next.velocities.as_flattened());
+            Ok(())
+        })
+})?;
+
+let plan = Program::declare().transition(motion)
+    .prepare(&ExecutionContext::declare().memory_limit(160))?;
+assert_eq!(plan.storage_bytes(), 160);
+let mut inputs = Inputs::new();
+inputs.bind_shaped(&x, [2, 1], [1.0, -1.0])?;
+inputs.bind_shaped(&v, [2, 1], [-1.0, 1.0])?;
+let mut run = plan.instantiate(inputs)?;
+run.execute()?;
+assert_eq!(run.observe(&x)?, [-0.5, 0.5]);
+assert_eq!(run.observe(&v)?, [-2.0, 2.0]);
+```
+
+The example uses 32 bytes for the two fields, 32 for private outputs and 96 for the six RK4 tables. Its direct search needs no index. The force has no time dependence, so the stage times are relative to the start of this step.
+
+For larger laws, combine checked counts with `checked_add`. Include all caller-owned row and candidate tables. Query `PairWorkspace::storage_bytes` for indexed traversal. For a bounded set of links use `ConnectionOrder::bounded` and `ConnectionBoundary::bounded` with the same counts as their `storage_bytes` queries. The latter includes ordering, the selector and its [matching solver](https://github.com/dingyisun0101/staged-math/blob/413a403a05fb90517e36c47073b85aece2b7c781/docs/CONTRACT.md#fixed-matching-storage). Charge `ConnectionImpulses::storage_bytes` separately when needed. The [coupled example](../tests/particle_motion.rs) shows all of these together.
+
+A workspace bound limits the implementation. It never chooses which particles may interact. Reject excess demand before adding rows or evaluating predicates. The host discards a failed proposal. In-place restoration reuses scratch and a new run reconstructs it. Keep every quantity that affects future motion in the model inputs or checkpoint fields.

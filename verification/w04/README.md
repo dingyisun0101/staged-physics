@@ -3,7 +3,7 @@
 The geometry check moves three particles. The connection checks cover individual lifetimes and competition between pairs. Run them from the physics repository with the `chain` feature, which enables the math and compute dependencies used by the tests.
 
 ```sh
-python3 tools/limited_run.py --record target/w04-host.json -- cargo test --release --locked --features chain --test particle_geometry --test connection_identity --test connection_boundary --test connection_images --test pair_direction --test connection_capacity --test formation_selection --test connection_trials --test paired_connections --test connection_impulses --test impulse_boundary --test particle_forces --test particle_motion
+python3 tools/limited_run.py --record target/w04-host.json -- cargo test --release --locked --features chain --test particle_geometry --test connection_identity --test connection_boundary --test connection_images --test pair_direction --test connection_capacity --test formation_selection --test connection_trials --test paired_connections --test connection_impulses --test impulse_boundary --test particle_forces --test particle_motion --test particle_storage
 python3 tools/limited_run.py --record target/w04-reference.json -- python3 verification/w04/trial_reference.py
 python3 tools/limited_run.py --record target/w04-motion-reference.json -- python3 verification/w04/particle_reference.py
 ```
@@ -169,4 +169,10 @@ The last term comes from AC. At the first boundary all three pairs are eligible.
 | 2 | −159/128 | −285/128 | 1, 2, 0 | 2 |
 | 3 | −29157/16384 | 11249/16384 | 0, 0, 0 | 2 |
 
-Compare all entries at every step. Import the second archive, outside formation range, under a newly declared host plan with reversed connection rows and the other search implementation. Compare the final bytes with uninterrupted execution and a three-step batch. Failure while issuing the second ID must discard both motion and event updates. This small fixture allocates native scratch inside host callbacks. It checks publication and restart only. It provides no grant accounting, GPU or sustained timing result.
+Compare all entries at every step. Import the second archive, outside formation range, under a newly declared host plan with reversed connection rows and the other search implementation. Compare the final bytes with uninterrupted execution and a three-step batch. Failure while issuing the second ID must discard both motion and event updates. The [storage checks](../../tests/particle_storage.rs) verify native size calculations, overflow handling and rejection of oversized inputs before either event predicate runs.
+
+## Host workspace admission
+
+The [motion and boundary operations](../../tests/particle_motion.rs) each declare their own [per-run storage](../../docs/PARTICLES.md#per-run-storage). The largest possible set has three active links and three proposals. The motion operation reserves a row table, an order index and six RK4 tables. Indexed search also reserves a projection and a row of at most two indices. The boundary reserves a separate row table, the candidates, the complete maximum-cardinality solver and the impulse table. Each factory reserves the buffers at instantiation, including on restart. Both operations repopulate them from current inputs on each call.
+
+The two three-component fields and four ID slots occupy 80 bytes. The two private motion outputs occupy 48 bytes and the private velocity and ID outputs occupy 56 bytes. The exact grant is 184 bytes plus both declared workspaces. The test rejects a grant one byte smaller for each search method and checks that the difference between the two plans is exactly the index budget. This is logical numerical storage. The checks do not measure allocator calls, process memory, GPU execution or sustained performance.

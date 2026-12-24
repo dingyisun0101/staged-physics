@@ -44,6 +44,16 @@ pub struct ParticleForces<const D: usize> {
 }
 
 impl<const D: usize> ParticleForces<D> {
+    /// Bytes for a force total per particle, excluding optional law scratch.
+    pub fn storage_bytes(particles: usize) -> Result<usize, ParticleError> {
+        if D == 0 {
+            return Err(ParticleError::Shape);
+        }
+        std::alloc::Layout::array::<[Force; D]>(particles)
+            .map(|layout| layout.size())
+            .map_err(|_| ParticleError::AllocationFailed)
+    }
+
     /// Allocate for a fixed particle count. Search and link order are optional
     /// and remain independent of the force accumulator.
     pub fn new(particles: usize) -> Result<Self, ParticleError> {

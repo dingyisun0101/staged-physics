@@ -28,6 +28,8 @@ pub enum SelectionError {
     DuplicateId(ConnectionId),
     /// Two live connections claim the same paired event coordinate.
     DuplicatePairingKey(ConnectionPairingKey),
+    /// A bounded workspace cannot handle this count or selection rule.
+    WorkspaceExceeded,
     /// The requested scratch space cannot be represented or allocated.
     AllocationFailed,
 }
@@ -41,6 +43,7 @@ impl fmt::Display for SelectionError {
             Self::DuplicatePairingKey(key) => {
                 write!(f, "duplicate connection pairing key {}", key.0)
             }
+            Self::WorkspaceExceeded => f.write_str("connection workspace bound exceeded"),
             Self::AllocationFailed => f.write_str("cannot allocate formation workspace"),
         }
     }
@@ -53,8 +56,41 @@ impl From<CapacityError> for SelectionError {
     }
 }
 
+impl From<MatchingError> for SelectionError {
+    fn from(error: MatchingError) -> Self {
+        match error {
+            MatchingError::MissingEndpoint(i) => CapacityError::MissingParticle(i).into(),
+            MatchingError::AllocationFailed => Self::AllocationFailed,
+            MatchingError::WorkspaceExceeded => Self::WorkspaceExceeded,
+        }
+    }
+}
+
+// Numerical storage counts exclude vector descriptors and allocator overhead.
+pub(super) fn table<T>(len: usize) -> Result<usize, SelectionError> {
+    std::alloc::Layout::array::<T>(len)
+        .map(|layout| layout.size())
+        .map_err(|_| SelectionError::AllocationFailed)
+}
+
+pub(super) fn total(bytes: &[usize]) -> Result<usize, SelectionError> {
+    bytes
+        .iter()
+        .try_fold(0_usize, |sum, &n| sum.checked_add(n))
+        .ok_or(SelectionError::AllocationFailed)
+}
+
+pub(super) fn reserved<T>(count: usize) -> Result<Vec<T>, SelectionError> {
+    let mut values = Vec::new();
+    values
+        .try_reserve_exact(count)
+        .map_err(|_| SelectionError::AllocationFailed)?;
+    Ok(values)
+}
+
 /// Reusable native workspace for one logical particle set.
 pub struct FormationSelector {
+    bounds: Option<(FormationRule, usize)>,
     limits: Vec<DegreeLimits>,
     used: Vec<u64>,
     ranked: Vec<FormationCandidate>,
@@ -65,22 +101,58 @@ pub struct FormationSelector {
 impl FormationSelector {
     /// Prepare for a fixed particle count. Candidate buffers grow on demand.
     pub fn new(particles: usize) -> Result<Self, SelectionError> {
-        let mut limits = Vec::new();
-        let mut used = Vec::new();
-        limits
-            .try_reserve_exact(particles)
-            .map_err(|_| SelectionError::AllocationFailed)?;
-        used.try_reserve_exact(particles)
-            .map_err(|_| SelectionError::AllocationFailed)?;
+        let mut limits = reserved(particles)?;
+        let mut used = reserved(particles)?;
         limits.resize(particles, DegreeLimits::default());
         used.resize(particles, 0);
         Ok(Self {
+            bounds: None,
             limits,
             used,
             ranked: Vec::new(),
             pairs: Vec::new(),
             matcher: PairMatcher::default(),
         })
+    }
+
+    /// Maximum logical bytes for [Self::bounded], including the matching solver.
+    pub fn storage_bytes(
+        rule: FormationRule,
+        particles: usize,
+        candidates: usize,
+    ) -> Result<usize, SelectionError> {
+        total(&[
+            table::<DegreeLimits>(particles)?,
+            table::<u64>(particles)?,
+            table::<FormationCandidate>(candidates)?,
+            table::<Pair>(candidates)?,
+            PairMatcher::storage_bytes(rule, particles, candidates)?,
+        ])
+    }
+
+    /// Reserve for all proposals, including those rejected by their trial.
+    /// Maximum cardinality also has sufficient storage for priority.
+    pub fn bounded(
+        rule: FormationRule,
+        particles: usize,
+        candidates: usize,
+    ) -> Result<Self, SelectionError> {
+        let mut work = Self::new(particles)?;
+        work.bounds = Some((rule, candidates));
+        work.ranked = reserved(candidates)?;
+        work.pairs = reserved(candidates)?;
+        work.matcher = PairMatcher::bounded(rule, particles, candidates)?;
+        Ok(work)
+    }
+
+    // Check before invoking any event law, even when all trials could fail.
+    pub(super) fn admit(&self, rule: FormationRule, count: usize) -> Result<(), SelectionError> {
+        if let Some((supported, max)) = self.bounds
+            && (count > max || (supported == FormationRule::Priority && rule != supported))
+        {
+            return Err(SelectionError::WorkspaceExceeded);
+        }
+        Ok(())
     }
 
     /// Return only the newly accepted events in descending priority, then
@@ -94,6 +166,7 @@ impl FormationSelector {
         survivors: &[Pair],
         candidates: &[FormationCandidate],
     ) -> Result<&[FormationCandidate], SelectionError> {
+        self.admit(rule, candidates.len())?;
         self.select_if(rule, capacities, survivors, candidates, |_| true)
     }
 
@@ -139,15 +212,7 @@ impl FormationSelector {
             .try_reserve(self.ranked.len())
             .map_err(|_| SelectionError::AllocationFailed)?;
         self.pairs.extend(self.ranked.iter().map(|c| c.pair));
-        let accepted = self
-            .matcher
-            .select(rule, &self.limits, &self.pairs)
-            .map_err(|e| match e {
-                MatchingError::MissingEndpoint(i) => {
-                    SelectionError::Capacity(CapacityError::MissingParticle(i))
-                }
-                MatchingError::AllocationFailed => SelectionError::AllocationFailed,
-            })?;
+        let accepted = self.matcher.select(rule, &self.limits, &self.pairs)?;
         let mut mask = accepted.iter();
         self.ranked
             .retain(|_| *mask.next().expect("one decision per ranked candidate"));
