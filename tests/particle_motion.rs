@@ -1,14 +1,14 @@
 //! A small checkpointable host fixture. Both operations allocate their
 //! complete numerical scratch once per run under an exact grant.
-#![cfg(feature = "chain")]
+#![cfg(feature = "particles")]
 
 use staged_physics::{
-    Connection, ConnectionBoundary, ConnectionCapacity, ConnectionEvent, ConnectionId,
-    ConnectionImage, ConnectionImpulses, ConnectionOrder, FormationCandidate, FormationRule,
-    Impulse, LinearSpring, Mass, PairImpulse, ParticleRk4, Particles, TimeStep,
+    Axis, Connection, ConnectionBoundary, ConnectionCapacity, ConnectionEvent, ConnectionId,
+    ConnectionImage, ConnectionImpulses, ConnectionOrder, Dimensionless, FormationCandidate,
+    FormationRule, Impulse, LinearSpring, Masses, Model, PairImpulse, ParticleFields, ParticleRk4,
+    Positions, RungeKutta4, SimulationTime, Velocities,
     compute::{
-        CheckpointSchema, Error, ExecutionContext, Field, Inputs, Program, Result, Run, Transition,
-        Workspace,
+        CheckpointSchema, Error, ExecutionContext, Field, Inputs, Program, Result, Run, Workspace,
     },
     math::{CartesianSpace, Pair, PairMode, PairWorkspace},
 };
@@ -16,13 +16,12 @@ use staged_physics::{
 struct Fixture {
     run: Run,
     schema: CheckpointSchema,
-    x: Field<f64>,
-    v: Field<f64>,
+    x: Positions<Dimensionless>,
+    v: Velocities<Dimensionless>,
+    time: SimulationTime<Dimensionless>,
     ids: Field<u64>,
     bytes: usize,
 }
-
-const MASSES: [Mass; 3] = [Mass(1.0); 3];
 
 // Three unordered pairs and at most one lifetime or proposal per pair.
 const PAIRS: usize = 3;
@@ -40,14 +39,12 @@ struct Motion {
     rows: Vec<Connection<1>>,
     order: ConnectionOrder,
     search: Option<PairWorkspace>,
-    rk: ParticleRk4<1>,
 }
 
 impl Motion {
     fn bytes(indexed: bool) -> usize {
         size_of::<[Connection<1>; PAIRS]>()
             + ConnectionOrder::storage_bytes(PAIRS).unwrap()
-            + ParticleRk4::<1>::storage_bytes(3).unwrap()
             + if indexed {
                 PairWorkspace::storage_bytes(3).unwrap()
             } else {
@@ -64,7 +61,6 @@ impl Motion {
                     .then(|| PairWorkspace::new(3))
                     .transpose()
                     .map_err(|_| Error::AllocationFailed)?,
-                rk: ParticleRk4::new(3).map_err(|_| Error::AllocationFailed)?,
             })
         })
     }
@@ -121,146 +117,145 @@ impl Fixture {
         let space = CartesianSpace::<1>::open().unwrap();
         let pairs = [(0, 1), (1, 2), (0, 2)].map(|(a, b)| PairMode::Unordered.pair(a, b).unwrap());
         let spring = LinearSpring::new(3.0).unwrap();
-        let mut x = Field::<f64>::new([3, 1])?;
-        let mut v = Field::<f64>::new([3, 1])?;
+        let model = Model::declare(Dimensionless);
+        let n = Axis::with_length(3)?;
+        let d = Axis::with_length(1)?;
+        let mut x = Positions::declare(&model, &n, &d)?;
+        let mut v = Velocities::declare(&model, &n, &d)?;
+        let m = Masses::declare(&model, &n)?;
+        let mut time = SimulationTime::declare(&model)?;
         let mut ids = Field::<u64>::new([4])?;
-
-        let motion = Transition::simultaneous((&mut x, &mut v), |(mut x, mut v)| {
-            x.overwrite_pair_with_workspace(
-                &mut v,
-                "particle motion",
+        let mut particles = ParticleFields::<_, 1>::new(&mut x, &mut v, &m)?;
+        let motion = particles
+            .dynamics_with(
+                &mut time,
                 &ids,
                 Motion::workspace(indexed),
-                move |(x, v), old, (qx, qv), _, work| {
+                move |trial, old, work| {
                     let Motion {
                         rows,
                         order,
                         search,
-                        rk,
                     } = work;
                     links(rows, pairs, old, reverse);
                     let active = order
                         .by_id(rows)
                         .map_err(|_| Error::Kernel("connection IDs"))?;
-                    let state = Particles::new(x.as_chunks::<1>().0, v.as_chunks::<1>().0, &MASSES)
-                        .map_err(|_| Error::Kernel("particle state"))?;
-                    // The force is autonomous, so use time relative to the step.
-                    let next = rk
-                        .advance(state, 0.0, TimeStep(0.5), |sum| {
-                            if let Some(index) = search {
-                                sum.indexed_neighbors(
-                                    &space,
-                                    1.0,
-                                    PairMode::Unordered,
-                                    index,
-                                    |hit| Ok(spring.pair_force(hit.displacement)),
-                                )?;
-                            } else {
-                                sum.neighbors(&space, 1.0, PairMode::Unordered, |hit| {
-                                    Ok(spring.pair_force(hit.displacement))
-                                })?;
-                            }
-                            sum.connections(&space, active, |_, d| Ok(spring.pair_force(d)))
-                        })
-                        .map_err(|_| Error::Kernel("particle motion"))?;
-                    qx.copy_from_slice(next.positions.as_flattened());
-                    qv.copy_from_slice(next.velocities.as_flattened());
-                    Ok(())
+                    trial.forces(|sum| {
+                        if let Some(index) = search {
+                            sum.indexed_neighbors(
+                                &space,
+                                1.0,
+                                PairMode::Unordered,
+                                index,
+                                |hit| Ok(spring.pair_force(hit.displacement)),
+                            )?;
+                        } else {
+                            sum.neighbors(&space, 1.0, PairMode::Unordered, |hit| {
+                                Ok(spring.pair_force(hit.displacement))
+                            })?;
+                        }
+                        sum.connections(&space, active, |_, d| Ok(spring.pair_force(d)))
+                    })
                 },
             )
-        })?;
-
-        let boundary = Transition::simultaneous((&mut v, &mut ids), |(mut v, mut ids)| {
-            v.overwrite_pair_with_workspace(
-                &mut ids,
-                "connection changes",
-                &x,
-                Boundary::workspace(),
-                move |(v, old), x, (after, next), _, work| {
-                    let Boundary {
+            .integrate(RungeKutta4, 0.5)?;
+        let boundary = particles.boundary_with(
+            &mut ids,
+            time.field(),
+            Boundary::workspace(),
+            move |state, old, t, (after, next), work| {
+                assert!(t[0] >= 0.5);
+                let Boundary {
+                    rows,
+                    candidates,
+                    boundary,
+                    jumps,
+                } = work;
+                let points = state.positions();
+                links(rows, pairs, old, reverse);
+                let row = |pair| pairs.iter().position(|&p| p == pair).unwrap();
+                let near = space
+                    .neighbors(points, 1.0)
+                    .map_err(|_| Error::Kernel("endpoint geometry"))?;
+                candidates.clear();
+                for hit in near.pairs(PairMode::Unordered) {
+                    let i = row(hit.pair);
+                    if old[i] == 0 {
+                        candidates.push(FormationCandidate {
+                            pair: hit.pair,
+                            key: [1, 2, 0][i],
+                            priority: 0,
+                        });
+                    }
+                }
+                if reverse {
+                    candidates.reverse();
+                }
+                let changes = boundary
+                    .resolve(
+                        RULE,
+                        &[ConnectionCapacity::Incident(&[1, 2, 1])],
                         rows,
                         candidates,
-                        boundary,
-                        jumps,
-                    } = work;
-                    let points = x.as_chunks::<1>().0;
-                    links(rows, pairs, old, reverse);
-                    let row = |pair| pairs.iter().position(|&p| p == pair).unwrap();
-                    let near = space
-                        .neighbors(points, 1.0)
-                        .map_err(|_| Error::Kernel("endpoint geometry"))?;
-                    candidates.clear();
-                    for hit in near.pairs(PairMode::Unordered) {
-                        let i = row(hit.pair);
-                        if old[i] == 0 {
-                            candidates.push(FormationCandidate {
-                                pair: hit.pair,
-                                key: [1, 2, 0][i],
-                                priority: 0,
-                            });
-                        }
+                        |link| link.displacement(&space, points).unwrap()[0].abs() > 1.5,
+                        |_| true,
+                    )
+                    .map_err(|_| Error::Kernel("connection changes"))?;
+                let velocities = jumps
+                    .velocities_for(&changes, state, |event| {
+                        Ok(PairImpulse::balanced([Impulse(match event {
+                            ConnectionEvent::Formation(_) => -0.5,
+                            ConnectionEvent::Breakage { .. } => 0.5,
+                        })]))
+                    })
+                    .map_err(|_| Error::Kernel("connection impulses"))?;
+                after.copy_from_slice(velocities);
+                next.copy_from_slice(old);
+                for id in &mut next[..3] {
+                    if changes.breakages().contains(&ConnectionId(*id)) {
+                        *id = 0;
                     }
-                    if reverse {
-                        candidates.reverse();
-                    }
-                    let changes = boundary
-                        .resolve(
-                            RULE,
-                            &[ConnectionCapacity::Incident(&[1, 2, 1])],
-                            rows,
-                            candidates,
-                            |link| link.displacement(&space, points).unwrap()[0].abs() > 1.5,
-                            |_| true,
-                        )
-                        .map_err(|_| Error::Kernel("connection changes"))?;
-                    let velocities = jumps
-                        .velocities(&changes, &MASSES, v.as_chunks::<1>().0, |event| {
-                            Ok(PairImpulse::balanced([Impulse(match event {
-                                ConnectionEvent::Formation(_) => -0.5,
-                                ConnectionEvent::Breakage { .. } => 0.5,
-                            })]))
-                        })
-                        .map_err(|_| Error::Kernel("connection impulses"))?;
-                    after.copy_from_slice(velocities.as_flattened());
-                    next.copy_from_slice(old);
-                    for id in &mut next[..3] {
-                        if changes.breakages().contains(&ConnectionId(*id)) {
-                            *id = 0;
-                        }
-                    }
-                    for event in changes.formations() {
-                        next[3] = next[3]
-                            .checked_add(1)
-                            .ok_or(Error::Kernel("ID exhaustion"))?;
-                        next[row(event.pair)] = next[3];
-                    }
-                    Ok(())
-                },
-            )
-        })?;
+                }
+                for event in changes.formations() {
+                    next[3] = next[3]
+                        .checked_add(1)
+                        .ok_or(Error::Kernel("ID exhaustion"))?;
+                    next[row(event.pair)] = next[3];
+                }
+                Ok(())
+            },
+        )?;
         let program = Program::declare().transition(motion).transition(boundary);
-        // 80 bytes of inputs. Two 24-byte motion outputs and 56 bytes for
-        // velocity and lifetime proposals coexist until publication.
-        let bytes = 184 + Motion::bytes(indexed) + Boundary::bytes();
+        // 112 input bytes plus 56 each for motion with time and the boundary.
+        let bytes = 224
+            + ParticleRk4::<1>::storage_bytes(3).unwrap()
+            + Motion::bytes(indexed)
+            + Boundary::bytes();
         assert!(
             matches!(program.prepare(&ExecutionContext::declare().memory_limit(bytes-1)),
             Err(Error::MemoryLimit{required,..}) if required == bytes)
         );
         let plan = program.prepare(&ExecutionContext::declare().memory_limit(bytes))?;
         assert_eq!(plan.storage_bytes(), bytes);
-        let mut schema = plan.checkpoint_schema("w04-coupled-particles", 1)?;
-        schema.field("positions", &x)?;
-        schema.field("velocities", &v)?;
+        let mut schema = plan.checkpoint_schema("w04-coupled-particles", 2)?;
+        schema.field("positions", x.field())?;
+        schema.field("velocities", v.field())?;
+        schema.field("masses", m.field())?;
+        schema.field("time", time.field())?;
         schema.field("lifetimes", &ids)?;
         let mut input = Inputs::new();
-        input.bind_shaped(&x, [3, 1], [-2.0, 0.0, 2.0])?;
-        input.bind_shaped(&v, [3, 1], [3.0, 0.0, -3.0])?;
+        x.bind(&mut input, [-2.0, 0.0, 2.0])?;
+        v.bind(&mut input, [3.0, 0.0, -3.0])?;
+        m.bind(&mut input, [1.0; 3])?;
+        time.bind(&mut input, 0.0)?;
         input.bind(&ids, [0, 0, 0, issued])?;
         Ok(Self {
             run: plan.instantiate(input)?,
             schema,
             x,
             v,
+            time,
             ids,
             bytes,
         })
@@ -297,9 +292,13 @@ fn coupled_springs_selection_and_impulses_match_the_rational_reference() -> Resu
         }
         direct.run.execute()?;
         indexed.run.execute()?;
-        assert_eq!(direct.run.observe(&direct.x)?, [-q, 0.0, q]);
-        assert_eq!(direct.run.observe(&direct.v)?, [-u, 0.0, u]);
+        assert_eq!(direct.run.observe(direct.x.field())?, [-q, 0.0, q]);
+        assert_eq!(direct.run.observe(direct.v.field())?, [-u, 0.0, u]);
         assert_eq!(direct.run.observe(&direct.ids)?, ids);
+        assert_eq!(
+            direct.run.observe(direct.time.field())?,
+            [[0.5], [1.0], [1.5]][step]
+        );
         assert_eq!(direct.bytes()?, indexed.bytes()?);
     }
     assert_eq!(direct.bytes()?, batch.bytes()?);

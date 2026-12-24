@@ -30,12 +30,12 @@ dependencies = [
 [[package]]
 name = "staged-compute"
 version = "0.1.0"
-source = "git+https://github.com/dingyisun0101/staged-compute?rev=412a5f840ddf23ce06754442507a48bc7d9c8270#412a5f840ddf23ce06754442507a48bc7d9c8270"
+source = "git+https://github.com/dingyisun0101/staged-compute?rev=d2dc9dbb4e1f32e11fe806e60bfb1545ce695997#d2dc9dbb4e1f32e11fe806e60bfb1545ce695997"
 
 [[package]]
 name = "staged-math"
 version = "0.2.1"
-source = "git+https://github.com/dingyisun0101/staged-math?rev=413a403a05fb90517e36c47073b85aece2b7c781#413a403a05fb90517e36c47073b85aece2b7c781"
+source = "git+https://github.com/dingyisun0101/staged-math?rev=687628e80b6d50e99ab98b4b5dc0843267af582f#687628e80b6d50e99ab98b4b5dc0843267af582f"
 dependencies = [
  "staged-compute",
 ]

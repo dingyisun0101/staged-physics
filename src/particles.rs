@@ -56,6 +56,61 @@ impl fmt::Display for ParticleError {
 }
 impl error::Error for ParticleError {}
 
+/// Borrowed inertial masses. Native laws can read either typed magnitudes
+/// or a validated real vector without copying or reinterpreting storage.
+#[derive(Clone, Copy, Debug)]
+pub struct MassValues<'a>(MassStorage<'a>);
+
+#[derive(Clone, Copy, Debug)]
+enum MassStorage<'a> {
+    Native(&'a [Mass]),
+    #[cfg(feature = "particles")]
+    Bound(&'a [f64]),
+}
+
+impl<'a> MassValues<'a> {
+    pub(super) fn native(masses: &'a [Mass]) -> Self {
+        Self(MassStorage::Native(masses))
+    }
+
+    /// Number of logical particles.
+    pub fn len(self) -> usize {
+        match self.0 {
+            MassStorage::Native(m) => m.len(),
+            #[cfg(feature = "particles")]
+            MassStorage::Bound(m) => m.len(),
+        }
+    }
+
+    /// Whether the table has no entries.
+    pub fn is_empty(self) -> bool {
+        self.len() == 0
+    }
+
+    /// Read one typed magnitude in the model's convention.
+    pub fn get(self, i: usize) -> Option<Mass> {
+        match self.0 {
+            MassStorage::Native(m) => m.get(i).copied(),
+            #[cfg(feature = "particles")]
+            MassStorage::Bound(m) => m.get(i).copied().map(Mass),
+        }
+    }
+
+    /// Read every mass in logical particle order.
+    pub fn iter(self) -> impl ExactSizeIterator<Item = Mass> + 'a {
+        (0..self.len()).map(move |i| self.at(i))
+    }
+
+    #[inline]
+    pub(super) fn at(self, i: usize) -> Mass {
+        match self.0 {
+            MassStorage::Native(m) => m[i],
+            #[cfg(feature = "particles")]
+            MassStorage::Bound(m) => Mass(m[i]),
+        }
+    }
+}
+
 /// A read-only view. Row i refers to the same logical particle in all tables.
 /// Positions are unwrapped even in a periodic space. Use one consistent
 /// physical or dimensionless convention throughout a calculation.
@@ -63,7 +118,7 @@ impl error::Error for ParticleError {}
 pub struct Particles<'a, const D: usize> {
     pub(super) x: &'a [[f64; D]],
     pub(super) v: &'a [[f64; D]],
-    pub(super) m: &'a [Mass],
+    pub(super) m: MassValues<'a>,
 }
 
 impl<'a, const D: usize> Particles<'a, D> {
@@ -73,10 +128,34 @@ impl<'a, const D: usize> Particles<'a, D> {
         velocities: &'a [[f64; D]],
         masses: &'a [Mass],
     ) -> Result<Self, ParticleError> {
+        Self::checked(positions, velocities, MassValues::native(masses))
+    }
+
+    // Field shapes are fixed at declaration. Validate values also on
+    // checkpoint import and direct low-level bindings before evaluating a law.
+    #[cfg(feature = "particles")]
+    pub(super) fn bound(x: &'a [f64], v: &'a [f64], m: &'a [f64]) -> Result<Self, ParticleError> {
+        if D == 0 {
+            return Err(ParticleError::Shape);
+        }
+        let (x, []) = x.as_chunks::<D>() else {
+            return Err(ParticleError::Shape);
+        };
+        let (v, []) = v.as_chunks::<D>() else {
+            return Err(ParticleError::Shape);
+        };
+        Self::checked(x, v, MassValues(MassStorage::Bound(m)))
+    }
+
+    fn checked(
+        positions: &'a [[f64; D]],
+        velocities: &'a [[f64; D]],
+        masses: MassValues<'a>,
+    ) -> Result<Self, ParticleError> {
         if D == 0 || positions.len() != masses.len() || velocities.len() != masses.len() {
             return Err(ParticleError::Shape);
         }
-        for (i, &Mass(m)) in masses.iter().enumerate() {
+        for (i, Mass(m)) in masses.iter().enumerate() {
             if !m.is_finite() || m <= 0.0 {
                 return Err(ParticleError::Mass(i));
             }
@@ -104,7 +183,7 @@ impl<'a, const D: usize> Particles<'a, D> {
         self.v
     }
     /// Constant inertial masses.
-    pub fn masses(self) -> &'a [Mass] {
+    pub fn masses(self) -> MassValues<'a> {
         self.m
     }
 }

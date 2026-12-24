@@ -270,6 +270,7 @@ fn invalid_inputs_and_failed_laws_cannot_leak_partial_motion() {
     for (time, step) in [
         (0.0, 0.0),
         (0.0, -1.0),
+        (0.0, f64::from_bits(2)),
         (0.0, f64::NAN),
         (f64::MAX, f64::MAX),
         (2.0_f64.powi(53), 1.0),

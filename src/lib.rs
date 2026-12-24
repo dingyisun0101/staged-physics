@@ -1,4 +1,4 @@
-//! Standalone physical laws, connection geometry and typed spring-chain state.
+//! Standalone laws, connection geometry and typed chain and particle state.
 //! Spring, impulse, bath, image and connection rules need no execution context.
 
 mod boundary;
@@ -26,7 +26,7 @@ pub use trials::{
 };
 
 mod particles;
-pub use particles::{ParticleError, Particles};
+pub use particles::{MassValues, ParticleError, Particles};
 mod particle_forces;
 pub use particle_forces::{ForceSum, PairForce, ParticleForces};
 mod particle_rk4;
@@ -44,14 +44,23 @@ pub use staged_math as math;
 
 #[cfg(feature = "chain")]
 mod chain;
-#[cfg(feature = "chain")]
+#[cfg(feature = "state")]
 mod state;
 #[cfg(feature = "chain")]
 pub use chain::{Dynamics, LangevinDynamics, SpringChain};
-#[cfg(feature = "chain")]
+#[cfg(feature = "state")]
 pub use math::{Axis, Baoab, Error, Result, RungeKutta4, compute};
-#[cfg(feature = "chain")]
+#[cfg(feature = "state")]
 pub use state::{Convention, Dimensional, Dimensionless, Displacement, Model, Velocity};
+
+#[cfg(feature = "particles")]
+mod particle_dynamics;
+#[cfg(feature = "particles")]
+pub use particle_dynamics::{ParticleDynamics, ParticleProposal, ParticleStep};
+#[cfg(feature = "particles")]
+mod particle_fields;
+#[cfg(feature = "particles")]
+pub use particle_fields::{Masses, ParticleFields, Positions, SimulationTime, Velocities};
 
 #[cfg(feature = "cuda")]
 mod cuda;

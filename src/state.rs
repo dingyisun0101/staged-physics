@@ -100,11 +100,15 @@ impl Convention for Dimensionless {
 
 /// Select a convention once. It is checked statically and never consulted per site.
 ///
-/// ```compile_fail
-/// use staged_physics::{Model,Dimensional,Mass,Stiffness};
-/// let model=Model::declare(Dimensional);
-/// model.spring_chain(Stiffness(1.0), Mass(1.0)).unwrap();
-/// ```
+#[cfg_attr(
+    feature = "chain",
+    doc = r"
+```compile_fail
+use staged_physics::{Model,Dimensional,Mass,Stiffness};
+let model=Model::declare(Dimensional);
+model.spring_chain(Stiffness(1.0), Mass(1.0)).unwrap();
+```"
+)]
 pub struct Model<M: Convention>(PhantomData<M>);
 impl<M: Convention> Model<M> {
     /// Declare a physical or reduced model.

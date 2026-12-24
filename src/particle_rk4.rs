@@ -5,6 +5,18 @@ use crate::{
     particles::buffer,
 };
 
+// Reject increments too small for the final RK4 weight as well as stage
+// times that collapse at the current absolute time.
+pub(super) fn stage_times(time: f64, dt: f64) -> Result<(f64, f64), ParticleError> {
+    let mid = time + dt * 0.5;
+    let end = time + dt;
+    if dt / 6.0 > 0.0 && time.is_finite() && time < mid && mid < end && end.is_finite() {
+        Ok((mid, end))
+    } else {
+        Err(ParticleError::Time)
+    }
+}
+
 /// Weighted endpoint before any discrete changes. This view borrows only
 /// workspace so the caller can publish into the original input tables.
 #[derive(Clone, Copy, Debug)]
@@ -60,11 +72,7 @@ impl<const D: usize> ParticleRk4<D> {
         mut law: impl FnMut(&mut ForceSum<'_, D>) -> Result<(), ParticleError>,
     ) -> Result<ParticleMotion<'_, D>, ParticleError> {
         let half = dt * 0.5;
-        let mid = time + half;
-        let end = time + dt;
-        if !(time.is_finite() && time < mid && mid < end && end.is_finite()) {
-            return Err(ParticleError::Time);
-        }
+        let (mid, end) = stage_times(time, dt)?;
         if self.x.len() != initial.m.len() {
             return Err(ParticleError::Shape);
         }
@@ -86,8 +94,9 @@ impl<const D: usize> ParticleRk4<D> {
             };
             let forces = self.forces.evaluate(state, at, &mut law)?;
             for (i, force) in forces.iter().enumerate() {
+                let mass = initial.m.at(i).0;
                 for (d, &Force(f)) in force.iter().enumerate() {
-                    let a = f / initial.m[i].0;
+                    let a = f / mass;
                     let v = if stage == 0 {
                         initial.v[i][d]
                     } else {
@@ -112,9 +121,10 @@ impl<const D: usize> ParticleRk4<D> {
         };
         let forces = self.forces.evaluate(fourth, end, law)?;
         for (i, force) in forces.iter().enumerate() {
+            let mass = initial.m.at(i).0;
             for (d, &Force(f)) in force.iter().enumerate() {
                 let [a1, a2, a3] = self.acceleration.each_ref().map(|row| row[i][d]);
-                let a4 = f / initial.m[i].0;
+                let a4 = f / mass;
                 // Reconstruct the two middle velocities in the same arithmetic
                 // order to avoid retaining two additional particle tables.
                 let v = initial.v[i][d];

@@ -1,9 +1,9 @@
 # W04 · Particle interactions on the host
 
-The geometry check moves three particles. The connection checks cover individual lifetimes and competition between pairs. Run them from the physics repository with the `chain` feature, which enables the math and compute dependencies used by the tests.
+The geometry check moves three particles. The connection checks cover individual lifetimes and competition between pairs. Run them from the physics repository with the `chain` and `particles` features for their respective host declarations.
 
 ```sh
-python3 tools/limited_run.py --record target/w04-host.json -- cargo test --release --locked --features chain --test particle_geometry --test connection_identity --test connection_boundary --test connection_images --test pair_direction --test connection_capacity --test formation_selection --test connection_trials --test paired_connections --test connection_impulses --test impulse_boundary --test particle_forces --test particle_motion --test particle_storage
+python3 tools/limited_run.py --record target/w04-host.json -- cargo test --release --locked --features chain,particles --test particle_geometry --test connection_identity --test connection_boundary --test connection_images --test pair_direction --test connection_capacity --test formation_selection --test connection_trials --test paired_connections --test connection_impulses --test impulse_boundary --test particle_forces --test particle_motion --test particle_storage --test particle_fields
 python3 tools/limited_run.py --record target/w04-reference.json -- python3 verification/w04/trial_reference.py
 python3 tools/limited_run.py --record target/w04-motion-reference.json -- python3 verification/w04/particle_reference.py
 ```
@@ -149,6 +149,12 @@ All listed values are exactly representable in binary64. For the last two rows t
 
 The spring coefficients, thresholds and step size make these discrete checks easy to reproduce. They establish the ordering of the updates. The tests do not establish continuous event times, integration accuracy, neighbor search, CUDA execution or sustained performance.
 
+## Deferred particle checks
+
+The [field checks](../../tests/particle_fields.rs) use two particles and two spatial components to expose swapped axes despite equal extents. Clones of the two original axes pass. A new axis of either length fails. The kinetic energy of masses $(2,3)$ with velocities $(3,4)$ and $(0,2)$ is 31. An independent declaration and a grouped declaration share exactly two input fields and both yield 31.
+
+For $m=2$ and $F=2(t-v)$ start at $t=0,x=1,v=0$ with unit steps. The two RK4 acceleration sequences are $(0,1/2,1/4,3/4)$ and $(5/8,13/16,23/32,29/32)$. The endpoints are $(9/8,3/8)$ and $(119/64,73/64)$. The live forces are $5/4$ and $55/32$, while the retained initial force stays zero. Ordinary stepping, a batch and portable restart agree on the second archive. An invalid mass supplied through the low-level binder and a step shorter than the clock can distinguish both fail before the law. A boundary that writes a non-finite velocity on step two must preserve the entire first boundary on retry.
+
 ## Coupled particle motion
 
 The [native force checks](../../tests/particle_forces.rs) repeat the corner search with both traversals. Two particles of mass 2 reproduce the unit reduced mass in the [timing table](#connection-timing). The test checks every stage separation and both final positions and velocities. For a separate time-dependent law $a=t-v$, start at $x=1,v=0,t=0$ and take a unit step. The four accelerations are $0,1/2,1/4,3/4$ and the weighted result is $(9/8,3/8)$. The tests reject each stage in turn and reuse the workspace for free flight.
@@ -175,4 +181,4 @@ Compare all entries at every step. Import the second archive, outside formation 
 
 The [motion and boundary operations](../../tests/particle_motion.rs) each declare their own [per-run storage](../../docs/PARTICLES.md#per-run-storage). The largest possible set has three active links and three proposals. The motion operation reserves a row table, an order index and six RK4 tables. Indexed search also reserves a projection and a row of at most two indices. The boundary reserves a separate row table, the candidates, the complete maximum-cardinality solver and the impulse table. Each factory reserves the buffers at instantiation, including on restart. Both operations repopulate them from current inputs on each call.
 
-The two three-component fields and four ID slots occupy 80 bytes. The two private motion outputs occupy 48 bytes and the private velocity and ID outputs occupy 56 bytes. The exact grant is 184 bytes plus both declared workspaces. The test rejects a grant one byte smaller for each search method and checks that the difference between the two plans is exactly the index budget. This is logical numerical storage. The checks do not measure allocator calls, process memory, GPU execution or sustained performance.
+The original position, velocity and lifetime fields occupy 80 bytes. Three masses and a physical clock add 32 bytes. Motion with its proposed clock needs 56 private bytes. The boundary velocity and ID outputs use another 56 bytes. The exact grant is 224 bytes plus the RK4, interaction and boundary workspaces. Schema revision 2 includes the mass and time fields. The reference checks the clock at 0.5, 1.0 and 1.5 as well as the motion and link state. The test rejects a grant one byte smaller for each search method and checks that the difference between the two plans is exactly the index budget. This is logical numerical storage. The checks do not measure allocator calls, process memory, GPU execution or sustained performance.

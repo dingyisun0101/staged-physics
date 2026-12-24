@@ -14,9 +14,68 @@ Geometric terms visit distinct pairs at distance at most the supplied radius in 
 
 ## Integration and acceptance
 
-Evaluate the same force law independently or at each classical RK4 stage. For $y=(x,v)$ and $f=(v,F/m)$, use $k_1=f(t,y)$, $k_2=f(t+h/2,y+hk_1/2)$, $k_3=f(t+h/2,y+hk_2/2)$ and $k_4=f(t+h,y+hk_3)$. The candidate is $y+(h/6)(k_1+2k_2+2k_3+k_4)$. The caller supplies the starting time and a positive finite step. The starting, midpoint and ending times must be distinguishable. Force laws may reuse scratch and must read all live quantities at the supplied stage. They must leave the physical inputs and event progression unchanged.
+Evaluate the same force law independently or at each classical RK4 stage. For $y=(x,v)$ and $f=(v,F/m)$, use $k_1=f(t,y)$, $k_2=f(t+h/2,y+hk_1/2)$, $k_3=f(t+h/2,y+hk_2/2)$ and $k_4=f(t+h,y+hk_3)$. The candidate is $y+(h/6)(k_1+2k_2+2k_3+k_4)$. The caller supplies the starting time and a positive finite step. The starting, midpoint and ending times must be distinguishable and $h/6$ must be representable as a positive value. Force laws may reuse scratch and must read all live quantities at the supplied stage. They must leave the physical inputs and event progression unchanged.
 
 Keep the weighted endpoint private while resolving [connection changes](CONNECTIONS.md#formation-and-breakage-at-a-boundary) and optional [impulses](CONNECTIONS.md#impulses-on-accepted-connection-changes). A failed law, duplicate active ID, invalid shape, invalid mass, invalid time or non-finite input, contribution, partial sum, derivative or endpoint invalidates the proposal. Only publish motion with the corresponding identity, membership and event state after every check succeeds. A retry begins at the same time and state. No crossing search or error control is implied. The order of accuracy on smooth equations does not guarantee that order at a force cutoff.
+
+## Deferred particle fields
+
+Enable `particles` for [independent declarations](../src/particle_fields.rs) and [host evolution](../src/particle_dynamics.rs). Positions and velocities each own a separate rank-two real tensor in particle then component order. Masses own a real vector on that same particle axis. Reuse an axis or a clone of it. Equal lengths cannot establish correspondence. The collection checks both ordered identities, distinct particle and component axes, the mass axis and the component count $D$ before preparing work.
+
+`ParticleFields` borrows the mutable position and velocity declarations and the shared mass declaration. Each remains the original handle for input binding, observation and checkpoint registration. Creating the collection adds no storage to a run. The laws use one dimensional convention selected by the model. Bind finite position, velocity and time values in that convention. In dimensional mode bind masses as `Mass` and prescribe a `TimeStep`. In dimensionless mode supply binary64 values directly. Neither mode converts units. Mixed conventions and exchanged roles fail to compile.
+
+```rust
+use staged_physics::{
+    Axis, Dimensionless, LinearSpring, Masses, Model, ParticleFields, Positions,
+    RungeKutta4, SimulationTime, Velocities,
+    compute::{ExecutionContext, Inputs, Program},
+    math::{CartesianSpace, PairMode},
+};
+
+let model = Model::declare(Dimensionless);
+let sites = Axis::with_length(2)?;
+let components = Axis::with_length(1)?;
+let mut x = Positions::declare(&model, &sites, &components)?;
+let mut v = Velocities::declare(&model, &sites, &components)?;
+let m = Masses::declare(&model, &sites)?;
+let mut time = SimulationTime::declare(&model)?;
+
+let space = CartesianSpace::open()?;
+let spring = LinearSpring::new(3.0)?;
+let mut particles = ParticleFields::<_, 1>::new(&mut x, &mut v, &m)?;
+let kinetic = particles.kinetic_energy();
+let motion = particles
+    .dynamics(&mut time, move |sum| {
+        sum.neighbors(&space, 1.0, PairMode::Unordered, |hit| {
+            Ok(spring.pair_force(hit.displacement))
+        })
+    })
+    .integrate(RungeKutta4, 1.0)?;
+let plan = Program::declare()
+    .transition(motion)
+    .retain(&kinetic)
+    .prepare(&ExecutionContext::declare())?;
+
+let mut inputs = Inputs::new();
+x.bind(&mut inputs, [1.0, -1.0])?;
+v.bind(&mut inputs, [-1.0, 1.0])?;
+m.bind(&mut inputs, [2.0, 2.0])?;
+time.bind(&mut inputs, 0.0)?;
+let mut run = plan.instantiate(inputs)?;
+run.execute()?;
+assert_eq!(run.observe(x.field())?, [-0.5, 0.5]);
+assert_eq!(run.observe(v.field())?, [-2.0, 2.0]);
+assert_eq!(run.observe(&kinetic)?, 8.0);
+assert_eq!(run.observe(time.field())?, [1.0]);
+```
+
+The [runnable example](../examples/particles.rs) also resumes a checkpoint. The kinetic energy $K=\sum_i m_i (\sum_d v_{i,d}^2)/2$ uses component order within a particle and the fixed sum tree across particles. Use `v.kinetic_energy(&m)?` when positions are unnecessary. The two declarations depend on the same mass and velocity fields. A force measurement from `particles.forces(&time, law)?` uses the current time and fields. An explicit observation creates a force table and an owned flat binary64 result in row-major order. Retain `at_initialization()` for a separate initial measurement.
+
+**Time and restart** · Each prescribed step reads the starting clock, computes the four stage times and proposes the new clock together with motion. An ordered boundary after motion sees the weighted positions, velocities and advanced time. Failure anywhere discards all proposals for that step. Save time, positions, velocities, masses and every other live input and state field with a revision identifying axes, convention, laws and step size.
+
+**Additional inputs** · Use `dynamics_with` to supply extra reads and a [typed workspace](https://github.com/dingyisun0101/staged-compute/blob/d2dc9dbb4e1f32e11fe806e60bfb1545ce695997/docs/CONTRACT.md#per-run-host-workspaces). The per-step callback can validate and order live links once. It consumes the trial with `trial.forces(...)`, which evaluates four stages and produces the private endpoint. The checked workspace sum covers RK4 and the supplied scratch. Use `boundary_with` for a post-motion law that writes a complete candidate velocity table and a model-owned link field. This separate transition can use `ConnectionImpulses::velocities_for` with the same physical view. See the [coupled three-particle test](../tests/particle_motion.rs). These Rust callbacks use the host. A required GPU placement fails during preparation.
+
+**Mass access** · `Particles::masses()` now returns a borrowed `MassValues` view in place of a typed slice. Use `get(i)` or `iter()` for typed values. This lets the same force and impulse laws read native masses and a bound real vector without a per-step copy, a type cast or a second numerical identity.
 
 ## Measuring and advancing the same law
 
@@ -66,7 +125,7 @@ For body forces, read `sum.time()` and `sum.particles()`, then call `sum.add(i, 
 
 ## Per-run storage
 
-With the `chain` feature, a host operation can supply a [workspace declaration](https://github.com/dingyisun0101/staged-compute/blob/412a5f840ddf23ce06754442507a48bc7d9c8270/docs/CONTRACT.md#per-run-host-workspaces). Query the required storage without creating a trial run. The initializer creates a fresh stepper for each host run. The operation borrows it exclusively for each call.
+With the `particles` or `chain` feature, a host operation can supply a [workspace declaration](https://github.com/dingyisun0101/staged-compute/blob/412a5f840ddf23ce06754442507a48bc7d9c8270/docs/CONTRACT.md#per-run-host-workspaces). Query the required storage without creating a trial run. The initializer creates a fresh stepper for each host run. The operation borrows it exclusively for each call.
 
 ```rust
 use staged_physics::{

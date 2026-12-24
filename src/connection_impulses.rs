@@ -145,6 +145,27 @@ impl<const D: usize> ConnectionImpulses<D> {
         before: &[[f64; D]],
         law: impl Fn(ConnectionEvent<'a, D>) -> Result<PairImpulse<D>, ConnectionImpulseError>,
     ) -> Result<&[[f64; D]], ConnectionImpulseError> {
+        self.apply(changes, crate::MassValues::native(masses), before, law)
+    }
+
+    /// Apply the same ordered impulse law to a native or deferred endpoint.
+    /// The mass and velocity tables come from that single validated view.
+    pub fn velocities_for<'a>(
+        &mut self,
+        changes: &ConnectionChanges<'a, D>,
+        particles: crate::Particles<'_, D>,
+        law: impl Fn(ConnectionEvent<'a, D>) -> Result<PairImpulse<D>, ConnectionImpulseError>,
+    ) -> Result<&[[f64; D]], ConnectionImpulseError> {
+        self.apply(changes, particles.masses(), particles.velocities(), law)
+    }
+
+    fn apply<'a>(
+        &mut self,
+        changes: &ConnectionChanges<'a, D>,
+        masses: crate::MassValues<'_>,
+        before: &[[f64; D]],
+        law: impl Fn(ConnectionEvent<'a, D>) -> Result<PairImpulse<D>, ConnectionImpulseError>,
+    ) -> Result<&[[f64; D]], ConnectionImpulseError> {
         if changes.particles != self.buffer.len()
             || masses.len() != changes.particles
             || before.len() != changes.particles
@@ -159,9 +180,10 @@ impl<const D: usize> ConnectionImpulses<D> {
             self.accumulate(b, impulse.second)?;
         }
         for (i, total) in self.buffer.iter_mut().enumerate() {
+            let mass = masses.at(i);
             for (value, &v) in total.iter_mut().zip(&before[i]) {
                 *value = Impulse(*value)
-                    .apply(masses[i], v)
+                    .apply(mass, v)
                     .map_err(|e| ConnectionImpulseError::Motion(i, e))?;
             }
         }
