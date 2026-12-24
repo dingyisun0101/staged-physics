@@ -82,12 +82,8 @@ fn full_chain_and_post_step_impulses_match_every_boundary() -> Test {
             .retain(&initial)
             .retain(&energy);
         if with_jumps {
-            let impulse = chain.impulses(&mut v, &mut jumps, |word| {
-                if word >> 63 == 0 {
-                    -1.0 / 32.0
-                } else {
-                    1.0 / 32.0
-                }
+            let impulse = chain.impulses(&mut v, &mut jumps, 1.0 / 32.0, |word| {
+                word.bit::<63>().select(1.0, -1.0)
             })?;
             program = program.transition(impulse);
         }

@@ -4,6 +4,7 @@ use crate::{
     Baoab, Convention, Displacement, Error, LangevinBath, LinearSpring, Mass, Model, Result,
     RungeKutta4, TimeStep, Velocity,
     compute::{CheckpointSchema, Inputs, Measurement, Transition},
+    math::law::{self, SampleValue, Term},
     math::random::{IndexedEvents, RandomEvent},
     math::{NewObject, Real, ResultIn, Scalar, ThisObject},
 };
@@ -80,9 +81,9 @@ impl<M: Convention> SpringChain<M> {
         schema.field(key, self.coupling.field())
     }
 
-    /// Apply one signed momentum impulse per site at an explicit program
-    /// boundary. The pure law maps the declared sample to momentum units.
-    /// This transition has no effect on displacement or on other purposes.
+    /// Apply a custom dimensionless sample law multiplied by a signed
+    /// momentum scale. Build the expression once. Each site evaluates it
+    /// on one draw at the selected boundary, keeping displacement fixed.
     ///
     /// ```compile_fail
     /// use staged_physics::{Axis,Model,Mass,Dimensional,Stiffness,Velocity,math::random::Purpose};
@@ -90,9 +91,55 @@ impl<M: Convention> SpringChain<M> {
     /// let mut v = Velocity::declare(&model, &Axis::with_length(1).unwrap()).unwrap();
     /// let chain = model.spring_chain(Mass(1.0), Stiffness(1.0)).unwrap();
     /// let mut events = Purpose::named("sign").word(0).events().unwrap();
-    /// chain.impulses(&mut v, &mut events, |_| 0.25).unwrap();
+    /// chain.impulses(&mut v, &mut events, 0.25, |w| w.bit::<63>().select(1.,-1.)).unwrap();
     /// ```
-    pub fn impulses<F, S>(
+    pub fn impulses<F, S, N>(
+        &self,
+        velocity: &mut Velocity<M>,
+        events: &mut IndexedEvents<'_, F>,
+        scale: M::Impulse,
+        build: impl FnOnce(law::Law<S>) -> law::Law<S, N>,
+    ) -> Result<Transition>
+    where
+        F: Fn(RandomEvent) -> S + Copy + Send + Sync + 'static,
+        S: SampleValue,
+        N: Term<S, Value = f64>,
+    {
+        let scale = M::impulse(scale).0;
+        if !scale.is_finite() {
+            return Err(Error::Kernel("invalid impulse scale"));
+        }
+        let law = build(law::Law::input())
+            .finish()
+            .ok_or(Error::Kernel("invalid impulse law"))?;
+        let mass = Mass(self.law.mass);
+        let step = events.transition(&mut velocity.0, "momentum impulse", move |v, sample| {
+            let factor = law
+                .evaluate(sample)
+                .ok_or(Error::Kernel("invalid impulse law result"))?;
+            crate::Impulse(scale * factor)
+                .apply(mass, v)
+                .map_err(|_| Error::Kernel("invalid momentum impulse or velocity"))
+        })?;
+        #[cfg(feature = "cuda")]
+        let step = if let Some(events) = events.cuda(1) {
+            crate::cuda_stage::impulse(
+                step,
+                velocity.field(),
+                events,
+                scale,
+                mass.0,
+                law.cuda_source(),
+            )?
+        } else {
+            step
+        };
+        Ok(step)
+    }
+
+    /// Run an arbitrary host callback that returns momentum in model units.
+    /// A required GPU placement rejects this transition during preparation.
+    pub fn host_impulses<F, S>(
         &self,
         velocity: &mut Velocity<M>,
         events: &mut IndexedEvents<'_, F>,
@@ -136,7 +183,7 @@ impl<M: Convention> SpringChain<M> {
         })?;
         #[cfg(feature = "cuda")]
         let step = if let Some(sampler) = events.cuda(0) {
-            crate::cuda_bath::offer(step, velocity.field(), sampler, bath)?
+            crate::cuda_stage::bath(step, velocity.field(), sampler, bath)?
         } else {
             step
         };
@@ -205,7 +252,7 @@ impl<M: Convention> Dynamics<'_, M> {
             }
         })?;
         #[cfg(feature = "cuda")]
-        let transition = crate::cuda::offer(
+        let transition = crate::cuda_stage::chain(
             transition,
             &self.chain.key,
             (self.x.field(), self.v.field(), self.chain.coupling.field()),
@@ -284,7 +331,7 @@ impl<M: Convention> LangevinDynamics<'_, M> {
         )?;
         #[cfg(feature = "cuda")]
         let transition = if let Some(sampler) = events.cuda(0) {
-            crate::cuda::offer(
+            crate::cuda_stage::chain(
                 transition,
                 &chain.key,
                 (x.field(), v.field(), chain.coupling.field()),

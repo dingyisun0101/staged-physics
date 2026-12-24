@@ -25,4 +25,6 @@ pub use state::{Convention, Dimensional, Dimensionless, Displacement, Model, Vel
 #[cfg(feature = "cuda")]
 mod cuda;
 #[cfg(feature = "cuda")]
-mod cuda_bath;
+mod cuda_local;
+#[cfg(feature = "cuda")]
+mod cuda_stage;

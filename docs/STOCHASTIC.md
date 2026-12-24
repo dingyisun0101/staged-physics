@@ -52,13 +52,21 @@ The [component tests](../tests/forcing.rs) check momentum and energy jumps, cond
 
 ## Scheduled events in the spring chain
 
-The host model can declare a jump, a bath interval or both as separate transitions. A single ordered program publishes all fields and counters together. For one jump per integration step, bind the first event to zero and append the jump after integration. The first event then acts on the velocity at the end of the first interval. For a bath operation, supply its own interval and a registered binary64 standard normal. A fresh event belongs to each invocation of the bath, including each substep if the integrator splits the interval. Reuse the same event sequence for successive substeps of a single bath.
+The model can declare a jump, a bath interval or both as separate transitions. A single ordered program publishes all fields and counters together. For one jump per integration step, bind the first event to zero and append the jump after integration. The first event then acts on the velocity at the end of the first interval. For a bath operation, supply its own interval and a registered binary64 standard normal. A fresh event belongs to each invocation of the bath, including each substep if the integrator splits the interval. Reuse the same event sequence for successive substeps of a single bath.
 
-The [indexed vector operation](https://github.com/dingyisun0101/staged-math/blob/219878eb0d6d2851482c6c08a68ed00bddb25316/docs/RANDOM.md#indexed-vector-transitions) stores a resolved seed and an unsigned 64-bit event number for each sequence. The map is fixed when declaring the program. Bindings select the replicate and starting coordinates for each independent run. Register both event fields in the checkpoint, including when the current amplitude is zero. Preserve the sampling record and include phase order, interval lengths, impulse law and bath parameters in the model identity.
+The [indexed vector operation](https://github.com/dingyisun0101/staged-math/blob/91afd4b62a8a0ccf958b2f965b429d8e66a97514/docs/RANDOM.md#indexed-vector-transitions) stores a resolved seed and an unsigned 64-bit event number for each sequence. The map is fixed when declaring the program. Bindings select the replicate and starting coordinates for each independent run. Register both event fields in the checkpoint, including when the current amplitude is zero. Preserve the sampling record and include phase order, interval lengths, impulse law and bath parameters in the model identity.
 
-For the discrete verification case, the chain has unit mass and tether stiffness, coupling 0.25, time increment 1/64 and three sites. Initially only the first site is displaced by one unit and all velocities are zero. After each RK4 step apply a signed impulse of magnitude 1/32 per site. The high bit of indexed word zero chooses positive for one and negative for zero. This is a test law. Callers supply their own map from the registered sample to signed impulse.
+For the discrete verification case, the chain has unit mass and tether stiffness, coupling 0.25, time increment 1/64 and three sites. Initially only the first site is displaced by one unit and all velocities are zero. After each RK4 step apply a signed impulse of magnitude 1/32 per site. The high bit of indexed word zero chooses positive for one and negative for zero. This is a test law. The caller supplies a typed expression and the impulse scale.
 
 For a separate bath check, choose mass 2, thermal energy 6, relaxation rate twice the natural logarithm of 2 and duration 1/2. Each call halves the incoming velocity and adds 1.5 times a standard normal. Follow it with an impulse of magnitude 1/4, giving a velocity change of magnitude 1/8. Check the bath and impulse purposes independently. This test uses frozen positions to isolate the bath and jump from the conservative integrator.
+
+## Typed impulse laws
+
+Use `chain.impulses(&mut v, &mut events, scale, |sample| expression)`. The closure builds a [typed scalar law](https://github.com/dingyisun0101/staged-math/blob/91afd4b62a8a0ccf958b2f965b429d8e66a97514/docs/CONTRACT.md#typed-scalar-laws) once. Its dimensionless result multiplies the supplied momentum scale. The velocity then changes by that product divided by mass. Supply `Impulse(value)` in dimensional mode and a binary64 value in reduced units. A zero jump preserves the incoming velocity bits. A non-finite scale or expression constant fails at declaration.
+
+For a word, `word.bit::<63>().select(1.0, -1.0)` gives a sign without a numeric conversion. For a binary64 uniform, `u.scalar_multiplication(2.0).scalar_subtraction(1.0)` centers the draw. The sample can be reused in multiple subexpressions without another draw. The selected branch alone is evaluated. Each evaluated arithmetic intermediate must be finite.
+
+The earlier three-argument Rust callback is now `chain.host_impulses(&mut v, &mut events, callback)`. It returns the complete signed impulse directly. An arbitrary Rust callback requires host execution. Include the formula, scale and event schedule in the model revision used for restart. The provider name alone cannot distinguish different formulas.
 
 ## Declaring the two effects
 
@@ -89,9 +97,7 @@ let experiment = ExperimentRng::splitmix64_v1(
     17, [Stream::independent("chain", 0)], [sign.purpose(), normal.purpose()],
 )?;
 let mut jumps = sign.events()?;
-let kick = chain.impulses(&mut v, &mut jumps, |word| {
-    if word >> 63 == 0 { -1.0 / 32.0 } else { 1.0 / 32.0 }
-})?;
+let kick = chain.impulses(&mut v, &mut jumps, 1.0 / 32.0, |word| word.bit::<63>().select(1.0, -1.0))?;
 let driven = Program::declare().transition(evolution).transition(kick);
 jumps.bind(&mut inputs, &experiment, "chain", 0, 0)?;
 let mut run = driven.prepare(&context)?.instantiate(&inputs)?;
@@ -125,9 +131,7 @@ use staged_physics::Baoab;
 let step = chain.dynamics(&mut q, &mut v)?
     .langevin(0.5, 2.0)?
     .integrate(Baoab, 1.0 / 64.0, &mut heat)?;
-let kick = chain.impulses(&mut v, &mut jumps, |word| {
-    if word >> 63 == 0 { -1.0 / 32.0 } else { 1.0 / 32.0 }
-})?;
+let kick = chain.impulses(&mut v, &mut jumps, 1.0 / 32.0, |word| word.bit::<63>().select(1.0, -1.0))?;
 let plan = Program::declare().transition(step).transition(kick).prepare(&context)?;
 let mut combined = plan.instantiate(&inputs)?;
 combined.execute_steps(64)?;
@@ -135,7 +139,7 @@ assert_eq!(combined.observe(heat.next_event())?, [64]);
 assert_eq!(combined.observe(jumps.next_event())?, [64]);
 ```
 
-Omit the second transition to integrate only the Langevin equation. The [mathematical method](https://github.com/dingyisun0101/staged-math/blob/219878eb0d6d2851482c6c08a68ed00bddb25316/docs/CONTRACT.md#baoab-splitting) evaluates the stages in two passes using the two unpublished output fields. Physics supplies the conservative force and prepares the bath coefficients once. There is no per-step allocation of a noise array.
+Omit the second transition to integrate only the Langevin equation. The [mathematical method](https://github.com/dingyisun0101/staged-math/blob/91afd4b62a8a0ccf958b2f965b429d8e66a97514/docs/CONTRACT.md#baoab-splitting) evaluates the stages in two passes using the two unpublished output fields. Physics supplies the conservative force and prepares the bath coefficients once. There is no per-step allocation of a noise array.
 
 The executable uses a fixed experiment and the v2 schema for a same-provider restart. The schema checks the canonical experiment record and both active purposes. Use a fresh directory and compare the full final archives in separate processes.
 
@@ -166,18 +170,28 @@ let thermal_step = chain.dynamics(&mut q, &mut v)?
 let gpu = ExecutionContext::declare().grant_gpu(Projection {
     cpu_ps: 10, gpu_ps: 1, cpu_fixed_ns: 0, gpu_fixed_ns: 0,
 }).select_device(Required(Gpu));
-let plan = Program::declare().transition(thermal_step).prepare(&gpu)?;
-assert_eq!(plan.provider(), "cuda-baoab");
+let mut jump_events = sign.events_for(&experiment, "chain", 0)?;
+let impulse = chain.impulses(&mut v, &mut jump_events, 1.0 / 32.0, |word| {
+    word.bit::<63>().select(1.0, -1.0)
+})?;
+let plan = Program::declare().transition(thermal_step).transition(impulse).prepare(&gpu)?;
+assert_eq!(plan.provider(), "cuda-baoab-impulse");
+jump_events.bind(&mut inputs, &experiment, "chain", 0, 5)?;
 thermal_events.bind(&mut inputs, &experiment, "chain", 0, 0)?;
 let mut thermal_run = plan.instantiate(&inputs)?;
 thermal_run.execute_steps(131)?;
 assert_eq!(thermal_run.observe(thermal_events.next_event())?, [131]);
+assert_eq!(thermal_run.observe(jump_events.next_event())?, [136]);
 ```
 
 A paired normal requires the transform registered for its purpose. A paired CUDA normal therefore requires CUDA. A paired host normal stays on CPU. A compatible replicate may reuse the plan with its own seed and initial event. Both coordinates retain all 64 integer bits. Native host and CUDA normals can differ. For bitwise replay, keep the same transform, hardware and numerical environment.
 
-The [BAOAB provider](../src/cuda.rs) prepares the force, bath, indexed sampler and energy code once. A run captures 64 steps in one graph. Each step reads its current device counter. Only the final kick increments it, after all sites have sampled. The [isolated bath](../src/cuda_bath.rs) takes the same event declaration through `chain.bath_step`. Its [kernel](../src/bath.cu) advances up to 128 independent intervals per site in each launch. The provider supplies the starting coordinate by value and publishes the final coordinate after the batch completes. Both paths reject counter exhaustion before dispatch. A failed batch requires restoring a saved checkpoint.
+The [BAOAB provider](../src/cuda.rs) prepares the force, bath, indexed sampler and energy code once. A run captures 64 steps in one graph. Each step reads its current device counter. Only the final kick increments it, after all sites have sampled. The [isolated bath](../src/cuda_local.rs) takes the same event declaration through `chain.bath_step`. Its [kernel](../src/local.cu) advances up to 128 independent intervals per site in each launch. The provider supplies the starting coordinate by value and publishes the final coordinate after the batch completes. Both paths reject counter exhaustion before dispatch. A failed batch requires restoring a saved checkpoint.
 
-A separate impulse accepts an arbitrary Rust function. There is no resident implementation for that callback. Adding it to a program requires a host-compatible sampler for every transition. Requiring CUDA for such a program fails during preparation.
+The [schedule matcher](../src/cuda_stage.rs) recognizes an impulse alone or immediately after RK4, BAOAB or an isolated bath. A combined schedule needs the same velocity field on both stages and distinct event counters. Each stage must have an eligible device description. Other schedules can use a compatible host implementation. A required device that cannot execute the complete sequence fails preparation.
+
+The [post-step kernel](../src/impulse.cu) runs on the same stream as the chain. A separate one-thread launch increments the jump counter after all sites finish reading it. For local programs one kernel advances both laws in order, with separate seeds and starting events. Neither path transfers the field between the two laws. The [impulse checks](../tests/support/impulse_cuda.rs) compare both clocks and both physical fields to independently evaluated draws and verify a step-19 restart through step 131. They also check an inactive division by zero and an evaluated failure followed by a comparison.
+
+To run the combined example on CUDA, build it with `--features cuda` and supply `--cuda` before each of the `reference`, `save` and `resume` commands above. Use a new checkpoint path. The example records the selected transform in its experiment and rejects a cross-provider restart.
 
 The [hardware checks](../tests/support/baoab_cuda.rs) start at event $2^{55}+3$. They generate normals in an independent CUDA launch and feed them to the native solver. The checks compare all 257 sites after each of 131 steps, then compare entire archives after graph replay and restart. They also exercise a cold bath, automatic placement, an overflowing counter, a non-finite stage and an isolated bath crossing a launch boundary. The W01 timing results apply only to the deterministic workloads.

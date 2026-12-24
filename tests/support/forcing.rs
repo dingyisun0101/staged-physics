@@ -27,12 +27,8 @@ fn rk4_then_impulses_matches_the_discrete_solver_including_restart() -> Test {
     let evolve = chain
         .dynamics(&mut q, &mut v)?
         .integrate(RungeKutta4, 1.0 / 64.0)?;
-    let kick = chain.impulses(&mut v, &mut jumps, |word| {
-        if word >> 63 == 0 {
-            -1.0 / 32.0
-        } else {
-            1.0 / 32.0
-        }
+    let kick = chain.impulses(&mut v, &mut jumps, 1.0 / 32.0, |word| {
+        word.bit::<63>().select(1.0, -1.0)
     })?;
     let program = Program::declare()
         .transition(evolve)
@@ -119,8 +115,8 @@ fn dimensional_bath_and_jump_have_distinct_draws_and_restore_together() -> Test 
         ThermalEnergy(6.0),
         TimeStep(0.5),
     )?;
-    let kick = chain.impulses(&mut v, &mut jumps, |word| {
-        Impulse(if word >> 63 == 0 { -0.25 } else { 0.25 })
+    let kick = chain.impulses(&mut v, &mut jumps, Impulse(0.25), |word| {
+        word.bit::<63>().select(1.0, -1.0)
     })?;
     let plan = Program::declare()
         .transition(bath)
@@ -194,7 +190,7 @@ fn failed_impulse_discards_the_spring_step_and_its_observations() -> Test {
     let evolve = chain
         .dynamics(&mut q, &mut v)?
         .integrate(RungeKutta4, 1.0 / 64.0)?;
-    let kick = chain.impulses(&mut v, &mut jumps, |_| f64::NAN)?;
+    let kick = chain.host_impulses(&mut v, &mut jumps, |_| f64::NAN)?;
     let plan = Program::declare()
         .transition(evolve)
         .transition(kick)
@@ -248,5 +244,61 @@ fn bath_checks_the_sampling_law_and_parameters_at_declaration() -> Test {
             .is_err()
     );
     assert!(chain.bath_step(&mut v, &mut normal, 1.0, 1.0, 0.0).is_err());
+    Ok(())
+}
+
+#[test]
+fn incompatible_stages_cannot_silently_fuse_or_change_the_timeline() -> Test {
+    use staged_physics::compute::{Preferred, Projection};
+    let word = Purpose::named("jump").word(0);
+    let normal = Purpose::named("heat").standard_normal_f64(NormalTransform::Host);
+    let e = ExperimentRng::splitmix64_v1(
+        31,
+        [Stream::independent("test", 0)],
+        [word.purpose(), normal.purpose()],
+    )?;
+    let mut jumps = word.events_for(&e, "test", 0)?;
+    let mut heat = normal.events_for(&e, "test", 0)?;
+    let model = Model::declare(Dimensionless);
+    let axis = Axis::with_length(3)?;
+    let mut q = Displacement::declare(&model, &axis)?;
+    let mut v = Velocity::declare(&model, &axis)?;
+    let mut other = Velocity::declare(&model, &axis)?;
+    let chain = model.spring_chain(1., 1.)?;
+    let ctx = ExecutionContext::declare().grant_gpu(Projection {
+        cpu_ps: 10,
+        gpu_ps: 1,
+        cpu_fixed_ns: 0,
+        gpu_fixed_ns: 0,
+    });
+    let required = ctx.clone().select_device(Required(Gpu));
+    let preferred = ctx.select_device(Preferred(Gpu));
+    let evolve = chain
+        .dynamics(&mut q, &mut v)?
+        .integrate(RungeKutta4, 0.25)?;
+    let wrong = chain.impulses(&mut other, &mut jumps, 0.5, |w| {
+        w.bit::<2>().select(-1., 1.)
+    })?;
+    let reversed = chain.impulses(&mut v, &mut jumps, 0.5, |w| w.bit::<2>().select(-1., 1.))?;
+    let later = chain
+        .dynamics(&mut q, &mut v)?
+        .integrate(RungeKutta4, 0.25)?;
+    let same = chain.bath_step(&mut v, &mut heat, 0.5, 1., 0.125)?;
+    let repeated = chain.impulses(&mut v, &mut heat, 0.25, |z| z)?;
+    let callback = chain.host_impulses(&mut v, &mut jumps, |_| 0.5)?;
+    for p in [
+        Program::declare().transition(evolve).transition(wrong),
+        Program::declare().transition(reversed).transition(later),
+        Program::declare().transition(same).transition(repeated),
+        Program::declare().transition(callback),
+    ] {
+        assert!(matches!(
+            p.prepare(&required),
+            Err(Error::DeviceUnavailable { .. })
+        ));
+        let plan = p.prepare(&preferred)?;
+        assert_eq!(plan.provider(), "host");
+        assert!(!plan.fallbacks().is_empty());
+    }
     Ok(())
 }

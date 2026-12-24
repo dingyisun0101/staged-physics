@@ -4,7 +4,8 @@
 
 use crate::{
     BathStep, Error,
-    compute::{DeviceBindings, DeviceBlock, Field, ReductionKey, Transition},
+    compute::{DeviceBindings, DeviceBlock, DeviceSchedule},
+    cuda_stage::{Chain, Local},
     math::random::CudaEvents,
 };
 use cudarc::{
@@ -42,60 +43,77 @@ pub(super) fn config(n: i32) -> LaunchConfig {
     }
 }
 
-type Create =
-    Arc<dyn Fn(&[f64], &[f64], f64, Option<(u64, u64)>) -> crate::Result<Gpu> + Send + Sync>;
+type Event = Option<(u64, u64)>;
+type Create = Arc<dyn Fn(&[f64], &[f64], f64, Event, Event) -> crate::Result<Gpu> + Send + Sync>;
 
-/// Offer the complete chain only when the declared sampler allows it.
+/// Offer a complete chain with an optional post-step momentum impulse.
 pub(super) fn offer(
-    transition: Transition,
-    key: &ReductionKey<f64>,
-    (x, v, c): (&Field<f64>, &Field<f64>, &Field<f64>),
-    (mass, tether, dt): (f64, f64, f64),
-    thermal: Option<(CudaEvents<'_>, BathStep)>,
-) -> crate::Result<Transition> {
+    schedule: &mut DeviceSchedule<'_>,
+    chain: &Chain,
+    jump: Option<&Local>,
+) -> crate::Result<()> {
+    let (x, v, c) = (chain.x.field(), chain.v.field(), chain.coupling.field());
     let n = x.shape()[0];
     if n > MAX_LENGTH {
-        return Ok(transition);
+        return Ok(());
     }
-    let (name, bytes) = if thermal.is_some() {
-        (
-            "cuda-baoab",
-            storage(n)?
-                .checked_add(size_of::<u64>())
-                .ok_or(Error::SizeOverflow)?,
-        )
-    } else {
-        ("cuda-rk4", storage(n)?)
+    let (mass, tether, dt) = chain.parameters;
+    let thermal = chain.thermal.as_ref();
+    let name = match (thermal.is_some(), jump.is_some()) {
+        (true, true) => "cuda-baoab-impulse",
+        (true, false) => "cuda-baoab",
+        (false, true) => "cuda-rk4-impulse",
+        (false, false) => "cuda-rk4",
     };
+    let clocks = usize::from(thermal.is_some()) + usize::from(jump.is_some());
+    let bytes = storage(n)?
+        .checked_add(clocks * size_of::<u64>())
+        .ok_or(Error::SizeOverflow)?;
     let mut fields = DeviceBindings::<Gpu>::new(name, n, bytes);
     let q = fields.state(x, [n], |g| g.read(&g.q))?;
     let u = fields.state(v, [n], |g| g.read(&g.v))?;
     let coupling = fields.input(c, [])?;
-    fields.reduction(key, (x, v, c), Gpu::reduce)?;
+    fields.reduction(&chain.energy, (x, v, c), Gpu::reduce)?;
     let (bath, clock) = if let Some((events, rule)) = thermal {
         let clock = events.register(&mut fields, Gpu::clock)?;
         (
-            Some(bath_source(&events, rule, crate::math::BAOAB_CUDA)),
+            Some(bath_source(events, *rule, crate::math::BAOAB_CUDA)),
             Some(clock),
         )
     } else {
         (None, None)
     };
-    transition.with_device_block(
+    let (post, impulse) = if let Some(j) = jump {
+        let keys = j.events.register(&mut fields, Gpu::jump_clock)?;
+        (Some(j.source.clone()), Some(keys))
+    } else {
+        (None, None)
+    };
+    schedule.offer(
         fields,
-        move || compile(mass, tether, dt, bath.as_deref()).map_err(provider),
+        move || compile(mass, tether, dt, bath.as_deref(), post.as_deref()).map_err(provider),
         move |create, data| {
             let event = match &clock {
                 Some((seed, tick)) => Some((data.get(seed)?[0], data.get(tick)?[0])),
                 None => None,
             };
-            create(data.get(&q)?, data.get(&u)?, data.get(&coupling)?[0], event)
+            let post = match &impulse {
+                Some((seed, tick)) => Some((data.get(seed)?[0], data.get(tick)?[0])),
+                None => None,
+            };
+            create(
+                data.get(&q)?,
+                data.get(&u)?,
+                data.get(&coupling)?[0],
+                event,
+                post,
+            )
         },
     )
 }
 
 /// Both integrators use the same prepared coefficients and sampler.
-pub(super) fn bath_source(events: &CudaEvents<'_>, bath: BathStep, kernel: &str) -> String {
+pub(super) fn bath_source(events: &CudaEvents, bath: BathStep, kernel: &str) -> String {
     let (decay, scale) = bath.coefficients();
     format!(
         "{}\n{}\n__device__ __forceinline__ double bath(double u,double z) {{\n\
@@ -135,13 +153,35 @@ pub(super) fn load(source: String) -> Result<(Arc<CudaContext>, Arc<CudaModule>)
 }
 
 /// Compile once for the granted device. Only trusted, versioned kernels enter NVRTC.
-fn compile(mass: f64, tether: f64, dt: f64, bath: Option<&str>) -> Result<Create> {
-    let source = format!(
+fn compile(
+    mass: f64,
+    tether: f64,
+    dt: f64,
+    bath: Option<&str>,
+    post: Option<&str>,
+) -> Result<Create> {
+    let mut source = format!(
         "#define MASS {mass:.17e}\n#define TETHER {tether:.17e}\n{}\n{}",
         include_str!("law.cu"),
         bath.unwrap_or(crate::math::RK4_CUDA)
     );
+    if let Some(law) = post {
+        source.push('\n');
+        if bath.is_none() {
+            source.push_str(crate::math::random::INDEXED_CUDA);
+        }
+        source.push_str(law);
+        source.push_str(include_str!("impulse.cu"));
+    }
     let (ctx, module) = load(source)?;
+    let impulse = if post.is_some() {
+        Some((
+            module.load_function("impulse")?,
+            module.load_function("advance_jump")?,
+        ))
+    } else {
+        None
+    };
     let (step, kick) = if bath.is_some() {
         (
             module.load_function("baoa")?,
@@ -152,13 +192,24 @@ fn compile(mass: f64, tether: f64, dt: f64, bath: Option<&str>) -> Result<Create
     };
     let energy = module.load_function("energy")?;
     let total = module.load_function("total")?;
-    Ok(Arc::new(move |q, v, c, event| {
+    Ok(Arc::new(move |q, v, c, event, post| {
         let create = || -> Result<Gpu> {
             let stream = ctx.new_stream()?;
             let n = i32::try_from(q.len())?;
             let blocks = q.len().div_ceil(256);
             let mut gpu = Gpu {
                 graph: None,
+                jump: match (&impulse, post) {
+                    (Some((apply, increment)), Some((seed, tick))) => Some(Jump {
+                        apply: apply.clone(),
+                        increment: increment.clone(),
+                        seed,
+                        next: stream.clone_htod(&[tick])?,
+                        remaining: u64::MAX - tick,
+                    }),
+                    (None, None) => None,
+                    _ => return Err("incompatible impulse fields".into()),
+                },
                 bath: match (&kick, event) {
                     (Some(kick), Some((seed, tick))) => Some(Thermal {
                         kick: kick.clone(),
@@ -215,10 +266,20 @@ struct Thermal {
     remaining: u64,
 }
 
+/// The impulse has its own sampler, coordinate and exhaustion bound.
+struct Jump {
+    apply: CudaFunction,
+    increment: CudaFunction,
+    seed: u64,
+    next: CudaSlice<u64>,
+    remaining: u64,
+}
+
 /// Drop the graph before its functions and buffers. All reads synchronize this stream.
 struct Gpu {
     graph: Option<CudaGraph>,
     bath: Option<Thermal>,
+    jump: Option<Jump>,
     step: CudaFunction,
     energy: CudaFunction,
     total: CudaFunction,
@@ -285,6 +346,29 @@ impl Gpu {
                     .launch(LaunchConfig {
                         grid_dim: (u32::try_from(self.n)?.div_ceil(254), 1, 1),
                         ..config(self.n)
+                    })?;
+            }
+        }
+        if let Some(jump) = &mut self.jump {
+            // SAFETY: the first kernel owns one element of the n-element
+            // velocity output per active lane. The subsequent one-thread
+            // launch mutates the single u64 only after all reads complete.
+            unsafe {
+                self.stream
+                    .launch_builder(&jump.apply)
+                    .arg(&mut self.next_v)
+                    .arg(&self.n)
+                    .arg(&jump.seed)
+                    .arg(&jump.next)
+                    .arg(&mut self.failed)
+                    .launch(config(self.n))?;
+                self.stream
+                    .launch_builder(&jump.increment)
+                    .arg(&mut jump.next)
+                    .launch(LaunchConfig {
+                        grid_dim: (1, 1, 1),
+                        block_dim: (1, 1, 1),
+                        shared_mem_bytes: 0,
                     })?;
             }
         }
@@ -355,12 +439,17 @@ impl Gpu {
 
 impl DeviceBlock for Gpu {
     fn advance(&mut self, count: u64) -> crate::Result<()> {
-        if self.bath.as_ref().is_some_and(|b| count > b.remaining) {
+        if self.bath.as_ref().is_some_and(|b| count > b.remaining)
+            || self.jump.as_ref().is_some_and(|j| count > j.remaining)
+        {
             return Err(Error::StepOverflow);
         }
         self.execute(count).map_err(provider)?;
         if let Some(bath) = &mut self.bath {
             bath.remaining -= count;
+        }
+        if let Some(jump) = &mut self.jump {
+            jump.remaining -= count;
         }
         Ok(())
     }
@@ -368,14 +457,21 @@ impl DeviceBlock for Gpu {
 impl Gpu {
     fn clock(&self) -> crate::Result<u64> {
         let bath = self.bath.as_ref().ok_or(Error::IncompatibleProvider)?;
+        self.read_clock(&bath.next, bath.remaining)
+    }
+    fn jump_clock(&self) -> crate::Result<u64> {
+        let jump = self.jump.as_ref().ok_or(Error::IncompatibleProvider)?;
+        self.read_clock(&jump.next, jump.remaining)
+    }
+    fn read_clock(&self, next: &CudaSlice<u64>, remaining: u64) -> crate::Result<u64> {
         let value = self
             .stream
-            .clone_dtoh(&bath.next)
+            .clone_dtoh(next)
             .map_err(|e| Error::Provider(e.to_string()))?;
         self.stream
             .synchronize()
             .map_err(|e| Error::Provider(e.to_string()))?;
-        if value[0] != u64::MAX - bath.remaining {
+        if value[0] != u64::MAX - remaining {
             return Err(Error::Kernel("event coordinate mismatch"));
         }
         Ok(value[0])

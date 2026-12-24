@@ -12,6 +12,8 @@ use staged_math::random::{
 
 #[path = "support/baoab_cuda.rs"]
 mod baoab;
+#[path = "support/impulse_cuda.rs"]
+mod impulse;
 #[path = "support/indexed_migration.rs"]
 mod migration;
 

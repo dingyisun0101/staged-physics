@@ -10,11 +10,11 @@ use staged_physics::{
     math::random::{ExperimentRng, NormalTransform, Purpose, Stream},
 };
 type Test = Result<(), Box<dyn std::error::Error>>;
-const N: usize = 257;
-const STEPS: usize = 131;
-const FIRST: u64 = (1 << 55) + 3;
-const DT: f64 = 1. / 32.;
-const C: f64 = 0.25;
+pub(super) const N: usize = 257;
+pub(super) const STEPS: usize = 131;
+pub(super) const FIRST: u64 = (1 << 55) + 3;
+pub(super) const DT: f64 = 1. / 32.;
+pub(super) const C: f64 = 0.25;
 
 const DRAW: &str = r#"
 using namespace staged_random_v1;
@@ -24,7 +24,7 @@ extern "C" __global__ void draws(U64 seed, U64 first, unsigned int n, unsigned i
     output[i]=sample_0(seed,first+static_cast<U64>(i/n),static_cast<U64>(i%n),0ULL);
 }
 "#;
-fn normals(source: &str, seed: u64) -> Result<Vec<f64>, Box<dyn std::error::Error>> {
+pub(super) fn normals(source: &str, seed: u64) -> Result<Vec<f64>, Box<dyn std::error::Error>> {
     let ctx = CudaContext::new(0)?;
     let function = ctx
         .load_module(compile(&ctx, &format!("{source}\n{DRAW}"))?)?
@@ -48,7 +48,7 @@ fn normals(source: &str, seed: u64) -> Result<Vec<f64>, Box<dyn std::error::Erro
     }
     Ok(queue.clone_dtoh(&out)?)
 }
-fn context() -> ExecutionContext {
+pub(super) fn context() -> ExecutionContext {
     ExecutionContext::declare().grant_gpu(Projection {
         cpu_ps: 10,
         gpu_ps: 1,
@@ -56,7 +56,7 @@ fn context() -> ExecutionContext {
         gpu_fixed_ns: 0,
     })
 }
-fn bits(values: &[f64]) -> Vec<u64> {
+pub(super) fn bits(values: &[f64]) -> Vec<u64> {
     values.iter().map(|v| v.to_bits()).collect()
 }
 
