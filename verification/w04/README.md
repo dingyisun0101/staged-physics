@@ -1,4 +1,4 @@
-# W04 · Particle interactions on the host
+# W04 · Particle interactions
 
 The geometry check moves three particles. The connection checks cover individual lifetimes and competition between pairs. Run them from the physics repository with the `chain` and `particles` features for their respective host declarations.
 
@@ -22,6 +22,30 @@ Particle 0 starts at $(0.5,0.5)$ and moves two units along the first axis each s
 | 3 | None | None |
 
 The periodic measurement initially finds a neighbor across both faces without changing the stored coordinates. At every boundary the native indexed search reuses one workspace across both geometries. Its pair set and all force components must match the independently declared direct loop. The index runs on observed positions in this check.
+
+## CPU and CUDA cutoff comparison
+
+**Result** · Substituting CUDA `hypot` for the host operation changes neighbor membership for identical inputs on this configuration. The [diagnostic](../../tests/particle_cutoff_cuda.rs) compares the two library calls. Passing its internal checks verifies the reference and comparison procedure. The two implementations failed the requirement for interchangeable pair selection. No particle GPU provider is enabled by this test.
+
+For the displacement $(1,5)$ use the nearest binary64 value to $\sqrt{26}$ as the inclusive radius, `5.0990195135927845`. The host returned `0x401465655f122ff6` and included the pair. CUDA returned `0x401465655f122ff7` and excluded it. A changed pair can change a force, an accepted formation or a later lifetime ID. A tolerance on distance cannot repair a different decision.
+
+The inputs are all ordered coordinate combinations $(x,y)$ with $x,y$ integers from 1 through 64. Compute an independent rounded distance for each point before calling either implementation. Let $e=\lfloor\log_2(x^2+y^2)/2\rfloor$, $N=(x^2+y^2)2^{2(52-e)}$ and $q=\lfloor\sqrt{N}\rfloor$. The rounded significand is $q+1$ if $N-q^2>q$ and $q$ otherwise. All these operations use integers. An exact tie is impossible here. The reference also agrees with the square root of the exact integer sum for every input. Squaring arbitrary floating-point coordinates this way could overflow or underflow.
+
+Test each radius independently with the host's unordered search and a device-side inclusive comparison. Both compute the two-dimensional length by folding `hypot` from zero in component order. The same CUDA program ran with 128 and 256 threads per block and reproduced every distance and decision.
+
+| Radius for each displacement | CPU and CUDA decisions that differ out of 4,096 |
+| --- | ---: |
+| Immediately below the rounded reference | 598 |
+| Rounded reference | 601 |
+| Immediately above the rounded reference | 0 |
+
+The distance bits differed for 1,199 points. Compared with the integer reference, 10 host results and 1,201 CUDA results differed. These counts describe deliberately chosen values at and around the cutoff. They give no estimate of disagreement frequency in a simulation.
+
+This check used Rust 1.100.1 in release mode, an i9-13900KF with glibc 2.43, an RTX 4090 and NVRTC 12.4 targeting `compute_89`. Fused multiply-add contraction and flushing subnormals to zero were disabled in the NVRTC options. It covers open two-dimensional integer displacements only. It does not establish periodic image agreement, trajectory replay or performance.
+
+```sh
+python3 tools/limited_run.py --record target/w04-cutoff.json -- cargo test --release --locked --all-features --test particle_cutoff_cuda -- --include-ignored --nocapture
+```
 
 ## Independent directions
 
