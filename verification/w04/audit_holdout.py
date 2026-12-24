@@ -56,16 +56,24 @@ def placements(data):
     family = data["family"]
     costs = data["projection"]
     cpu, gpu, cf, gf = costs[:4]
-    native = holdout.strategies(family)[:3]
-    for n, steps in holdout.SIZES.items():
+
+    def project(n):
+        if family == "network":
+            return network.projections(n, costs)
+        return [cpu*n*n + cf*1000, gpu*n*n + gf*1000]
+
+    return placement_rows(data, holdout.SIZES, project)
+
+
+def placement_rows(data, sizes, project):
+    native = holdout.strategies(data["family"])[:3]
+    for n, steps in sizes.items():
         case = data["results"][str(n)]
         times = case["median_ns"]
         fastest = min(native, key=lambda j: times[j][1])
         choice = next(r["provider"] for r in data["runs"]
                       if r["n"] == n and r["job"] == "automatic" and r["round"] > 0)
-        projected = (network.projections(n, costs) if family == "network" else
-                     [cpu*n*n + cf*1000, gpu*n*n + gf*1000])
-        host, device = (ps*steps/1e9 for ps in projected)
+        host, device = (ps*steps/1e9 for ps in project(n))
         ratios = case["recurring_ratios"]
         worst = max(Fraction(r["upper"]) for r in ratios.values())
         status = "Pass" if all(r["pass"] for r in ratios.values()) else "Unqualified"

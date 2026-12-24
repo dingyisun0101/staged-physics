@@ -1,5 +1,7 @@
 # W04 · Validation of multi-point cost profiles
 
+The [results and offline replay](../../docs/W04-PROFILE-RESULTS.md) include all 60 paired comparisons and the separate setup and completion times.
+
 ## Calibration
 
 Use the [previous seven-size comparison](../../docs/W04-HOLDOUT-RESULTS.md) solely for training. Keep that campaign and its conclusion intact. The [profile builder](profiles.py) verifies the archived receipts and their hashes and reconstructs the two committed tables for [radial motion](profiles/radial.json) and [persistent springs](profiles/network.json). Each point contains the provider's work items ($n^2$), indexed CPU picoseconds per step and resident picoseconds per step. Divide each native median recurring duration by 128 steps and round to whole picoseconds with halves upward.
@@ -20,7 +22,7 @@ Use the [previous procedure](HOLDOUT.md) with 128 steps, observations every 16 s
 
 ## Reproduction
 
-Start from a clean checkout of the measured physics revision with NVRTC 12.4 and cached locked dependencies. Use a new target directory. Each collector rejects existing output directories and checks the frozen costs and training environment before running.
+Start from a clean checkout of the [measured physics revision](https://github.com/dingyisun0101/staged-physics/tree/aab10d46e41c1145231cc6d468b1bae486c9f9f2) with NVRTC 12.4 and cached locked dependencies. Use a new target directory. Each collector rejects existing output directories and checks the frozen costs and training environment before running.
 
 ```bash
 set -e

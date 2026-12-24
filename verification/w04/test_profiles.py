@@ -1,6 +1,9 @@
 """Independent checks on frozen costs and validation inputs."""
+from copy import deepcopy
 import unittest
 
+import audit_profiles as audit
+from audit import read
 import holdout
 import network
 import profiles as p
@@ -37,6 +40,32 @@ class Profiles(unittest.TestCase):
                             dict(projected_ps=[pair[0], pair[1]+1])]:
                 with self.assertRaises(ValueError):
                     p.check(data, {**row, **changed}, key, "digest")
+
+    def test_archived_trials(self):
+        for family in p.SEEDS:
+            data = audit.audit(family)
+            limits = read(audit.ROOT / family / "limits.json")
+            self.assertEqual(len(list(audit.placements(data))), len(p.SIZES))
+            for fault in ("source", "measurement", "cost", "point", "seed", "result"):
+                with self.subTest(family=family, fault=fault):
+                    bad = deepcopy(data)
+                    if fault == "source":
+                        bad["profile"]["training_sha256"] = ""
+                    elif fault == "measurement":
+                        bad["runs"].pop()
+                    elif fault == "cost":
+                        row = next(r for r in bad["runs"]
+                                   if r["job"] == "automatic" and r["round"] > 0)
+                        row["projected_ps"][1] += 1
+                    elif fault == "point":
+                        bad["profile"]["points"][0][1] += 1
+                    elif fault == "seed":
+                        bad["seed"] += 1
+                    else:
+                        row = bad["results"]["56"]["recurring_ratios"]["automatic/indexed"]
+                        row["pass"] = not row["pass"]
+                    with self.assertRaises(ValueError):
+                        audit.verify(family, bad, limits)
 
 
 if __name__ == "__main__":

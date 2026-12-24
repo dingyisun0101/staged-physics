@@ -117,6 +117,28 @@ The [correctness checks](../verification/w04/README.md#resident-radial-motion) c
 
 Validate placement near the predicted switch on independent sizes. With the graph costs fitted at 64 and 512 particles, [Automatic chose CUDA](W04-HOLDOUT-RESULTS.md#radial-motion) at 68, 84 and 88 while indexed CPU still had the lowest recurring median. CUDA was faster at 128 on the tested machine. These samples leave the exact switch unresolved.
 
+## Device cost profiles
+
+For a measured workload, pass a [cost profile](https://github.com/dingyisun0101/staged-compute/blob/274eccffbcd0ebd500a2a8b11142d29f0ff930bc/docs/CONTRACT.md#device-cost-profiles) in the execution context. Both particle providers declare $n^2$ work items. Each point supplies total recurring picoseconds per step, including the amortized observations. This example uses two adjacent entries from the [radial table](../verification/w04/profiles/radial.json) for the interval from 88 to 128 particles on the measured machine.
+
+```rust
+use staged_physics::compute::{Automatic, CostPoint, CostProfile, ExecutionContext, Gpu};
+
+let profile = CostProfile::new(Gpu, "cuda-particle-rk4", [
+    CostPoint { items: 88 * 88, cpu_step_ps: 639_933_313, gpu_step_ps: 773_210_523 },
+    CostPoint { items: 128 * 128, cpu_step_ps: 1_378_074_883, gpu_step_ps: 1_238_816_984 },
+])?;
+let context = ExecutionContext::declare()
+    .grant_gpu_profile(profile)
+    .select_device(Automatic);
+```
+
+Prepare the same program with this context. The planner interpolates once using the two neighboring points. Inspect `plan.projected_costs()` for the CPU and resident estimates. When a cost comparison is necessary, a different provider, placement class or a size outside the profile returns `MissingCostEvidence`. Keep the existing `grant_gpu(Projection)` for workloads with a known linear cost.
+
+For persistent springs use `Mixed`, provider `"cuda-rk4-host-connections"` and the [network table](../verification/w04/profiles/network.json) with its separate `with_transfer_cost` prices. Include host selection in the resident time and remove the charge for observed transfers before constructing the profile. Compute adds the declared exchange bound after interpolation.
+
+The [validation](W04-PROFILE-RESULTS.md) uses seven calibration points per model and ten new sizes on a single caller and an RTX 4090. The tables are specific to that environment, numerical law, input family and observation cadence. Collect new evidence when those conditions change.
+
 ## Persistent spring networks
 
 A [spring network](../src/network.rs) combines the radial force with a second zero-rest-length linear spring for each live connection. It follows the [boundary and identity rules](CONNECTIONS.md) in the same physical convention as the particle fields. The initial connections and the last issued ID are inputs. This declaration uses deterministic thresholds, unordered endpoints and nearest images. Use the existing host callbacks for continuous images, arbitrary event predicates, paired draws or directed site limits.

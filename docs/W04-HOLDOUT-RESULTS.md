@@ -2,6 +2,8 @@
 
 **Automatic met the 10% recurring overhead limit in 10 of 14 cases.** In the other four it switched away from indexed CPU too early. Radial motion missed at 68, 84 and 88 particles. The spring network missed at 88. The largest paired median slowdown was 56.73% for 68-particle radial motion. The two-point calibration leaves Automatic unqualified across this range.
 
+A [follow-up comparison](W04-PROFILE-RESULTS.md) used these seven sizes for training and tested a multi-point profile at ten fresh sizes per model. It passed all 60 recurring comparisons on that separate set.
+
 ## Placement and recurring costs
 
 All times here cover 128 steps with a synchronized observation every 16 steps. The two projections come from the [original calibration](W04-GRAPH-RESULTS.md) at 64 and 512 particles. The [protocol](../verification/w04/HOLDOUT.md) fixed the models, seven new sizes, 19 paired rounds, run order and acceptance rule before collection. No holdout measurement entered either projection.
