@@ -1,5 +1,5 @@
-//! A small checkpointable host fixture. Motion uses fixed scratch and the
-//! boundary shares a pool between live links and possible formation rows.
+//! A checkpointable host fixture. Motion and the following boundary can
+//! share managed rows while their fixed workspaces remain independent.
 #![cfg(feature = "particles")]
 
 use staged_physics::{
@@ -28,24 +28,16 @@ struct Fixture {
 const PAIRS: usize = 3;
 const RULE: FormationRule = FormationRule::MaximumCardinality;
 
-fn table<T>() -> Result<Vec<T>> {
-    let mut values = Vec::new();
-    values
-        .try_reserve_exact(PAIRS)
-        .map_err(|_| Error::AllocationFailed)?;
-    Ok(values)
-}
-
 struct Motion {
-    rows: Vec<Connection<1>>,
     order: ConnectionOrder,
     search: Option<PairWorkspace>,
 }
 
 impl Motion {
-    fn bytes(indexed: bool) -> usize {
-        size_of::<[Connection<1>; PAIRS]>()
-            + ConnectionOrder::storage_bytes(PAIRS).unwrap()
+    const ROW_BYTES: usize = size_of::<[Connection<1>; PAIRS]>();
+
+    fn fixed_bytes(indexed: bool) -> usize {
+        ConnectionOrder::storage_bytes(PAIRS).unwrap()
             + if indexed {
                 PairWorkspace::storage_bytes(3).unwrap()
             } else {
@@ -53,10 +45,9 @@ impl Motion {
             }
     }
 
-    fn workspace(indexed: bool) -> Workspace<Self> {
-        Workspace::new(Self::bytes(indexed), move || {
+    fn workspace(indexed: bool) -> Result<Workspace<(Self, ScratchPool)>> {
+        Workspace::new(Self::fixed_bytes(indexed), move || {
             Ok(Self {
-                rows: table()?,
                 order: ConnectionOrder::bounded(PAIRS).map_err(|_| Error::AllocationFailed)?,
                 search: indexed
                     .then(|| PairWorkspace::new(3))
@@ -64,6 +55,7 @@ impl Motion {
                     .map_err(|_| Error::AllocationFailed)?,
             })
         })
+        .zip(ScratchPool::workspace(Self::ROW_BYTES))
     }
 }
 
@@ -107,10 +99,16 @@ fn links(pairs: [Pair; PAIRS], ids: &[u64]) -> impl Iterator<Item = Connection<1
 
 impl Fixture {
     fn new(indexed: bool, reverse: bool, issued: u64) -> Result<Self> {
-        Self::with_pool(indexed, reverse, issued, Boundary::row_bytes())
+        Self::with_pool(indexed, reverse, issued, Boundary::row_bytes(), 0)
     }
 
-    fn with_pool(indexed: bool, reverse: bool, issued: u64, pool_bytes: usize) -> Result<Self> {
+    fn with_pool(
+        indexed: bool,
+        reverse: bool,
+        issued: u64,
+        pool_bytes: usize,
+        extra: usize,
+    ) -> Result<Self> {
         let space = CartesianSpace::<1>::open().unwrap();
         let pairs = [(0, 1), (1, 2), (0, 2)].map(|(a, b)| PairMode::Unordered.pair(a, b).unwrap());
         let spring = LinearSpring::new(3.0).unwrap();
@@ -127,20 +125,18 @@ impl Fixture {
             .dynamics_with(
                 &mut time,
                 &ids,
-                Motion::workspace(indexed),
-                move |trial, old, work| {
-                    let Motion {
-                        rows,
-                        order,
-                        search,
-                    } = work;
-                    rows.clear();
-                    rows.extend(links(pairs, old));
+                Motion::workspace(indexed)?,
+                move |trial, old, (work, pool)| {
+                    let Motion { order, search } = work;
+                    let mut rows = pool.table::<Connection<1>>(links(pairs, old).count())?;
+                    for row in links(pairs, old) {
+                        rows.push(row)?;
+                    }
                     if reverse {
                         rows.reverse();
                     }
                     let active = order
-                        .by_id(rows)
+                        .by_id(&rows)
                         .map_err(|_| Error::Kernel("connection IDs"))?;
                     trial.forces(|sum| {
                         if let Some(index) = search {
@@ -231,15 +227,23 @@ impl Fixture {
         )?;
         let program = Program::declare().transition(motion).transition(boundary);
         // 112 input bytes plus 56 each for motion with time and the boundary.
-        let bytes = 224
+        let fixed = 224
             + ParticleRk4::<1>::storage_bytes(3).unwrap()
-            + Motion::bytes(indexed)
-            + Boundary::fixed_bytes()
-            + pool_bytes;
-        assert!(
-            matches!(program.prepare(&ExecutionContext::declare().memory_limit(bytes-1)),
-            Err(Error::MemoryLimit{required,..}) if required == bytes)
+            + Motion::fixed_bytes(indexed)
+            + Boundary::fixed_bytes();
+        let minimum = fixed + Motion::ROW_BYTES.max(pool_bytes);
+        let separate = fixed + Motion::ROW_BYTES + pool_bytes;
+        assert_eq!(
+            program
+                .prepare(&ExecutionContext::declare())?
+                .storage_bytes(),
+            separate
         );
+        assert!(
+            matches!(program.prepare(&ExecutionContext::declare().memory_limit(minimum-1)),
+            Err(Error::MemoryLimit{required,..}) if required == minimum)
+        );
+        let bytes = minimum + extra;
         let plan = program.prepare(&ExecutionContext::declare().memory_limit(bytes))?;
         assert_eq!(plan.storage_bytes(), bytes);
         let schema_for = |name: &str, revision| -> Result<CheckpointSchema> {
@@ -290,7 +294,8 @@ fn coupled_springs_selection_and_impulses_match_the_rational_reference() -> Resu
         indexed.bytes - direct.bytes,
         PairWorkspace::storage_bytes(3).unwrap()
     );
-    let mut batch = Fixture::new(true, false, 0)?;
+    let mut batch = Fixture::with_pool(true, false, 0, Boundary::row_bytes(), Motion::ROW_BYTES)?;
+    assert_eq!(batch.bytes - indexed.bytes, Motion::ROW_BYTES);
     batch.run.execute_steps(3)?;
     // Derived in verification/w04/particle_reference.py from a single
     // signed coordinate. No spatial search, matching or table machinery.
@@ -322,6 +327,25 @@ fn coupled_springs_selection_and_impulses_match_the_rational_reference() -> Resu
 }
 
 #[test]
+fn cache_grant_can_change_on_checkpoint_import() -> Result<()> {
+    let private = || Fixture::with_pool(true, false, 0, Boundary::row_bytes(), Motion::ROW_BYTES);
+    let shared = || Fixture::new(true, false, 0);
+    for (mut source, mut target) in [(private()?, shared()?), (shared()?, private()?)] {
+        println!(
+            "Indexed host grant in bytes, {} to {}",
+            source.bytes, target.bytes
+        );
+        source.run.execute_steps(2)?;
+        target.run = target.schema.import(&source.bytes()?)?.into_run()?;
+        source.run.execute()?;
+        target.run.execute()?;
+        assert_eq!(target.run.observe(&target.ids)?, [0, 0, 0, 2]);
+        assert_eq!(target.bytes()?, source.bytes()?);
+    }
+    Ok(())
+}
+
+#[test]
 fn failed_assignment_rolls_back_weighted_motion_and_impulses() -> Result<()> {
     let mut fixture = Fixture::new(true, true, u64::MAX - 1)?;
     let before = fixture.bytes()?;
@@ -338,7 +362,7 @@ fn failed_assignment_rolls_back_weighted_motion_and_impulses() -> Result<()> {
 fn a_short_table_cannot_change_membership_or_publish_motion() -> Result<()> {
     let full = size_of::<[FormationCandidate; PAIRS]>();
     assert!(Boundary::row_bytes() < size_of::<[Connection<1>; PAIRS]>() + full);
-    let mut fixture = Fixture::with_pool(false, false, 0, full - 1)?;
+    let mut fixture = Fixture::with_pool(false, false, 0, full - 1, 0)?;
     let before = fixture.bytes()?;
     for _ in 0..2 {
         assert!(matches!(fixture.run.execute(),
