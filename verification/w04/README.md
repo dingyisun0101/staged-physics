@@ -3,7 +3,7 @@
 The geometry check moves three particles. The connection checks cover individual lifetimes and competition between pairs. Run them from the physics repository with the `chain` feature, which enables the math and compute dependencies used by the tests.
 
 ```sh
-python3 tools/limited_run.py --record target/w04-host.json -- cargo test --release --locked --features chain --test particle_geometry --test connection_identity --test connection_boundary --test connection_images --test pair_direction --test connection_capacity --test formation_selection --test connection_trials
+python3 tools/limited_run.py --record target/w04-host.json -- cargo test --release --locked --features chain --test particle_geometry --test connection_identity --test connection_boundary --test connection_images --test pair_direction --test connection_capacity --test formation_selection --test connection_trials --test paired_connections
 python3 tools/limited_run.py --record target/w04-reference.json -- python3 verification/w04/trial_reference.py
 ```
 
@@ -79,6 +79,24 @@ The [host transition](../../tests/formation_selection.rs) starts with ID 17 on B
 | 16 | 27 | Empty | 26 |
 
 Check every boundary against the reference. After three checks, restore the experiment and import the checkpoint into a fresh plan with both live and proposed rows reversed. Every subsequent archive must match ordinary stepping, and the last must also match a single 16-step batch. The fixture rejects a changed seed. A second-winner ID failure on retry and an exhausted boundary counter each preserve the preceding archive. These checks establish fixed-configuration host replay for the fixture. They do not measure rates, long-run distributions, CUDA execution or sustained cost.
+
+## Paired lifetimes
+
+The [paired replay test](../../tests/paired_connections.rs) compares A and B in group `test` with root 71 and replicate zero. Both runs start at boundary 10 with 17 IDs issued. Only B forms CD. Both then form AB, with different local IDs and a [shared experimental key](../../docs/CONNECTIONS.md#pairing-lifetimes-across-cases). The table gives each active link as (local ID, pairing key).
+
+| Boundary just evaluated | AB in A | AB in B | CD in B |
+| --- | --- | --- | --- |
+| 10 | Empty | Empty | (18, 7) |
+| 11 | (18, 9) | (19, 9) | (18, 7) |
+| 12 | Empty | Empty | (18, 7) |
+| 13 | (19, 10) | (20, 10) | (18, 7) |
+| 14 | Empty | Empty | (18, 7) |
+
+Breakage is tested at boundaries 12 and 14 with probability 1/2. The [integer reference](trial_reference.py) places the word for key 9 below the cutoff at 12 and above it at 14. The second AB lifetime uses key 10, which falls below the cutoff at 14. Reusing 9 after reformation would give the wrong result. Key 7 remains above the cutoff both times.
+
+Restore each case into a fresh plan before each breakage check and reverse the live rows. Check the state against the table and compare full checkpoint bytes **within each case** against ordinary stepping and a five-step batch. The two models have distinct checkpoint identifiers despite sharing a stream. An attempt to load the other case's checkpoint must fail.
+
+The [native checks](../../tests/connection_trials.rs) also cover repeated endpoints, duplicate keys, duplicate local IDs, incorrect binding modes and the strict threshold at the independently calculated sample. Independent cases retain the original ID-based draws.
 
 ## Persistent images
 

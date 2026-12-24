@@ -5,7 +5,12 @@ use crate::{
     ConnectionId, FormationCandidate,
     math::random::{ExperimentRng, HostSample, Purpose, RandomError, RandomEvent, SampleStep},
 };
-use std::{error, fmt};
+use std::{error, fmt, marker::PhantomData};
+
+/// Model-assigned correspondence between connection lifetimes in paired
+/// cases. Keep this separate from each run's local [ConnectionId].
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub struct ConnectionPairingKey(pub u64);
 
 /// A finite, dimensionless probability for one boundary check.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -72,13 +77,49 @@ impl<'a> ConnectionEvents<'a> {
         [self.formation, self.breakage].map(|name| Purpose::named(name).unit_f64(0).purpose())
     }
 
-    /// Check both sampling contracts once, including for paired cases.
+    /// Bind an independent case. Breakage draws take local lifetime IDs.
+    /// Use [Self::bind_paired] for a case sharing draws with another run.
     pub fn bind(
         self,
         experiment: &ExperimentRng,
         case: &str,
         replicate: u64,
     ) -> Result<ConnectionStream<impl Fn(RandomEvent) -> f64 + Copy + use<'a>>, RandomError> {
+        self.bind_for(experiment, case, replicate, false)
+    }
+
+    /// Bind a paired case. Breakage draws require an explicit correspondence
+    /// key. Formation draws still take the model's proposal key.
+    ///
+    /// ```compile_fail
+    /// use staged_physics::{ConnectionEvents, ConnectionId, ConnectionProbability};
+    /// use staged_physics::math::random::ExperimentRng;
+    /// fn wrong(experiment: &ExperimentRng, off: ConnectionProbability) {
+    ///     let stream = ConnectionEvents::default().bind_paired(experiment, "A", 0).unwrap();
+    ///     stream.at(12).breakage(ConnectionId(18), off);
+    /// }
+    /// ```
+    pub fn bind_paired(
+        self,
+        experiment: &ExperimentRng,
+        case: &str,
+        replicate: u64,
+    ) -> Result<
+        ConnectionStream<impl Fn(RandomEvent) -> f64 + Copy + use<'a>, ConnectionPairingKey>,
+        RandomError,
+    > {
+        self.bind_for(experiment, case, replicate, true)
+    }
+
+    // Check the mode once at binding. The key type carries it through the hot loop.
+    fn bind_for<K>(
+        self,
+        experiment: &ExperimentRng,
+        case: &str,
+        replicate: u64,
+        paired: bool,
+    ) -> Result<ConnectionStream<impl Fn(RandomEvent) -> f64 + Copy + use<'a, K>, K>, RandomError>
+    {
         if self.formation == self.breakage {
             return Err(RandomError::PurposeCollision);
         }
@@ -87,27 +128,35 @@ impl<'a> ConnectionEvents<'a> {
                 .bind(case, replicate, Purpose::named(name).unit_f64(0))?
                 .host()
         };
+        let formation = bind(self.formation)?;
+        let breakage = bind(self.breakage)?;
+        if experiment.pairing_group(case, replicate)?.is_some() != paired {
+            return Err(RandomError::InconsistentPairing);
+        }
         Ok(ConnectionStream {
-            formation: bind(self.formation)?,
-            breakage: bind(self.breakage)?,
+            formation,
+            breakage,
+            key: PhantomData,
         })
     }
 }
 
 /// A pair of bound host samplers with no mutable generator state.
 #[derive(Clone, Copy)]
-pub struct ConnectionStream<F> {
+pub struct ConnectionStream<F, K = ConnectionId> {
     formation: HostSample<F>,
     breakage: HostSample<F>,
+    key: PhantomData<K>,
 }
 
-impl<F: Copy> ConnectionStream<F> {
+impl<F: Copy, K> ConnectionStream<F, K> {
     /// Prepare the two shared prefixes once per logical boundary. Reuse the
     /// same number on retry. Advance only with the accepted model state.
-    pub fn at(self, boundary: u64) -> ConnectionDraws<F> {
+    pub fn at(self, boundary: u64) -> ConnectionDraws<F, K> {
         ConnectionDraws {
             formation: self.formation.at(boundary),
             breakage: self.breakage.at(boundary),
+            key: PhantomData,
         }
     }
 }
@@ -115,21 +164,32 @@ impl<F: Copy> ConnectionStream<F> {
 /// Reordering input rows or skipping unrelated events leaves these draws
 /// unchanged. Uniforms use the high 53 bits of indexed word zero.
 #[derive(Clone, Copy)]
-pub struct ConnectionDraws<F> {
+pub struct ConnectionDraws<F, K = ConnectionId> {
     formation: SampleStep<F>,
     breakage: SampleStep<F>,
+    key: PhantomData<K>,
 }
 
-impl<F: Fn(RandomEvent) -> f64> ConnectionDraws<F> {
+impl<F: Fn(RandomEvent) -> f64, K> ConnectionDraws<F, K> {
     /// A successful trial admits a proposal to competition for available sites.
     #[inline]
     pub fn formation(&self, event: &FormationCandidate, p: ConnectionProbability) -> bool {
         self.formation.sample(event.key, 0) < p.0
     }
+}
 
-    /// Test a live connection by lifetime ID, including outside search range.
+impl<F: Fn(RandomEvent) -> f64> ConnectionDraws<F, ConnectionId> {
+    /// Test a live connection by local lifetime ID in an independent case.
     #[inline]
     pub fn breakage(&self, id: ConnectionId, p: ConnectionProbability) -> bool {
         self.breakage.sample(id.0, 0) < p.0
+    }
+}
+
+impl<F: Fn(RandomEvent) -> f64> ConnectionDraws<F, ConnectionPairingKey> {
+    /// Test the lifetime corresponding to this key across paired cases.
+    #[inline]
+    pub fn breakage(&self, key: ConnectionPairingKey, p: ConnectionProbability) -> bool {
+        self.breakage.sample(key.0, 0) < p.0
     }
 }

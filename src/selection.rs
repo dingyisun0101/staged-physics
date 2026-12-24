@@ -1,7 +1,7 @@
 //! Resolve competition for sites after breakage and before assigning IDs.
 
 use crate::{
-    CapacityError, ConnectionCapacity, ConnectionId, FormationRule,
+    CapacityError, ConnectionCapacity, ConnectionId, ConnectionPairingKey, FormationRule,
     math::{DegreeLimits, MatchingError, Pair, PairMatcher, PairMode},
 };
 use std::{cmp::Reverse, error, fmt};
@@ -26,6 +26,8 @@ pub enum SelectionError {
     DuplicateKey(u64),
     /// Two live connections have the same lifetime ID.
     DuplicateId(ConnectionId),
+    /// Two live connections claim the same paired event coordinate.
+    DuplicatePairingKey(ConnectionPairingKey),
     /// The requested scratch space cannot be represented or allocated.
     AllocationFailed,
 }
@@ -36,6 +38,9 @@ impl fmt::Display for SelectionError {
             Self::Capacity(e) => e.fmt(f),
             Self::DuplicateKey(key) => write!(f, "duplicate formation event key {key}"),
             Self::DuplicateId(id) => write!(f, "duplicate connection ID {}", id.0),
+            Self::DuplicatePairingKey(key) => {
+                write!(f, "duplicate connection pairing key {}", key.0)
+            }
             Self::AllocationFailed => f.write_str("cannot allocate formation workspace"),
         }
     }

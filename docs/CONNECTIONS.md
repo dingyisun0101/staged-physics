@@ -106,7 +106,7 @@ Register the [connection purposes](../src/trials.rs) with the math experiment. T
 | Test | Purpose | Item | Component | Draw |
 | --- | --- | --- | --- | --- |
 | Formation | `staged_physics.connection.formation.v1` | Stable proposal key | 0 | 0 |
-| Breakage | `staged_physics.connection.breakage.v1` | Live connection ID | 0 | 0 |
+| Breakage | `staged_physics.connection.breakage.v1` | Local lifetime ID for independent cases, explicit pairing key for paired cases | 0 | 0 |
 
 The registered sample is the [indexed binary64 uniform](https://github.com/dingyisun0101/staged-math/blob/7382bdade8c8da084366832531f9e286f38ab932/docs/RANDOM.md#choose-a-sampler-before-placement). Its grid consists of $k/2^{53}$ for integers $0 \le k < 2^{53}$. The strict comparison accepts $\lceil 2^{53}p \rceil$ grid points. This resolution matters for very rare events. Paired cases share the uniform at corresponding events. Different probabilities and competing formations can still produce different outcomes. Establish correspondence explicitly when lifetime histories differ.
 
@@ -142,6 +142,45 @@ assert_eq!(changes.formations, &proposals);
 ```
 
 Prepare the stream and workspace once. Save the experiment record, case, replicate, event mapping, probability law, selection rule, active lifetimes, ID assignment state and next logical boundary. A failed or rejected step retains the preceding values. Retry with the same boundary number. A successful step advances that number exactly once, including when no candidates exist. Check for counter exhaustion before publishing. The [host checks](../verification/w04/README.md#indexed-connection-trials) cover restart and failure.
+
+### Pairing lifetimes across cases
+
+An extra formation can shift every later serial number in one case. Keep the local `ConnectionId` for state, retirement and publication. In a paired experiment, attach a `ConnectionPairingKey` to each live link. The model assigns the same key to corresponding lifetimes across cases and distinct keys to unrelated lifetimes. This includes links present in only one case. A key is independent of an endpoint pair, a proposal key used for one boundary and a storage row. Distinct simultaneous lifetimes on the same endpoints need separate keys.
+
+`bind` checks for an independent case and uses the lifetime ID. `bind_paired` checks the [declared comparison group](https://github.com/dingyisun0101/staged-math/blob/7437a1b8851db02ff5e09aafbf33656991d05d53/docs/RANDOM.md#declare-the-relationship-between-cases) and requires a pairing key for breakage. Both use the proposal key for formation. A mismatch in binding mode fails during setup. When revisiting an earlier paired experiment that deliberately aligned local IDs, supply the original numeric items as explicit pairing keys to reproduce its draws.
+
+```rust
+use staged_physics::{
+    Connection, ConnectionBoundary, ConnectionEvents, ConnectionId, ConnectionImage,
+    ConnectionPairingKey, ConnectionProbability, FormationRule, PairedConnection,
+    math::{PairMode, random::{ExperimentRng, Stream}},
+};
+
+let events = ConnectionEvents::default();
+let experiment = ExperimentRng::splitmix64_v1(71, [
+    Stream::paired("A", 0, "test"),
+    Stream::paired("B", 0, "test"),
+], events.purposes())?;
+let ab = PairMode::Unordered.pair(0, 1).unwrap();
+let off = ConnectionProbability::new(0.5)?;
+let mut boundary = ConnectionBoundary::new(2)?;
+
+for (case, id) in [("A", ConnectionId(18)), ("B", ConnectionId(19))] {
+    let stream = events.bind_paired(&experiment, case, 0)?;
+    let active = [PairedConnection {
+        link: Connection::<1>::new(id, ab, ConnectionImage::Nearest),
+        key: ConnectionPairingKey(9),
+    }];
+    let draws = stream.at(12);
+    let changes = boundary.resolve_paired(
+        FormationRule::Priority, &[], &active, &[],
+        |row| draws.breakage(row.key, off), |_| false,
+    )?;
+    assert_eq!(changes.breakages, &[id]);
+}
+```
+
+Assign the key when the formation is accepted and keep it with that lifetime through movement, reordering, compaction and restart. Publish or discard the association with the ID. Save each active ID and key, the mapping convention and any state needed to issue future keys. Use a fresh key for a new lifetime. The paired boundary rejects duplicate active keys before evaluating a breakage predicate and reports retirements by local ID. The model owns correspondence across runs and the history of retired keys. The [paired checks](../verification/w04/README.md#paired-lifetimes) exercise diverging histories and restart.
 
 ## Displacement of a persistent connection
 

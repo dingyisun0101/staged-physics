@@ -1,9 +1,9 @@
 //! Boundary laws, indexed event identity and registered sampling contracts.
 use staged_physics::{
     CapacityError, Connection, ConnectionBoundary, ConnectionCapacity, ConnectionEvents,
-    ConnectionId, ConnectionImage, ConnectionProbability, FormationCandidate,
+    ConnectionId, ConnectionImage, ConnectionPairingKey, ConnectionProbability, FormationCandidate,
     FormationRule::{MaximumCardinality, Priority},
-    InvalidProbability, SelectionError,
+    InvalidProbability, PairedConnection, SelectionError,
     math::{
         PairMode,
         random::{ExperimentRng, Purpose, RandomError, Stream},
@@ -73,19 +73,25 @@ fn independent_reference_bits_fix_both_sides_of_the_strict_comparison() {
     let record = experiment().record();
     let restored = ExperimentRng::restore(&record).unwrap();
     let events = ConnectionEvents::default();
-    for (case, on, off) in [
-        ("chain", 0x3fda_d96a_b2ae_06ce, 0x3f97_1c71_5375_7c00),
-        ("A", 0x3fe3_a66a_3c68_cd3f, 0x3fd5_ecdd_7032_a56a),
-        ("B", 0x3fe3_a66a_3c68_cd3f, 0x3fd5_ecdd_7032_a56a),
-    ] {
-        let draws = events.bind(&restored, case, 0).unwrap().at(12);
-        for delta in [0, 1] {
+    let independent = events.bind(&restored, "chain", 0).unwrap().at(12);
+    for delta in [0, 1] {
+        let p = |bits: u64| probability(f64::from_bits(bits + delta));
+        assert_eq!(
+            independent.formation(&event(9, 0, 1), p(0x3fda_d96a_b2ae_06ce)),
+            delta == 1
+        );
+        assert_eq!(
+            independent.breakage(ConnectionId(9), p(0x3f97_1c71_5375_7c00)),
+            delta == 1
+        );
+        for case in ["A", "B"] {
+            let paired = events.bind_paired(&restored, case, 0).unwrap().at(12);
             assert_eq!(
-                draws.formation(&event(9, 0, 1), probability(f64::from_bits(on + delta))),
+                paired.formation(&event(9, 0, 1), p(0x3fe3_a66a_3c68_cd3f)),
                 delta == 1
             );
             assert_eq!(
-                draws.breakage(ConnectionId(9), probability(f64::from_bits(off + delta))),
+                paired.breakage(ConnectionPairingKey(9), p(0x3fd5_ecdd_7032_a56a)),
                 delta == 1
             );
         }
@@ -100,7 +106,7 @@ fn binding_checks_both_purposes_and_sampler_recipes_before_execution() {
         ..events
     };
     assert!(matches!(
-        duplicate.bind(&experiment(), "A", 0),
+        duplicate.bind_paired(&experiment(), "A", 0),
         Err(RandomError::PurposeCollision)
     ));
     let other = ConnectionEvents {
@@ -108,7 +114,7 @@ fn binding_checks_both_purposes_and_sampler_recipes_before_execution() {
         breakage: "second.breakage.v1",
     };
     assert!(matches!(
-        other.bind(&experiment(), "A", 0),
+        other.bind_paired(&experiment(), "A", 0),
         Err(RandomError::UnknownPurpose)
     ));
     for wrong in [
@@ -125,7 +131,7 @@ fn binding_checks_both_purposes_and_sampler_recipes_before_execution() {
         )
         .unwrap();
         assert!(matches!(
-            events.bind(&altered, "A", 0),
+            events.bind_paired(&altered, "A", 0),
             Err(RandomError::IncompatibleSampler)
         ));
     }
@@ -200,4 +206,112 @@ fn filtering_cannot_hide_bad_keys_or_invalid_endpoints() {
     assert_eq!(resolve(&[link(4, 1, 3)], &[]), missing);
     assert_eq!(resolve(&[], &[event(4, 1, 3)]), missing);
     assert_eq!(resolve(&[], &[]), Ok(()));
+}
+
+#[test]
+fn the_binding_must_match_the_declared_sharing_policy() {
+    let events = ConnectionEvents::default();
+    let registry = experiment();
+    assert!(matches!(
+        events.bind(&registry, "A", 0),
+        Err(RandomError::InconsistentPairing)
+    ));
+    assert!(matches!(
+        events.bind_paired(&registry, "chain", 0),
+        Err(RandomError::InconsistentPairing)
+    ));
+    assert!(matches!(
+        events.bind_paired(&registry, "A", 1),
+        Err(RandomError::UnknownStream)
+    ));
+}
+
+#[test]
+fn paired_keys_control_trials_but_only_local_ids_can_release_sites() {
+    let mut boundary = ConnectionBoundary::new(3).unwrap();
+    let registry = experiment();
+    // Local 18 is the corresponding AB in case A but an unrelated AB in B.
+    let a = PairedConnection {
+        link: link(18, 0, 1),
+        key: ConnectionPairingKey(9),
+    };
+    let b = PairedConnection {
+        link: link(19, 0, 1),
+        key: a.key,
+    };
+    let extra = PairedConnection {
+        link: a.link,
+        key: ConnectionPairingKey(7),
+    };
+    let candidate = event(10, 1, 2);
+    for (case, active, local) in [
+        ("A", vec![a], 18),
+        ("B", vec![extra, b], 19),
+        ("B", vec![b, extra], 19),
+    ] {
+        let draws = ConnectionEvents::default()
+            .bind_paired(&registry, case, 0)
+            .unwrap()
+            .at(12);
+        let sites = if case == "A" { 1 } else { 2 };
+        let changes = boundary
+            .resolve_paired(
+                MaximumCardinality,
+                &[ConnectionCapacity::Incident(&[sites, sites, 1])],
+                &active,
+                &[candidate],
+                |row| draws.breakage(row.key, probability(0.5)),
+                |_| true,
+            )
+            .unwrap();
+        assert_eq!(changes.breakages, &[ConnectionId(local)]);
+        assert_eq!(changes.formations, &[candidate]);
+    }
+}
+
+#[test]
+fn duplicate_ids_and_duplicate_pairing_keys_are_distinct_errors_before_sampling() {
+    let mut boundary = ConnectionBoundary::new(3).unwrap();
+    let first = PairedConnection {
+        link: link(7, 0, 1),
+        key: ConnectionPairingKey(0),
+    };
+    let second = PairedConnection {
+        link: link(8, 1, 2),
+        key: ConnectionPairingKey(u64::MAX),
+    };
+    for (row, error) in [
+        (
+            PairedConnection {
+                key: first.key,
+                ..second
+            },
+            SelectionError::DuplicatePairingKey(first.key),
+        ),
+        (
+            PairedConnection {
+                link: first.link,
+                ..second
+            },
+            SelectionError::DuplicateId(first.link.id()),
+        ),
+    ] {
+        for active in [[first, row], [row, first]] {
+            assert_eq!(
+                boundary.resolve_paired(
+                    Priority,
+                    &[],
+                    &active,
+                    &[],
+                    |_| panic!("invalid trials reached the sampler"),
+                    |_| false
+                ),
+                Err(error)
+            );
+        }
+    }
+    let result = boundary
+        .resolve_paired(Priority, &[], &[second, first], &[], |_| true, |_| false)
+        .unwrap();
+    assert_eq!(result.breakages, &[ConnectionId(7), ConnectionId(8)]);
 }

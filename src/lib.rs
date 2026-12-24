@@ -2,7 +2,7 @@
 //! Spring, impulse, bath, image and connection rules need no execution context.
 
 mod boundary;
-pub use boundary::{ConnectionBoundary, ConnectionChanges};
+pub use boundary::{ConnectionBoundary, ConnectionChanges, PairedConnection};
 mod capacity;
 pub use capacity::{CapacityError, ConnectionCapacity};
 mod connection;
@@ -14,7 +14,8 @@ pub use selection::{FormationCandidate, FormationSelector, SelectionError};
 
 mod trials;
 pub use trials::{
-    ConnectionDraws, ConnectionEvents, ConnectionProbability, ConnectionStream, InvalidProbability,
+    ConnectionDraws, ConnectionEvents, ConnectionPairingKey, ConnectionProbability,
+    ConnectionStream, InvalidProbability,
 };
 
 mod parameters;

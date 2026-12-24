@@ -78,6 +78,16 @@ def trajectory(seed):
         yield step, tuple(active), issued
 
 
+def paired_breakages():
+    """Compare two lifetimes of AB with an unrelated CD in the second case."""
+    seed = stream("test", True)
+    for step, ab in [(12, 9), (14, 10)]:
+        # Include the retired key at 14 to distinguish stale correspondence.
+        for key in sorted({7, 9, ab}):
+            sample = word(seed, step, BREAKAGE, key)
+            yield step, key, hex(sample), sample < 2**63
+
+
 if __name__ == "__main__":
     # Fixed public staged-math test vector, independent of the path fixture.
     assert word(17, 2, 3, 4, 5, 6) == 0x995BEEF154ED1885
@@ -86,3 +96,5 @@ if __name__ == "__main__":
         print(label, seed, *(hex(bits) for bits in samples(seed)))
     for boundary, rows, high in trajectory(stream("chain", False)):
         print(boundary, rows, high)
+    for trial in paired_breakages():
+        print("paired", *trial)
