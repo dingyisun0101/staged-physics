@@ -1,4 +1,27 @@
-# Displacement of a persistent connection
+# Persistent connections
+
+## Endpoint roles and lifetime
+
+A [connection](../src/connection.rs) carries a `ConnectionId`, a mathematical endpoint key and an image rule. The [native search](https://github.com/dingyisun0101/staged-math/blob/42e4d10ce85d46616add52091dd047fcda44d3bd/docs/CONTRACT.md#unordered-and-directed-neighbors) visits each geometric pair once and can supply both orientations. Choose the mode to express the relationship.
+
+- `PairMode::Unordered` uses the smaller logical index first, including when looking up the image. Exchanging the endpoints gives the same key.
+- `PairMode::Directed` uses source then target. Eligibility, lifetime, image, physical history and breakage can differ in each direction. A law may accept one direction, both or neither. The law determines the contributions to each endpoint in either mode.
+
+```rust
+use staged_physics::{Connection, ConnectionId, math::{CartesianSpace, PairMode}};
+
+let space = CartesianSpace::periodic([10.0])?;
+let positions = [[0.5], [9.5]];
+let pair = PairMode::Directed.pair(1, 0).unwrap();
+let link = Connection::continuous(ConnectionId(17), pair, &space, &positions)?;
+assert_eq!(link.displacement(&space, &positions)?, [1.0]);
+```
+
+The native constructor accepts the ID assigned by the model's lifecycle transition. That transition must ensure lifetime uniqueness and preserve its assignment state. Several IDs can share one endpoint key. Treat the logical point set and its order as part of the declaration. The endpoint key is local to that set. Backend storage permutations must preserve the mapping.
+
+Evaluate existing links independently of the search for new partners. On restart, restore the ID, pair mode, both logical endpoints and image with `Connection::new`. Additional physical attributes follow the ID. The [direction tests](../verification/w04/README.md#independent-directions) check that a surviving reverse link continues after leaving formation range.
+
+## Displacement of a persistent connection
 
 Each interaction law selects a [connection image](../src/connection.rs). The choice affects the force and any breakage rule that depends on separation. The native operation is available in the default build.
 

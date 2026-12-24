@@ -5,7 +5,7 @@
 use staged_physics::{
     Axis, LinearSpring,
     compute::{Error, ExecutionContext, Inputs, Measurement, Program, Result, Transition},
-    math::{CartesianSpace, Real, ResultIn, Tensor, ThisObject},
+    math::{CartesianSpace, PairMode, PairWorkspace, Real, ResultIn, Tensor, ThisObject},
 };
 
 /// Membership follows pairs (0,1), (0,2), (1,2). The two force components
@@ -42,14 +42,48 @@ fn interactions(space: CartesianSpace<2>, positions: &Tensor<Real>) -> Measureme
     })
 }
 
+/// Check the native index against the prepared all-pairs measurement.
+/// Reuse the same scratch for both geometries at each position version.
+fn check_index(
+    space: CartesianSpace<2>,
+    work: &mut PairWorkspace,
+    x: &[f64],
+    expected: Interactions,
+) {
+    let (points, tail) = x.as_chunks::<2>();
+    assert!(tail.is_empty());
+    let view = space.neighbors(points, 1.5).unwrap();
+    let mut active = [false; 3];
+    let mut forces = [[0.0; 2]; 3];
+    for hit in view.indexed_pairs(PairMode::Unordered, work).unwrap() {
+        let [i, j] = hit.pair.endpoints();
+        let slot = match [i, j] {
+            [0, 1] => 0,
+            [0, 2] => 1,
+            [1, 2] => 2,
+            _ => panic!("unexpected endpoint order"),
+        };
+        assert!(!active[slot]);
+        active[slot] = true;
+        for (axis, d) in hit.displacement.into_iter().enumerate() {
+            forces[i][axis] += 2.0 * d;
+            forces[j][axis] -= 2.0 * d;
+        }
+    }
+    assert_eq!(Interactions { active, forces }, expected);
+}
+
 #[test]
 fn crossing_a_box_corner_and_changing_partners_preserves_particle_order() -> Result<()> {
     let particles = Axis::with_length(3)?;
     let components = Axis::with_length(2)?;
     let mut positions = Tensor::<Real>::declare([&particles, &components])?;
     let increment = Tensor::<Real>::declare([&particles, &components])?;
-    let open = interactions(CartesianSpace::open().unwrap(), &positions);
-    let periodic = interactions(CartesianSpace::periodic([10.0, 8.0]).unwrap(), &positions);
+    let free = CartesianSpace::open().unwrap();
+    let cell = CartesianSpace::periodic([10.0, 8.0]).unwrap();
+    let open = interactions(free, &positions);
+    let periodic = interactions(cell, &positions);
+    let mut work = PairWorkspace::new(particles.length()).unwrap();
     let step = Transition::ordered(&mut positions, |mut x| {
         (&mut x)
             .result_in(ThisObject)
@@ -77,6 +111,13 @@ fn crossing_a_box_corner_and_changing_partners_preserves_particle_order() -> Res
             forces: [[-2.0, -2.0], [2.0, 2.0], [0.0; 2]],
         }
     );
+    let compare = |run: &staged_physics::compute::Run, work: &mut PairWorkspace| -> Result<()> {
+        let x = run.observe(positions.field())?;
+        check_index(free, work, &x, run.observe(&open)?);
+        check_index(cell, work, &x, run.observe(&periodic)?);
+        Ok(())
+    };
+    compare(&run, &mut work)?;
     // Geometry is a read. The program still holds the original coordinates.
     assert_eq!(
         run.observe(positions.field())?,
@@ -94,6 +135,7 @@ fn crossing_a_box_corner_and_changing_partners_preserves_particle_order() -> Res
         none,
     ] {
         run.execute()?;
+        compare(&run, &mut work)?;
         assert_eq!(run.observe(&open)?, expected);
         assert_eq!(run.observe(&periodic)?, expected);
     }

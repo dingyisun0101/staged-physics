@@ -2,7 +2,7 @@
 //! Spring, impulse, bath and image rules need no execution context.
 
 mod connection;
-pub use connection::ConnectionImage;
+pub use connection::{Connection, ConnectionError, ConnectionId, ConnectionImage};
 
 mod parameters;
 pub use parameters::{FrictionRate, Impulse, Mass, Stiffness, ThermalEnergy, TimeStep};

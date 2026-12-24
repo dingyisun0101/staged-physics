@@ -3,7 +3,7 @@
 The geometry check moves three particles. The connection checks isolate the history of one pair. Run them from the physics repository with the `chain` feature, which enables the math and compute dependencies used by the tests.
 
 ```sh
-python3 tools/limited_run.py --record target/w04-host.json -- cargo test --release --locked --features chain --test particle_geometry --test connection_identity --test connection_boundary --test connection_images
+python3 tools/limited_run.py --record target/w04-host.json -- cargo test --release --locked --features chain --test particle_geometry --test connection_identity --test connection_boundary --test connection_images --test pair_direction
 ```
 
 ## Open and periodic geometry
@@ -19,7 +19,24 @@ Particle 0 starts at $(0.5,0.5)$ and moves two units along the first axis each s
 | 2 | Particle 2, $(-2,2)$ | Particle 2, $(-2,2)$ |
 | 3 | None | None |
 
-The periodic measurement initially finds a neighbor across both faces without changing the stored coordinates. This test uses a direct pair loop. Spatial indexing remains open.
+The periodic measurement initially finds a neighbor across both faces without changing the stored coordinates. At every boundary the native indexed search reuses one workspace across both geometries. Its pair set and all force components must match the independently declared direct loop. The index runs on observed positions in this check.
+
+## Independent directions
+
+The [direction tests](../../tests/pair_direction.rs) assign opposite continuous images to the two orientations of one periodic pair. Both survive an endpoint crossing with their own IDs. An unordered connection on the same pair retains the canonical orientation.
+
+The host transition uses a box of length 6. Particle 0 stays at zero and particle 1 starts at 2.5 and moves by −1 per step. Each source can form a link at distance at most 2 if its signed nearest displacement toward the target is at least −0.5. An existing link breaks only when that displacement falls below −0.5. The ID table uses zero for an empty row in this test.
+
+| Step | 0 → 1 | 1 → 0 |
+| --- | --- | --- |
+| 1 | 1 | 0 |
+| 2 and 3 | 1 | 2 |
+| 4 and 5 | 0 | 2 |
+| 6 | 0 | 0 |
+| 7 | 3 | 0 |
+| 8 | 3 | 4 |
+
+At step 5 the surviving direction is outside the formation radius. Import that archive into a newly declared model. Check both IDs and complete archive bytes against continuous execution, then compare the final archive with one eight-step batch. The two source rows encode the fixed endpoints and orientation. A general changing connection table also needs explicit endpoints.
 
 ## Persistent images
 
