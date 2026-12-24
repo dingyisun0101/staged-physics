@@ -16,6 +16,8 @@ The [adaptive partition protocol](adaptive/README.md) covers 22 model and size c
 
 The [dispatch diagnostic](dispatch/README.md) measures callback intervals, pool capacity and row grouping. The [results](../../docs/W04-DISPATCH-RESULTS.md) distinguish the exposed dispatch and join times from the time between the first and last callback. The [audit](dispatch/audit_dispatch.py) checks each interval record and regenerates four tables.
 
+The [explicit dispatch experiment](explicit/README.md) changes only isolated compute snapshots. Its [results](../../docs/W04-EXPLICIT-RESULTS.md) cover recurring performance and callback overlap. The [audit](explicit/audit_explicit.py) reuses the same byte, environment and schedule checks.
+
 The geometry check moves three particles. The connection checks cover individual lifetimes and competition between pairs. Run them from the physics repository with the `chain` and `particles` features for their respective host declarations.
 
 ```sh

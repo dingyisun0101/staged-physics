@@ -180,6 +180,8 @@ The [adaptive CPU check](W04-ADAPTIVE-RESULTS.md) compared the new rule with the
 
 The [dispatch study](W04-DISPATCH-RESULTS.md) measured how pool capacity changes recurring time and callback overlap. At 60 network particles the narrower shared plans took longer even with identical balanced regions in both pools. Use profile data collected under the intended worker grant.
 
+In a [second comparison](W04-EXPLICIT-RESULTS.md), joins and targeted broadcast each improved a different network case at 60 particles. Both slowed the narrower radial plans at that size by 15–19%. The current dispatcher stayed in place. The measured cost of a narrower plan varied between studies.
+
 ## Persistent spring networks
 
 A [spring network](../src/network.rs) combines the radial force with a second zero-rest-length linear spring for each live connection. It follows the [boundary and identity rules](CONNECTIONS.md) in the same physical convention as the particle fields. The initial connections and the last issued ID are inputs. This declaration uses deterministic thresholds, unordered endpoints and nearest images. Use the existing host callbacks for continuous images, arbitrary event predicates, paired draws or directed site limits.

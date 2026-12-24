@@ -1,0 +1,7 @@
+engine,variant,scalar_sqrt_sites,in_radial_chunk_producer,standalone_radial_callback_symbols
+current,plain,4,2,0
+current,trace,2,0,1
+join,plain,2,0,0
+join,trace,2,0,1
+targeted,plain,2,0,0
+targeted,trace,2,0,1

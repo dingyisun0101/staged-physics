@@ -14,9 +14,9 @@ Both candidates use the same ceiling division as current. Fewer groups than work
 
 ## Frozen comparison
 
-Use the [shared collector](../dispatch/collect_dispatch.py) with the [explicit case list](collect_explicit.py) and [twelve executable hashes](binaries.json). Use four allowed CPU cores (2, 4, 6, 8), no device execution, one process at a time, and the pre-existing CPU and memory limits. At 16, 28 and 60 particles for both radial motion and persistent springs, pair the following 20 invocations per group.
+Use the [shared collector](../dispatch/collect_dispatch.py) with the [explicit case list](collect_explicit.py) and [twelve executable hashes](binaries.json). Use four allowed logical CPUs (2, 4, 6, 8), no device execution, one process at a time, and the pre-existing CPU and memory limits. At 16, 28 and 60 particles for both radial motion and persistent springs, pair the following 20 invocations per group.
 
-- Current, join and targeted select two, three or four workers inside the same size four-thread pool. The four-worker controls retain the full-width code path.
+- Current, join and targeted select two, three or four workers inside the four-thread pool. The four-worker controls retain the full-width code path.
 - Current also uses exact staged pools of two and three and independent native pools of two, three and four. At 28 and 60 particles exact staged can split regions more freely. The shared-to-exact comparison includes that effect.
 - Each implementation traces the two narrower selections separately. Use the [same interval probe](../dispatch/probe.rs) for all 512 force passes. Report full concurrency as a fraction of the first-start to last-end span. This wall-clock measure can include preemption. Use plain times for decisions.
 
@@ -39,3 +39,16 @@ python3 tools/limited_run.py --record target/domains/explicit-build.json -- pyth
 python3 tools/limited_run.py --record target/domains/explicit-check.json -- python3 -B -m unittest discover -s verification/w04/explicit
 python3 tools/limited_run.py --record target/domains/explicit-run.json -- timeout 300s python3 -B verification/w04/explicit/collect_explicit.py
 ```
+
+## Replay
+
+From the physics root, regenerate the [archived comparisons](../../../docs/W04-EXPLICIT-RESULTS.md) with Python 3.13. Add `--raw` on the original host to verify the local receipt, every numerical file and all executable hashes. All durations in the tables use nanoseconds. In `intervals.csv` the differences are candidate minus current and changes in `full_pct` are percentage points.
+
+```bash
+set -e
+for table in timing recurring trace intervals; do
+  python3 -B verification/w04/explicit/audit_explicit.py --table "$table" | cmp - "docs/verification/w04-explicit/$table.csv"
+done
+```
+
+The optional post-run inspection requires the original x86-64 binaries and GNU objdump with Rust symbol demangling. It counts static instruction sites and separate callback symbols. Run `python3 -B verification/w04/explicit/inspect_radial.py` and compare with [radial-code.csv](../../../docs/verification/w04-explicit/radial-code.csv).
