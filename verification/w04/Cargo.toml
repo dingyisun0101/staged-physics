@@ -1,0 +1,14 @@
+[package]
+name = "w04"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+staged-physics = { path = "../..", features = ["cuda", "particles"] }
+cudarc = { version = "=0.19.10", default-features = false, features = ["std", "nvrtc", "driver", "dynamic-loading", "cuda-12040"] }
+
+[lints.rust]
+unsafe_code = "deny"
