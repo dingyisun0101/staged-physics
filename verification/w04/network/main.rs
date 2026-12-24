@@ -10,6 +10,8 @@ mod resident;
 #[path = "../src/sizes.rs"]
 mod sizes;
 mod staged;
+#[path = "../src/workers.rs"]
+mod workers;
 
 use cost::Grant;
 use staged_physics::{
@@ -79,6 +81,9 @@ struct Output {
 
 trait Engine {
     fn provider(&self) -> &'static str;
+    fn cpu_costs(&self) -> Option<[u128; 2]> {
+        None
+    }
     fn costs(&self) -> Option<[u128; 2]> {
         None
     }
@@ -100,7 +105,7 @@ fn main() -> Result<()> {
     let n = n.parse::<u32>()?;
     let steps = sizes::steps(n)?;
     let cost = Grant::parse(words)?;
-    let profiled = matches!(cost, Grant::Profile(_));
+    let profiled = matches!(cost, Grant::Profile(..));
     let traffic = TransferCost {
         download_ps: down.parse()?,
         upload_ps: up.parse()?,
@@ -112,15 +117,16 @@ fn main() -> Result<()> {
     let start = Instant::now();
     let input = Input::new(n)?;
     let mut engine: Box<dyn Engine> = match job.as_str() {
-        "direct" | "indexed" => Box::new(cpu::Host::new(input, job == "indexed", diagnostic)?),
+        "direct" | "indexed" | "workers" => Box::new(cpu::Host::new(input, job, diagnostic)?),
         "hybrid" => Box::new(mixed::Native::new(input, diagnostic)?),
-        "cpu" | "mixed" | "automatic" => {
+        "pool" | "cpu-auto" | "cpu" | "mixed" | "automatic" => {
             Box::new(staged::Prepared::new(input, job, cost, traffic)?)
         }
         _ => return Err("unknown job".into()),
     };
     let provider = engine.provider();
     let costs = engine.costs();
+    let cpu_costs = engine.cpu_costs();
     samples.push(engine.observe()?);
     let ready = Instant::now();
     for _ in 0..steps / BATCH {
@@ -167,6 +173,9 @@ fn main() -> Result<()> {
     );
     if profiled && let Some(pair) = costs {
         println!("{pair:?}");
+    }
+    if let Some(pair) = cpu_costs {
+        println!("cpu {pair:?}");
     }
     Ok(())
 }

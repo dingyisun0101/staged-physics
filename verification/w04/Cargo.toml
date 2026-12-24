@@ -7,7 +7,8 @@ publish = false
 [workspace]
 
 [dependencies]
-staged-physics = { path = "../..", features = ["cuda", "particles"] }
+rayon = "=1.12.0"
+staged-physics = { path = "../..", features = ["cuda", "particles", "parallel"] }
 cudarc = { version = "=0.19.10", default-features = false, features = ["std", "nvrtc", "driver", "dynamic-loading", "cuda-12040"] }
 
 [lints.rust]

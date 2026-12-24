@@ -20,6 +20,7 @@ pub(super) struct Prepared {
     run: Run,
     provider: &'static str,
     costs: Option<[u128; 2]>,
+    cpu_costs: Option<[u128; 2]>,
 }
 
 impl Prepared {
@@ -55,13 +56,13 @@ impl Prepared {
             .connected_dynamics(&mut time, &mut ids, network)
             .integrate(RungeKutta4, DT)?;
         let selection = match mode {
-            "cpu" => Required(Cpu),
+            "cpu" | "pool" | "cpu-auto" => Required(Cpu),
             "mixed" => Required(Mixed),
             "automatic" => Automatic,
             _ => unreachable!(),
         };
         let context = cost
-            .context(Mixed, "cuda-rk4-host-connections")?
+            .context(mode, Mixed, "cuda-rk4-host-connections")?
             .with_transfer_cost(traffic)
             .select_device(selection);
         let plan = Program::declare()
@@ -76,6 +77,15 @@ impl Prepared {
         inputs.bind(&ids, vec![0; len])?;
         let provider = plan.provider();
         let costs = plan.projected_costs();
+        let cpu_costs = plan.projected_cpu_costs();
+        let workers = match provider {
+            "host" => Some(1),
+            "rayon" => Some(super::workers::COUNT),
+            _ => None,
+        };
+        if plan.cpu_workers() != workers {
+            return Err("unexpected host grant".into());
+        }
         let expected = if provider == "cuda-rk4-host-connections" {
             Some(HostExchange {
                 download_bytes: 16 * n + 8,
@@ -98,11 +108,15 @@ impl Prepared {
             run,
             provider,
             costs,
+            cpu_costs,
         })
     }
 }
 
 impl Engine for Prepared {
+    fn cpu_costs(&self) -> Option<[u128; 2]> {
+        self.cpu_costs
+    }
     fn costs(&self) -> Option<[u128; 2]> {
         self.costs
     }

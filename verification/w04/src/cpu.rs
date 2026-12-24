@@ -15,12 +15,13 @@ pub(super) struct Host {
     spring: LinearSpring,
     rk: ParticleRk4<2>,
     search: Option<PairWorkspace>,
+    workers: Option<super::workers::Workers>,
     t: f64,
     completed: u64,
 }
 
 impl Host {
-    pub(super) fn new(input: Input, indexed: bool) -> Result<Self> {
+    pub(super) fn new(input: Input, mode: &str) -> Result<Self> {
         let n = input.x.len();
         Ok(Self {
             x: input.x,
@@ -29,26 +30,23 @@ impl Host {
             space: CartesianSpace::periodic([PERIOD; 2])?,
             spring: LinearSpring::new(K)?,
             rk: ParticleRk4::new(n)?,
-            search: indexed.then(|| PairWorkspace::new(n)).transpose()?,
+            workers: (mode == "workers")
+                .then(|| super::workers::Workers::new(n))
+                .transpose()?,
+            search: (mode == "indexed")
+                .then(|| PairWorkspace::new(n))
+                .transpose()?,
             t: 0.,
             completed: 0,
         })
     }
-}
-
-impl Engine for Host {
-    fn provider(&self) -> &'static str {
-        if self.search.is_some() {
-            "native-indexed"
-        } else {
-            "native-direct"
-        }
-    }
-    fn batch(&mut self) -> Result<()> {
+    fn advance(&mut self) -> Result<()> {
         for _ in 0..BATCH {
             let state = Particles::new(&self.x, &self.v, &self.m)?;
             let next = self.rk.advance(state, self.t, TimeStep(DT), |sum| {
-                if let Some(search) = &mut self.search {
+                if let Some(workers) = &mut self.workers {
+                    workers.apply(sum, &self.space, RADIUS, self.spring)
+                } else if let Some(search) = &mut self.search {
                     sum.indexed_neighbors(&self.space, RADIUS, PairMode::Unordered, search, |hit| {
                         Ok(self.spring.pair_force(hit.displacement))
                     })
@@ -64,6 +62,27 @@ impl Engine for Host {
             self.completed += 1;
         }
         Ok(())
+    }
+}
+
+impl Engine for Host {
+    fn provider(&self) -> &'static str {
+        if self.workers.is_some() {
+            "native-workers"
+        } else if self.search.is_some() {
+            "native-indexed"
+        } else {
+            "native-direct"
+        }
+    }
+    fn batch(&mut self) -> Result<()> {
+        if let Some(workers) = &self.workers {
+            let pool = workers.pool.clone();
+            pool.install(|| self.advance().map_err(|e| e.to_string()))?;
+            Ok(())
+        } else {
+            self.advance()
+        }
     }
     fn energy(&mut self) -> Result<f64> {
         let value = sum_tree(self.m.len(), |i| {

@@ -17,6 +17,7 @@ pub(super) struct Prepared {
     run: Run,
     provider: &'static str,
     costs: Option<[u128; 2]>,
+    cpu_costs: Option<[u128; 2]>,
 }
 
 impl Prepared {
@@ -35,13 +36,13 @@ impl Prepared {
             .radial_dynamics(&mut time, law)
             .integrate(RungeKutta4, DT)?;
         let selection = match mode {
-            "cpu" => Required(Cpu),
+            "cpu" | "pool" | "cpu-auto" => Required(Cpu),
             "gpu" => Required(Gpu),
             "automatic" => Automatic,
             _ => unreachable!(),
         };
         let context = cost
-            .context(Gpu, "cuda-particle-rk4")?
+            .context(mode, Gpu, "cuda-particle-rk4")?
             .select_device(selection);
         let plan = Program::declare()
             .transition(step)
@@ -54,6 +55,15 @@ impl Prepared {
         time.bind(&mut inputs, 0.)?;
         let provider = plan.provider();
         let costs = plan.projected_costs();
+        let cpu_costs = plan.projected_cpu_costs();
+        let workers = match provider {
+            "host" => Some(1),
+            "rayon" => Some(super::workers::COUNT),
+            _ => None,
+        };
+        if plan.cpu_workers() != workers {
+            return Err("unexpected host grant".into());
+        }
         let run = plan.instantiate(inputs)?;
         Ok(Self {
             x,
@@ -63,11 +73,15 @@ impl Prepared {
             run,
             provider,
             costs,
+            cpu_costs,
         })
     }
 }
 
 impl Engine for Prepared {
+    fn cpu_costs(&self) -> Option<[u128; 2]> {
+        self.cpu_costs
+    }
     fn costs(&self) -> Option<[u128; 2]> {
         self.costs
     }

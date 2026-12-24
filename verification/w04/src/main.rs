@@ -5,6 +5,7 @@ mod gpu;
 mod resident;
 mod sizes;
 mod staged;
+mod workers;
 
 use cost::Grant;
 use staged_physics::{LinearSpring, math::CartesianSpace};
@@ -51,6 +52,9 @@ struct Output {
 
 trait Engine {
     fn provider(&self) -> &'static str;
+    fn cpu_costs(&self) -> Option<[u128; 2]> {
+        None
+    }
     fn costs(&self) -> Option<[u128; 2]> {
         None
     }
@@ -67,18 +71,21 @@ fn main() -> Result<()> {
     let n = n.parse::<u32>()?;
     let steps = sizes::steps(n)?;
     let cost = Grant::parse(words)?;
-    let profiled = matches!(cost, Grant::Profile(_));
+    let profiled = matches!(cost, Grant::Profile(..));
     let mut energies = Vec::with_capacity(usize::try_from(1 + steps / BATCH)?);
     let start = Instant::now();
     let input = Input::new(n);
     let mut engine: Box<dyn Engine> = match mode.as_str() {
-        "direct" | "indexed" => Box::new(cpu::Host::new(input, mode == "indexed")?),
+        "direct" | "indexed" | "workers" => Box::new(cpu::Host::new(input, mode)?),
         "cuda" => Box::new(gpu::Radial::new(input)?),
-        "cpu" | "gpu" | "automatic" => Box::new(staged::Prepared::new(input, mode, cost)?),
+        "pool" | "cpu-auto" | "cpu" | "gpu" | "automatic" => {
+            Box::new(staged::Prepared::new(input, mode, cost)?)
+        }
         _ => return Err("unknown mode".into()),
     };
     let provider = engine.provider();
     let costs = engine.costs();
+    let cpu_costs = engine.cpu_costs();
     energies.push(engine.energy()?);
     let ready = Instant::now();
     for _ in 0..steps / BATCH {
@@ -110,6 +117,9 @@ fn main() -> Result<()> {
     );
     if profiled && let Some(pair) = costs {
         println!("{pair:?}");
+    }
+    if let Some(pair) = cpu_costs {
+        println!("cpu {pair:?}");
     }
     Ok(())
 }
