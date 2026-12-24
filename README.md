@@ -4,7 +4,7 @@ Declare physical state, choose the law and integrator, then prepare once. In an 
 
 ```toml
 [dependencies]
-staged-physics = "0.2.0"
+staged-physics = "0.2.1"
 ```
 
 Upgrading from 0.1.0 requires changes to the API and feature selection. See the [release notes](CHANGELOG.md).

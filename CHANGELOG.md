@@ -1,5 +1,10 @@
 # Release notes
 
+## 0.2.1 · 2026-12-24
+
+Use staged-math 0.4.1 to share staged-compute 0.3.1 with Workflow 0.20.
+Physical models, integrators and observation behavior are unchanged.
+
 ## 0.2.0 · 2026-12-24
 
 This breaking release rebuilds the physics interface on `staged-math 0.4.0`. Standalone laws and connection rules remain usable without an execution context.
