@@ -44,7 +44,7 @@ See the [model contract and full comparison commands](docs/CONTRACT.md). The `pa
 
 [W03](docs/W03-RESULTS.md) checks long-time fluctuations of the harmonic chain, the step-size dependence of kinetic energy and the energy added by independent impulses. The [reproduction guide](verification/w03/README.md) includes CPU-only verification of the archived statistics.
 
-The [W04 host checks](verification/w04/README.md) cover [connection identity and replay](tests/connection_identity.rs) and [step-boundary updates](tests/connection_boundary.rs). A brief encounter can contribute a geometric force during integration while leaving persistent connections unchanged. The particle law and public interface are still open.
+The [W04 host checks](verification/w04/README.md) cover [open and periodic geometry](tests/particle_geometry.rs), [connection identity and replay](tests/connection_identity.rs) and [step-boundary updates](tests/connection_boundary.rs). A brief encounter can contribute a geometric force during integration while leaving persistent connections unchanged. The particle law and public interface are still open.
 
 Use [verified migration](docs/CONTRACT.md#migration-between-cpu-and-cuda) when changing providers at a checkpoint. The destination replays a separate reference trajectory before accepting the saved simulation.
 
