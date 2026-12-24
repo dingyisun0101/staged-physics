@@ -6,6 +6,8 @@ The [holdout protocol](HOLDOUT.md) tests Automatic at seven new sizes per model 
 
 The [profile protocol](PROFILES.md) reuses the seven sizes for training and tests ten independent sizes per model. The [results](../../docs/W04-PROFILE-RESULTS.md) include 60 paired comparisons. Run the [offline audit](audit_profiles.py) to reconstruct the training tables, verify projected costs and reproduce all comparisons.
 
+The [parallel protocol](PARALLEL.md) adds the four-worker pool to both native and staged execution. The [results](../../docs/W04-PARALLEL-RESULTS.md) cover 80 comparisons across three policies. The [audit](audit_parallel.py) replays both archives offline and can also check raw files and exercise each placement on the measurement machine.
+
 The geometry check moves three particles. The connection checks cover individual lifetimes and competition between pairs. Run them from the physics repository with the `chain` and `particles` features for their respective host declarations.
 
 ```sh

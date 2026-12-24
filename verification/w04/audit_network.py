@@ -10,10 +10,11 @@ from measure import FLAGS, digest
 from network import (ARCHIVE, HERE, JOBS, MATCHES, MIXED, RANK, ROUNDS, STEPS,
                      analyze, exchange, freeze, load)
 
-NAMES = {"direct": "Native direct CPU", "indexed": "Native indexed CPU",
+NAMES = {"workers": "Native four-worker CPU", "pool": "Fixed four-worker CPU",
+         "cpu-auto": "Required CPU", "direct": "Native direct CPU", "indexed": "Native indexed CPU",
          "cuda": "Native CUDA", "gpu": "Required GPU", "hybrid": "Native mixed",
          "cpu": "Required CPU", "mixed": "Required mixed", "automatic": "Automatic"}
-PROVIDERS = {MIXED: "mixed", "cuda-particle-rk4": "CUDA", "host": "CPU"}
+PROVIDERS = {"rayon": "four-worker CPU", MIXED: "mixed", "cuda-particle-rk4": "CUDA", "host": "CPU"}
 
 
 def check_energy(n, raw, *, radial=False):
@@ -122,7 +123,7 @@ def tables(data):
         for job, ns in case["median_ns"].items():
             samples = [r for r in rows if r["job"] == job]
             label = NAMES[job]
-            if job == "automatic":
+            if job in ("automatic", "cpu-auto"):
                 label += " → " + PROVIDERS[samples[0]["provider"]]
             recurring = [r["ns"][1] for r in samples]
             drift = 100*(median(recurring[-5:])/median(recurring[:5])-1)

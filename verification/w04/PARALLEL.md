@@ -1,5 +1,7 @@
 # W04 · Serial CPU, pooled CPU and accelerator placement
 
+The [four-worker report](../../docs/W04-PARALLEL-RESULTS.md) contains the results and [audit instructions](../../docs/W04-PARALLEL-RESULTS.md#replaying-the-evidence). The [measured revision](https://github.com/dingyisun0101/staged-physics/tree/9c55f721ba35caf2951b7ab81155abebf03943ae) fixes the protocol and executable sources before collection.
+
 ## Work and grant
 
 Use the [radial](RADIAL-PERFORMANCE.md) and [persistent spring](NETWORK-PERFORMANCE.md) inputs and [CUDA graph drivers](GRAPH-PERFORMANCE.md). Run 128 steps per process with initial observations and synchronized observations every 16 steps. Use a locked release build, native CPU instructions, one code generation unit and disabled contraction. Run one bounded job at a time with nine CPU equivalents and 8 GiB RAM as ceilings. Each family has 1,800 seconds including calibration. Keep all receipts and stop on a build, resource, numerical, schedule, provider, projection or execution failure.

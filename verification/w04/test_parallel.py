@@ -30,6 +30,34 @@ class Parallel(unittest.TestCase):
         profile.update(transfer=[0, 0, 1])
         self.assertEqual(p.projected(profile, 10), [300, 200, 2230])
 
+    def test_published_comparisons(self):
+        from copy import deepcopy
+        import audit_parallel as audit
+        from audit import read
+        for family in p.SEEDS:
+            data = audit.audit(family)
+            limits = read(audit.ROOT / family / "limits.json")
+            self.assertEqual(len(list(audit.summary(data))), len(p.TEST))
+            for fault in ("cost", "calibration", "placement", "affinity", "verdict", "missing"):
+                with self.subTest(family=family, fault=fault):
+                    bad = deepcopy(data)
+                    row = next(r for r in bad["runs"] if r["job"] == "automatic" and r["round"] > 0)
+                    if fault == "cost":
+                        row["device_ps"][0] += 1
+                    elif fault == "calibration":
+                        bad["profile"]["points"][-1][2] += 1
+                    elif fault == "placement":
+                        row["provider"] = "wrong"
+                    elif fault == "affinity":
+                        row["affinity"] = [2]
+                    elif fault == "missing":
+                        bad["runs"].pop()
+                    else:
+                        ratio = bad["results"]["16"]["recurring_ratios"]["pool/workers"]
+                        ratio["pass"] = not ratio["pass"]
+                    with self.assertRaises(ValueError):
+                        audit.verify(family, bad, limits)
+
 
 if __name__ == "__main__":
     unittest.main()

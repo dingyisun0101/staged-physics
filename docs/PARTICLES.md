@@ -162,6 +162,8 @@ At each of the four RK4 stages the parallel implementation partitions the force 
 
 The [radial tests](../tests/radial.rs) compare open and periodic motion with a nonconstant law, uneven rows and restart. The [network tests](../tests/spring_network.rs) check two and four workers against serial results, overlapping lifetimes, boundary changes, rollback on ID exhaustion and checkpoint recovery.
 
+The [four-worker measurements](W04-PARALLEL-RESULTS.md) compare a fixed pool, `Required(Cpu)` and `Automatic` against independent native drivers. The pool had the lowest native recurring median at all five validation sizes for both models. The [protocol](../verification/w04/PARALLEL.md) gives calibration, resource and replay requirements.
+
 ## Persistent spring networks
 
 A [spring network](../src/network.rs) combines the radial force with a second zero-rest-length linear spring for each live connection. It follows the [boundary and identity rules](CONNECTIONS.md) in the same physical convention as the particle fields. The initial connections and the last issued ID are inputs. This declaration uses deterministic thresholds, unordered endpoints and nearest images. Use the existing host callbacks for continuous images, arbitrary event predicates, paired draws or directed site limits.

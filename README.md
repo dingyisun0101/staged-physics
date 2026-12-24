@@ -55,7 +55,7 @@ Both particle providers now capture CUDA graphs at instantiation. The [allocatio
 
 With those estimates held fixed at [seven new particle counts](docs/W04-HOLDOUT-RESULTS.md), Automatic met the 10% limit in 10 of 14 cases. It chose CUDA too early for radial motion at 68, 84 and 88 particles and mixed execution too early for persistent springs at 88. Indexed CPU was faster in all four cases.
 
-For typed radial and spring network motion, a [CPU profile](docs/PARTICLES.md#serial-and-parallel-cpu-placement) lets preparation choose between serial and pooled execution before comparing eligible accelerator paths. Both CPU paths preserve per-particle addition order.
+For typed radial and spring network motion, a [CPU profile](docs/PARTICLES.md#serial-and-parallel-cpu-placement) lets preparation choose between serial and pooled execution before comparing eligible accelerator paths. Both CPU paths preserve per-particle addition order. With the [four-worker grant](docs/W04-PARALLEL-RESULTS.md), `Required(Cpu)` and `Automatic` selected the fastest native strategy in all ten validation cases. All 80 comparisons met the recurring time limit.
 
 A [multi-point profile](docs/PARTICLES.md#device-cost-profiles) can replace the linear projection. After using the seven sizes for training, Automatic met the limit in [all 60 comparisons at ten fresh sizes per model](docs/W04-PROFILE-RESULTS.md). It chose the fastest native path in 19 of 20 cases. The largest upper bound on median recurring overhead was 3.71%.
 
