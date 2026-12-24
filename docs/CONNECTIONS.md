@@ -97,7 +97,7 @@ The law evaluates each live connection and each proposed formation once at the d
 2. Test each eligible event for a formation attempt. Only successful attempts enter [selection](#selecting-new-connections). Their final chance of forming also depends on the other attempts and the shared limits.
 3. Return broken IDs in ascending order and accepted new events in rank order. The model controls which pairs it proposes, including whether to allow an immediate reconnection. Give every winner a fresh ID and publish the complete update atomically.
 
-The [native boundary](../src/boundary.rs) reads borrowed inputs, keeps reusable scratch and returns a proposal. It never consumes IDs or advances time. Supply pure predicates. For deterministic laws, they can simply return the model's conditions without registering any randomness. Validate probability parameters before evaluating the batch.
+The [native boundary](../src/boundary.rs) reads borrowed inputs, keeps reusable scratch and returns a proposal. `ConnectionChanges<'a, D>` borrows the active rows and workspace. Read the accepted slices with `breakages()` and `formations()`, or visit both in order with `events()`. Keep the active slice alive until the proposal has been consumed. The boundary never issues IDs or advances time. Supply pure predicates. For deterministic laws, they can simply return the model's conditions without registering any randomness. Validate probability parameters before evaluating the batch.
 
 ### Indexed connection trials
 
@@ -137,8 +137,8 @@ let changes = boundary.resolve(
     |link| draws.breakage(link.id(), off),
     |event| draws.formation(event, on),
 )?;
-assert_eq!(changes.breakages, &[ConnectionId(17)]);
-assert_eq!(changes.formations, &proposals);
+assert_eq!(changes.breakages(), &[ConnectionId(17)]);
+assert_eq!(changes.formations(), &proposals);
 ```
 
 Prepare the stream and workspace once. Save the experiment record, case, replicate, event mapping, probability law, selection rule, active lifetimes, ID assignment state and next logical boundary. A failed or rejected step retains the preceding values. Retry with the same boundary number. A successful step advances that number exactly once, including when no candidates exist. Check for counter exhaustion before publishing. The [host checks](../verification/w04/README.md#indexed-connection-trials) cover restart and failure.
@@ -176,11 +176,50 @@ for (case, id) in [("A", ConnectionId(18)), ("B", ConnectionId(19))] {
         FormationRule::Priority, &[], &active, &[],
         |row| draws.breakage(row.key, off), |_| false,
     )?;
-    assert_eq!(changes.breakages, &[id]);
+    assert_eq!(changes.breakages(), &[id]);
 }
 ```
 
 Assign the key when the formation is accepted and keep it with that lifetime through movement, reordering, compaction and restart. Publish or discard the association with the ID. Save each active ID and key, the mapping convention and any state needed to issue future keys. Use a fresh key for a new lifetime. The paired boundary rejects duplicate active keys before evaluating a breakage predicate and reports retirements by local ID. The model owns correspondence across runs and the history of retired keys. The [paired checks](../verification/w04/README.md#paired-lifetimes) exercise diverging histories and restart.
+
+## Impulses on accepted connection changes
+
+A model may declare a signed momentum change at each endpoint of a broken or newly formed link. Resolve membership first. Surviving links, failed trials and candidates that lose site competition contribute nothing. A link that breaks and reforms at the same boundary contributes two distinct events. A model without impulses uses the ordinary boundary alone.
+
+Each [impulse law](../src/connection_impulses.rs) reads the same state immediately before the jumps. Keep positions fixed. For particle $i$ sum its incident event contributions in binary64, starting at zero. Visit breakages by increasing local lifetime ID, then formations by decreasing priority and increasing proposal key. Apply [one velocity jump](STOCHASTIC.md#a-discrete-change-of-momentum) per particle using the total momentum change $J_i$ and its positive finite mass $m_i$.
+
+$$J_i = \sum_e J_{e,i}, \qquad v_i^+ = v_i^- + J_i/m_i.$$
+
+The endpoint order is canonical for unordered links and source then target for directed links. `PairImpulse::balanced(j)` supplies $-j$ to the first endpoint and $j$ to the second. Explicit endpoint vectors can also describe exchange with an external system. The law owns momentum and energy accounting. No restitution, damping or energy correction is implicit.
+
+```rust
+use staged_physics::{
+    Connection, ConnectionBoundary, ConnectionEvent, ConnectionId, ConnectionImage,
+    ConnectionImpulses, FormationCandidate, FormationRule, Impulse, Mass, PairImpulse,
+    math::PairMode,
+};
+
+let ab = PairMode::Unordered.pair(0, 1).unwrap();
+let bc = PairMode::Unordered.pair(1, 2).unwrap();
+let active = [Connection::<1>::new(ConnectionId(17), ab, ConnectionImage::Nearest)];
+let proposals = [FormationCandidate { key: 8, pair: bc, priority: 1 }];
+let mut boundary = ConnectionBoundary::new(3)?;
+let mut impulses = ConnectionImpulses::<1>::new(3)?;
+let changes = boundary.resolve(
+    FormationRule::Priority, &[], &active, &proposals, |_| true, |_| true,
+)?;
+let before = [[1.0], [0.0], [0.0]];
+let masses = [Mass(2.0), Mass(1.0), Mass(4.0)];
+let after = impulses.velocities(&changes, &masses, &before, |event| {
+    Ok(match event {
+        ConnectionEvent::Breakage { .. } => PairImpulse::balanced([Impulse(2.0)]),
+        ConnectionEvent::Formation(_) => PairImpulse::balanced([Impulse(1.0)]),
+    })
+})?;
+assert_eq!(after, &[[0.0], [1.0], [0.25]]);
+```
+
+A law can return `PairImpulse::NONE` for an event with no jump. Reuse the workspace across boundaries. The returned velocities are a private proposal. Publish them together with the integrated positions, changed links, new IDs, pairing data and event progress after all checks succeed. Reject invalid dimensions, masses, velocities, contributions, intermediate sums or final velocities. A failed step leaves the prior state and accepted event coordinates intact. A restart from a completed boundary begins with the updated velocity. See the [host checks](../verification/w04/README.md#connection-impulses).
 
 ## Displacement of a persistent connection
 

@@ -154,8 +154,8 @@ fn deterministic_conditions_release_sites_before_competition_without_a_stream() 
                 |c| c.priority < 10,
             )
             .unwrap();
-        assert_eq!(changes.breakages, &[ConnectionId(3), ConnectionId(17)]);
-        assert_eq!(changes.formations, &candidates[1..]);
+        assert_eq!(changes.breakages(), &[ConnectionId(3), ConnectionId(17)]);
+        assert_eq!(changes.formations(), &candidates[1..]);
     }
 }
 
@@ -179,8 +179,8 @@ fn repeated_endpoints_use_distinct_event_and_lifetime_coordinates() {
                 |c| draws.formation(c, probability(0.5)),
             )
             .unwrap();
-        assert_eq!(changes.breakages, &[ConnectionId(9)]);
-        assert_eq!(changes.formations, &[event(8, 0, 1)]);
+        assert_eq!(changes.breakages(), &[ConnectionId(9)]);
+        assert_eq!(changes.formations(), &[event(8, 0, 1)]);
         active.reverse();
         proposals.reverse();
     }
@@ -264,8 +264,8 @@ fn paired_keys_control_trials_but_only_local_ids_can_release_sites() {
                 |_| true,
             )
             .unwrap();
-        assert_eq!(changes.breakages, &[ConnectionId(local)]);
-        assert_eq!(changes.formations, &[candidate]);
+        assert_eq!(changes.breakages(), &[ConnectionId(local)]);
+        assert_eq!(changes.formations(), &[candidate]);
     }
 }
 
@@ -310,8 +310,9 @@ fn duplicate_ids_and_duplicate_pairing_keys_are_distinct_errors_before_sampling(
             );
         }
     }
+    let active = [second, first];
     let result = boundary
-        .resolve_paired(Priority, &[], &[second, first], &[], |_| true, |_| false)
+        .resolve_paired(Priority, &[], &active, &[], |_| true, |_| false)
         .unwrap();
-    assert_eq!(result.breakages, &[ConnectionId(7), ConnectionId(8)]);
+    assert_eq!(result.breakages(), &[ConnectionId(7), ConnectionId(8)]);
 }

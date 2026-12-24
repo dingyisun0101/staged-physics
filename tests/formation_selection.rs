@@ -293,14 +293,14 @@ mod replay {
                                 )
                                 .map_err(|_| Error::Kernel("formation selection"))?;
                             for (id, &prior) in next.iter_mut().zip(old) {
-                                *id = if changes.breakages.contains(&ConnectionId(prior)) {
+                                *id = if changes.breakages().contains(&ConnectionId(prior)) {
                                     0
                                 } else {
                                     prior
                                 };
                             }
                             count[0] = high[0];
-                            for event in changes.formations {
+                            for event in changes.formations() {
                                 let row =
                                     ranked_rows.iter().position(|c| c.key == event.key).unwrap();
                                 count[0] = count[0]

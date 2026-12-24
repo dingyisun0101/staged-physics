@@ -3,7 +3,7 @@
 The geometry check moves three particles. The connection checks cover individual lifetimes and competition between pairs. Run them from the physics repository with the `chain` feature, which enables the math and compute dependencies used by the tests.
 
 ```sh
-python3 tools/limited_run.py --record target/w04-host.json -- cargo test --release --locked --features chain --test particle_geometry --test connection_identity --test connection_boundary --test connection_images --test pair_direction --test connection_capacity --test formation_selection --test connection_trials --test paired_connections
+python3 tools/limited_run.py --record target/w04-host.json -- cargo test --release --locked --features chain --test particle_geometry --test connection_identity --test connection_boundary --test connection_images --test pair_direction --test connection_capacity --test formation_selection --test connection_trials --test paired_connections --test connection_impulses --test impulse_boundary
 python3 tools/limited_run.py --record target/w04-reference.json -- python3 verification/w04/trial_reference.py
 ```
 
@@ -97,6 +97,22 @@ Breakage is tested at boundaries 12 and 14 with probability 1/2. The [integer re
 Restore each case into a fresh plan before each breakage check and reverse the live rows. Check the state against the table and compare full checkpoint bytes **within each case** against ordinary stepping and a five-step batch. The two models have distinct checkpoint identifiers despite sharing a stream. An attempt to load the other case's checkpoint must fail.
 
 The [native checks](../../tests/connection_trials.rs) also cover repeated endpoints, duplicate keys, duplicate local IDs, incorrect binding modes and the strict threshold at the independently calculated sample. Independent cases retain the original ID-based draws.
+
+## Connection impulses
+
+The [native checks](../../tests/connection_impulses.rs) apply the [event law](../../docs/CONNECTIONS.md#impulses-on-accepted-connection-changes) to breakages and winners under each selection rule. They verify momentum balance with unequal masses, a directed one-sided impulse using a retired continuous image and pairing key, and clean reuse after errors. A rounding check uses two opposite pairs of contributions of magnitude $2^{54}$ followed by a unit contribution. Each cancels in the prescribed order, leaving the unit jump. The test checks all cyclic proposal orders with both input orders of the live pair.
+
+The [host check](../../tests/impulse_boundary.rs) starts three unit masses at $(0,1.5,3)$ with velocities $(0.5,0,-0.5)$. Drift for one unit of time per step, then test the links AB and BC. Form at separation at most 1 and break at separation at least 2. Formation gives the second endpoint +1 momentum, breakage gives it −1 and the first endpoint receives the opposite. The simultaneous impulses cancel on B. The initial state has no links.
+
+| Step | Positions | Velocities | IDs on AB and BC |
+| --- | --- | --- | --- |
+| 1 | (0.5, 1.5, 2.5) | (−0.5, 0, 0.5) | 1, 2 |
+| 2 | (0, 1.5, 3) | (−0.5, 0, 0.5) | 1, 2 |
+| 3 | (−0.5, 1.5, 3.5) | (0.5, 0, −0.5) | Empty |
+| 4 | (0, 1.5, 3) | (0.5, 0, −0.5) | Empty |
+| 5 | (0.5, 1.5, 2.5) | (−0.5, 0, 0.5) | 3, 4 |
+
+Import step 2 outside formation range with both traversal orders reversed. Check each archive against uninterrupted execution and compare the final archive with one five-step batch. Give a second run only one remaining ID. Failure after preparing the velocities and assigning the first winner must preserve the initial archive on both attempts. This fixture checks timing and publication. Its jump magnitudes are test data.
 
 ## Persistent images
 

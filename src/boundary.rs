@@ -17,14 +17,26 @@ pub struct PairedConnection<const D: usize> {
     pub key: ConnectionPairingKey,
 }
 
+/// Borrow the original rows so optional event laws can still inspect a
+/// retired link's image and key. No copy of the connection table is needed.
+#[derive(Clone, Copy, Debug)]
+enum Active<'a, const D: usize> {
+    Independent(&'a [Connection<D>]),
+    Paired(&'a [PairedConnection<D>]),
+}
+
 /// Read the physical state independently of any sampling metadata.
-trait Row<const D: usize> {
+trait Row<const D: usize>: Sized {
     fn link(&self) -> &Connection<D>;
+    fn active(rows: &[Self]) -> Active<'_, D>;
 }
 
 impl<const D: usize> Row<D> for Connection<D> {
     fn link(&self) -> &Connection<D> {
         self
+    }
+    fn active(rows: &[Self]) -> Active<'_, D> {
+        Active::Independent(rows)
     }
 }
 
@@ -32,15 +44,54 @@ impl<const D: usize> Row<D> for PairedConnection<D> {
     fn link(&self) -> &Connection<D> {
         &self.link
     }
+    fn active(rows: &[Self]) -> Active<'_, D> {
+        Active::Paired(rows)
+    }
 }
 
 /// Changes to apply together after all checks and ID assignments succeed.
-#[derive(Debug, PartialEq, Eq)]
-pub struct ConnectionChanges<'a> {
+#[derive(Debug)]
+pub struct ConnectionChanges<'a, const D: usize> {
+    breakages: &'a [ConnectionId],
+    formations: &'a [FormationCandidate],
+    active: Active<'a, D>,
+    order: &'a [usize],
+    pub(super) particles: usize,
+}
+
+// Equality compares the decisions, independent of the input storage order.
+impl<const D: usize> PartialEq for ConnectionChanges<'_, D> {
+    fn eq(&self, other: &Self) -> bool {
+        self.breakages == other.breakages && self.formations == other.formations
+    }
+}
+impl<const D: usize> Eq for ConnectionChanges<'_, D> {}
+
+impl<'a, const D: usize> ConnectionChanges<'a, D> {
     /// Retired lifetimes in ascending ID order.
-    pub breakages: &'a [ConnectionId],
+    pub fn breakages(&self) -> &'a [ConnectionId] {
+        self.breakages
+    }
+
     /// Accepted new events in priority and key order, still without IDs.
-    pub formations: &'a [FormationCandidate],
+    pub fn formations(&self) -> &'a [FormationCandidate] {
+        self.formations
+    }
+
+    // Merge the two ID-ordered views only when an event law needs the old
+    // connections. Ordinary membership checks do no extra traversal.
+    pub(super) fn retired(
+        &self,
+    ) -> impl Iterator<Item = (&'a Connection<D>, Option<ConnectionPairingKey>)> + '_ {
+        let mut rows = self.order.iter().map(|&i| match self.active {
+            Active::Independent(links) => (&links[i], None),
+            Active::Paired(links) => (&links[i].link, Some(links[i].key)),
+        });
+        self.breakages.iter().map(move |&id| {
+            rows.find(|(link, _)| link.id() == id)
+                .expect("validated retirements follow the same lifetime order")
+        })
+    }
 }
 
 /// Reusable scratch for one set of competing connections. Each call starts
@@ -68,30 +119,30 @@ impl ConnectionBoundary {
     /// Evaluate pure model predicates on the same boundary state. A successful
     /// breakage releases sites before successful attempts compete for them.
     /// Reuse the same indexed draws on retry. This operation never assigns IDs.
-    pub fn resolve<const D: usize>(
-        &mut self,
+    pub fn resolve<'a, const D: usize>(
+        &'a mut self,
         rule: FormationRule,
         capacities: &[ConnectionCapacity<'_>],
-        active: &[Connection<D>],
+        active: &'a [Connection<D>],
         candidates: &[FormationCandidate],
         breaks: impl Fn(&Connection<D>) -> bool,
         attempts: impl Fn(&FormationCandidate) -> bool,
-    ) -> Result<ConnectionChanges<'_>, SelectionError> {
+    ) -> Result<ConnectionChanges<'a, D>, SelectionError> {
         self.prepare(active.len())?;
         self.resolve_rows(rule, capacities, active, candidates, breaks, attempts)
     }
 
     /// Validate paired correspondence before testing any link. Supply one
     /// key per active lifetime. Each reported breakage retains its local ID.
-    pub fn resolve_paired<const D: usize>(
-        &mut self,
+    pub fn resolve_paired<'a, const D: usize>(
+        &'a mut self,
         rule: FormationRule,
         capacities: &[ConnectionCapacity<'_>],
-        active: &[PairedConnection<D>],
+        active: &'a [PairedConnection<D>],
         candidates: &[FormationCandidate],
         breaks: impl Fn(&PairedConnection<D>) -> bool,
         attempts: impl Fn(&FormationCandidate) -> bool,
-    ) -> Result<ConnectionChanges<'_>, SelectionError> {
+    ) -> Result<ConnectionChanges<'a, D>, SelectionError> {
         self.prepare(active.len())?;
         self.order.sort_unstable_by_key(|&i| active[i].key);
         if let Some(w) = self
@@ -106,15 +157,15 @@ impl ConnectionBoundary {
 
     // Pairing changes only the trial coordinate. Validation, publication
     // order and the capacity calculation all operate on local connections.
-    fn resolve_rows<const D: usize, R: Row<D>>(
-        &mut self,
+    fn resolve_rows<'a, const D: usize, R: Row<D>>(
+        &'a mut self,
         rule: FormationRule,
         capacities: &[ConnectionCapacity<'_>],
-        active: &[R],
+        active: &'a [R],
         candidates: &[FormationCandidate],
         breaks: impl Fn(&R) -> bool,
         attempts: impl Fn(&FormationCandidate) -> bool,
-    ) -> Result<ConnectionChanges<'_>, SelectionError> {
+    ) -> Result<ConnectionChanges<'a, D>, SelectionError> {
         self.validate(active, capacities)?;
         for &row in &self.order {
             let link = active[row].link();
@@ -130,6 +181,9 @@ impl ConnectionBoundary {
         Ok(ConnectionChanges {
             breakages: &self.breakages,
             formations,
+            active: R::active(active),
+            order: &self.order,
+            particles: self.particles,
         })
     }
 

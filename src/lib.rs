@@ -8,6 +8,11 @@ pub use capacity::{CapacityError, ConnectionCapacity};
 mod connection;
 pub use connection::{Connection, ConnectionError, ConnectionId, ConnectionImage};
 
+mod connection_impulses;
+pub use connection_impulses::{
+    ConnectionEvent, ConnectionImpulseError, ConnectionImpulses, PairImpulse,
+};
+
 mod selection;
 pub use math::MatchingRule as FormationRule;
 pub use selection::{FormationCandidate, FormationSelector, SelectionError};

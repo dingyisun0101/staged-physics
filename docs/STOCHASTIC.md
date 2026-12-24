@@ -10,7 +10,7 @@ At a declared boundary the model supplies a signed impulse $J_i$ in momentum uni
 
 $$q_i^+=q_i^-,\qquad v_i^+=v_i^-+J_i/m.$$
 
-The sampler and amplitude belong to the declared impulse law. There is no automatic factor of elapsed time, damping or temperature. The mechanical energy change at the jump is $J_i v_i^-+J_i^2/(2m)$. At fixed impulse distribution, changing the frequency of the jumps changes the forcing per unit time. A zero impulse leaves velocity unchanged.
+The sampler and amplitude belong to the declared impulse law. There is no automatic factor of elapsed time, damping or temperature. The mechanical energy change at the jump is $J_i v_i^-+J_i^2/(2m)$. At fixed impulse distribution, changing the frequency of the jumps changes the forcing per unit time. A zero impulse leaves velocity unchanged. For [connection impulses](CONNECTIONS.md#impulses-on-accepted-connection-changes), use the sum of all accepted contributions at this particle for $J_i$. This includes cross terms in the kinetic energy change.
 
 ## A continuous heat bath
 

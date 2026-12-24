@@ -103,12 +103,12 @@ impl Fixture {
                             .map_err(|_| Error::Kernel("pairing conflict"))?;
                         next.copy_from_slice(old);
                         for row in next.as_chunks_mut::<2>().0 {
-                            if changes.breakages.contains(&ConnectionId(row[0])) {
+                            if changes.breakages().contains(&ConnectionId(row[0])) {
                                 row.fill(0);
                             }
                         }
                         count[0] = high[0];
-                        for winner in changes.formations {
+                        for winner in changes.formations() {
                             let (i, key) = formation.unwrap();
                             assert_eq!(winner.pair, pairs[i]);
                             count[0] = count[0]
