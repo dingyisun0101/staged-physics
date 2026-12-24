@@ -1,12 +1,12 @@
 //! Public typed radial transition under the three placement policies.
 use super::{
-    BATCH, CartesianSpace, DT, Engine, Input, K, LinearSpring, Output, PERIOD, Projection, RADIUS,
+    BATCH, CartesianSpace, DT, Engine, Grant, Input, K, LinearSpring, Output, PERIOD, RADIUS,
     Result,
 };
 use staged_physics::{
     Axis, Dimensionless, Masses, Model, ParticleFields, Positions, RungeKutta4, SimulationTime,
     Velocities,
-    compute::{Automatic, Cpu, ExecutionContext, Gpu, Inputs, Measurement, Program, Required, Run},
+    compute::{Automatic, Cpu, Gpu, Inputs, Measurement, Program, Required, Run},
 };
 
 pub(super) struct Prepared {
@@ -16,10 +16,11 @@ pub(super) struct Prepared {
     kinetic: Measurement<f64>,
     run: Run,
     provider: &'static str,
+    costs: Option<[u128; 2]>,
 }
 
 impl Prepared {
-    pub(super) fn new(input: Input, mode: &str, cost: Projection) -> Result<Self> {
+    pub(super) fn new(input: Input, mode: &str, cost: Grant) -> Result<Self> {
         let model = Model::declare(Dimensionless);
         let sites = Axis::with_length(input.x.len())?;
         let components = Axis::with_length(2)?;
@@ -39,8 +40,8 @@ impl Prepared {
             "automatic" => Automatic,
             _ => unreachable!(),
         };
-        let context = ExecutionContext::declare()
-            .grant_gpu(cost)
+        let context = cost
+            .context(Gpu, "cuda-particle-rk4")?
             .select_device(selection);
         let plan = Program::declare()
             .transition(step)
@@ -52,6 +53,7 @@ impl Prepared {
         m.bind(&mut inputs, input.masses)?;
         time.bind(&mut inputs, 0.)?;
         let provider = plan.provider();
+        let costs = plan.projected_costs();
         let run = plan.instantiate(inputs)?;
         Ok(Self {
             x,
@@ -60,11 +62,15 @@ impl Prepared {
             kinetic,
             run,
             provider,
+            costs,
         })
     }
 }
 
 impl Engine for Prepared {
+    fn costs(&self) -> Option<[u128; 2]> {
+        self.costs
+    }
     fn provider(&self) -> &'static str {
         self.provider
     }

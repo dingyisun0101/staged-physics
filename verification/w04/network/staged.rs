@@ -1,14 +1,13 @@
 //! Public typed network transition under the three placement policies.
 use super::{
-    BATCH, CartesianSpace, DT, Engine, Input, K, LINK, LinearSpring, Output, PERIOD, Projection,
-    RADIUS, RULE, Result, TransferCost, kick, slots,
+    BATCH, CartesianSpace, DT, Engine, Grant, Input, K, LINK, LinearSpring, Output, PERIOD, RADIUS,
+    RULE, Result, TransferCost, kick, slots,
 };
 use staged_physics::{
     Axis, Dimensionless, Masses, Model, ParticleFields, Positions, RungeKutta4, SimulationTime,
     SpringNetwork, Velocities,
     compute::{
-        Automatic, Cpu, ExecutionContext, Field, HostExchange, Inputs, Measurement, Mixed, Program,
-        Required, Run,
+        Automatic, Cpu, Field, HostExchange, Inputs, Measurement, Mixed, Program, Required, Run,
     },
 };
 
@@ -20,13 +19,14 @@ pub(super) struct Prepared {
     ids: Field<u64>,
     run: Run,
     provider: &'static str,
+    costs: Option<[u128; 2]>,
 }
 
 impl Prepared {
     pub(super) fn new(
         input: Input,
         mode: &str,
-        cost: Projection,
+        cost: Grant,
         traffic: TransferCost,
     ) -> Result<Self> {
         let model = Model::declare(Dimensionless);
@@ -60,8 +60,8 @@ impl Prepared {
             "automatic" => Automatic,
             _ => unreachable!(),
         };
-        let context = ExecutionContext::declare()
-            .grant_gpu(cost)
+        let context = cost
+            .context(Mixed, "cuda-rk4-host-connections")?
             .with_transfer_cost(traffic)
             .select_device(selection);
         let plan = Program::declare()
@@ -75,6 +75,7 @@ impl Prepared {
         time.bind(&mut inputs, 0.)?;
         inputs.bind(&ids, vec![0; len])?;
         let provider = plan.provider();
+        let costs = plan.projected_costs();
         let expected = if provider == "cuda-rk4-host-connections" {
             Some(HostExchange {
                 download_bytes: 16 * n + 8,
@@ -96,11 +97,15 @@ impl Prepared {
             ids,
             run,
             provider,
+            costs,
         })
     }
 }
 
 impl Engine for Prepared {
+    fn costs(&self) -> Option<[u128; 2]> {
+        self.costs
+    }
     fn provider(&self) -> &'static str {
         self.provider
     }

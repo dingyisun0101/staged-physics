@@ -1,11 +1,13 @@
 //! One complete W04 run per invocation. The timer stops before serialization.
+mod cost;
 mod cpu;
 mod gpu;
 mod resident;
 mod sizes;
 mod staged;
 
-use staged_physics::{LinearSpring, compute::Projection, math::CartesianSpace};
+use cost::Grant;
+use staged_physics::{LinearSpring, math::CartesianSpace};
 use std::{
     env,
     fs::File,
@@ -49,6 +51,9 @@ struct Output {
 
 trait Engine {
     fn provider(&self) -> &'static str;
+    fn costs(&self) -> Option<[u128; 2]> {
+        None
+    }
     fn energy(&mut self) -> Result<f64>;
     fn batch(&mut self) -> Result<()>;
     fn finish(self: Box<Self>) -> Result<Output>;
@@ -56,27 +61,24 @@ trait Engine {
 
 fn main() -> Result<()> {
     let args = env::args().collect::<Vec<_>>();
-    let [_, mode, n, path, cpu, gpu, cpu_fixed, gpu_fixed] = args.as_slice() else {
-        return Err("mode count payload cpu_ps gpu_ps cpu_fixed_ns gpu_fixed_ns".into());
+    let [_, mode, n, path, words @ ..] = args.as_slice() else {
+        return Err("expected mode count payload costs".into());
     };
     let n = n.parse::<u32>()?;
     let steps = sizes::steps(n)?;
-    let projection = Projection {
-        cpu_ps: cpu.parse()?,
-        gpu_ps: gpu.parse()?,
-        cpu_fixed_ns: cpu_fixed.parse()?,
-        gpu_fixed_ns: gpu_fixed.parse()?,
-    };
+    let cost = Grant::parse(words)?;
+    let profiled = matches!(cost, Grant::Profile(_));
     let mut energies = Vec::with_capacity(usize::try_from(1 + steps / BATCH)?);
     let start = Instant::now();
     let input = Input::new(n);
     let mut engine: Box<dyn Engine> = match mode.as_str() {
         "direct" | "indexed" => Box::new(cpu::Host::new(input, mode == "indexed")?),
         "cuda" => Box::new(gpu::Radial::new(input)?),
-        "cpu" | "gpu" | "automatic" => Box::new(staged::Prepared::new(input, mode, projection)?),
+        "cpu" | "gpu" | "automatic" => Box::new(staged::Prepared::new(input, mode, cost)?),
         _ => return Err("unknown mode".into()),
     };
     let provider = engine.provider();
+    let costs = engine.costs();
     energies.push(engine.energy()?);
     let ready = Instant::now();
     for _ in 0..steps / BATCH {
@@ -106,5 +108,8 @@ fn main() -> Result<()> {
         (end - done).as_nanos(),
         (end - start).as_nanos()
     );
+    if profiled && let Some(pair) = costs {
+        println!("{pair:?}");
+    }
     Ok(())
 }

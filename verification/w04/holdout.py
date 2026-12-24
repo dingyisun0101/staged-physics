@@ -37,26 +37,31 @@ def strategies(family):
     return (*protocol(family).JOBS[:3], "automatic")
 
 
-def schedule(family):
+def schedule(family, *, sizes=SIZES, seed=None):
     """Round -1 checks all six paths. Round zero warms the four scored paths."""
     for index, jobs in [(-1, protocol(family).JOBS), (0, strategies(family))]:
-        yield from ((index, n, job) for n in SIZES for job in jobs)
-    yield from radial.schedule(strategies=strategies(family), seed=SEEDS[family], sizes=SIZES)
+        yield from ((index, n, job) for n in sizes for job in jobs)
+    seed = SEEDS[family] if seed is None else seed
+    yield from radial.schedule(strategies=strategies(family), seed=seed, sizes=sizes)
 
 
-def preflight(data):
+def check_linear(data, row, key, digest):
+    protocol(data["family"]).validate(row, key, data["projection"], digest)
+
+
+def preflight(data, sizes=SIZES, check=check_linear):
     """Require identical results and meaningful network activity before scoring."""
     family = data["family"]
     checks = [row for row in data["runs"] if row["round"] == -1]
-    keys = ((-1, n, job) for n in SIZES for job in protocol(family).JOBS)
+    keys = ((-1, n, job) for n in sizes for job in protocol(family).JOBS)
     digests, updates, events = {}, {}, {}
-    for n in SIZES:
+    for n in sizes:
         raw = bytes.fromhex(data["payloads"][str(n)])
         check_energy(n, raw, radial=family == "radial")
         if family == "radial":
-            digests[n] = radial.check_payload(n, raw, sizes=SIZES)
+            digests[n] = radial.check_payload(n, raw, sizes=sizes)
             continue
-        digests[n], issued, live = network.payload(n, raw, sizes=SIZES)
+        digests[n], issued, live = network.payload(n, raw, sizes=sizes)
         counts = [r["events"] for r in checks if r["n"] == n and r["job"] in network.JOBS[:3]]
         if len(counts) != 3 or not counts[0] == counts[1] == counts[2]:
             raise ValueError("native event counts disagree")
@@ -64,20 +69,20 @@ def preflight(data):
             counts[0][name] for name in network.EVENTS)
         if ((issued, live) != (formed, formed-retired)
                 or min(formed, retired, survived, contested) < 1
-                or not 0 < impulses <= changes <= SIZES[n]):
+                or not 0 < impulses <= changes <= sizes[n]):
             raise ValueError(f"incomplete network activity at {n}")
         updates[n] = [changes, impulses]
         events[str(n)] = counts[0]
     for row, key in zip(checks, keys, strict=True):
-        protocol(family).validate(row, key, data["projection"], digests[key[1]])
+        check(data, row, key, digests[key[1]])
     return digests, updates, events
 
 
-def validate(data, row, key, digests, updates):
+def validate(data, row, key, digests, updates, check):
     """Validate the timer, provider and exact reference including changed steps."""
     _, n, job = key
     family = data["family"]
-    protocol(family).validate(row, key, data["projection"], digests[n])
+    check(data, row, key, digests[n])
     if family == "network" and job in network.JOBS[:3] and row["updates"] != updates[n]:
         raise ValueError("membership or impulse traffic changed")
 
@@ -90,10 +95,15 @@ def analyze(data):
             or data["lock_sha256"] != fit["lock_sha256"] or data["seed"] != SEEDS[family]
             or data["steps"] != {str(n): steps for n, steps in SIZES.items()}):
         raise ValueError("holdout design changed")
-    digests, updates, _ = preflight(data)
-    rounds = {n: [{} for _ in range(radial.ROUNDS)] for n in SIZES}
-    for row, key in zip(data["runs"], schedule(family), strict=True):
-        validate(data, row, key, digests, updates)
+    return score(data, SIZES, SEEDS[family], check_linear)
+
+
+def score(data, sizes, seed, check):
+    family = data["family"]
+    digests, updates, _ = preflight(data, sizes, check)
+    rounds = {n: [{} for _ in range(radial.ROUNDS)] for n in sizes}
+    for row, key in zip(data["runs"], schedule(family, sizes=sizes, seed=seed), strict=True):
+        validate(data, row, key, digests, updates, check)
         index, n, job = key
         if index > 0:
             rounds[n][index-1][job] = row["ns"]
@@ -101,16 +111,13 @@ def analyze(data):
     matches = {"automatic": jobs[:3]}
     result = {str(n): radial.compare(rows, strategies=jobs, matches=matches)
               for n, rows in rounds.items()}
-    check_pairs({"results": result, "runs": data["runs"]}, matches, sizes=SIZES)
+    check_pairs({"results": result, "runs": data["runs"]}, matches, sizes=sizes)
     return result
 
 
 def collect(family, folder):
     """One time-limited sequential campaign. Persist failures and never append samples."""
     start = time.monotonic()
-    deadline = start + DEADLINE
-    folder.mkdir(parents=True, exist_ok=False)
-    receipt = folder / "receipt.json"
     binary = network.BINARY if family == "network" else measure.BINARY
     fit = design(family)
     data = measure.metadata(binary)
@@ -119,26 +126,40 @@ def collect(family, folder):
     data.update(family=family, seed=SEEDS[family], fit_sha256=FITS[family],
                 steps={str(n): steps for n, steps in SIZES.items()},
                 projection=fit["projection"], phase="preflight", runs=[], payloads={}, telemetry=[])
+    run(folder, data, start, SIZES, invoke_linear, check_linear, analyze)
+
+
+def invoke_linear(data, key, folder, deadline):
+    index, n, job = key
+    if data["family"] == "network":
+        return network.invoke(data, key, folder, deadline, sizes=SIZES)
+    path = folder / f"{index}-{n}-{job}.bin"
+    row, raw = measure.invoke(key, path, data["projection"], deadline, sizes=SIZES)
+    data["runs"].append(row)
+    if raw.hex() != data["payloads"].setdefault(str(n), raw.hex()):
+        raise ValueError(f"bit mismatch for {key}")
+    return row
+
+
+def run(folder, data, start, sizes, invoke, check, analyze):
+    family = data["family"]
+    binary = network.BINARY if family == "network" else measure.BINARY
+    deadline = start + DEADLINE
+    folder.mkdir(parents=True, exist_ok=False)
+    receipt = folder / "receipt.json"
     measure.persist(receipt, data, start)
     try:
-        for key in schedule(family):
-            index, n, job = key
+        for key in schedule(family, sizes=sizes, seed=data["seed"]):
+            index = key[0]
             if index == 0 and data["phase"] == "preflight":
-                digests, updates, _ = preflight(data)
+                digests, updates, _ = preflight(data, sizes, check)
                 data["phase"] = "qualification"
             if not data["telemetry"] or index != data["telemetry"][-1]["round"]:
                 data["telemetry"].append({"round": index, **measure.telemetry()})
                 print(f"{family} round {index} at {time.monotonic()-start:.2f} s", flush=True)
-            if family == "network":
-                row = network.invoke(data, key, folder, deadline, sizes=SIZES)
-            else:
-                path = folder / f"{index}-{n}-{job}.bin"
-                row, raw = measure.invoke(key, path, data["projection"], deadline, sizes=SIZES)
-                data["runs"].append(row)
-                if raw.hex() != data["payloads"].setdefault(str(n), raw.hex()):
-                    raise ValueError(f"bit mismatch for {key}")
+            row = invoke(data, key, folder, deadline)
             if index >= 0:
-                validate(data, row, key, digests, updates)
+                validate(data, row, key, digests, updates, check)
             measure.persist(receipt, data, start)
         data["telemetry"].append({"round": "end", **measure.telemetry()})
         data["results"] = analyze(data)

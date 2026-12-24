@@ -41,10 +41,13 @@ def check_payload(n, payload, *, sizes=STEPS):
 
 
 def validate(row, key, projection, digest):
-    index, n, job = key
+    validate_sample(row, key, provider(key[2], key[1], projection), digest)
+
+
+def validate_sample(row, key, expected, digest):
     if (row["round"], row["n"], row["job"]) != key:
         raise ValueError("incorrect schedule")
-    if row["provider"] != provider(job, n, projection) or row["sha256"] != digest:
+    if row["provider"] != expected or row["sha256"] != digest:
         raise ValueError(f"provider or payload mismatch for {key}")
     times = row["ns"]
     if (len(times) != 4 or any(type(t) is not int or t <= 0 for t in times)

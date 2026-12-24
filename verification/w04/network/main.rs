@@ -1,6 +1,8 @@
 //! One fresh process per strategy. Exclude argument parsing, serialization
 //! and diagnostic-only transfer calibration from the four wall timers.
 mod boundary;
+#[path = "../src/cost.rs"]
+mod cost;
 mod cpu;
 mod mixed;
 #[path = "../src/resident.rs"]
@@ -9,9 +11,10 @@ mod resident;
 mod sizes;
 mod staged;
 
+use cost::Grant;
 use staged_physics::{
     FormationRule, Impulse, LinearSpring, PairImpulse,
-    compute::{Projection, TransferCost},
+    compute::TransferCost,
     math::{CartesianSpace, Pair, PairMode},
 };
 use std::{
@@ -76,6 +79,9 @@ struct Output {
 
 trait Engine {
     fn provider(&self) -> &'static str;
+    fn costs(&self) -> Option<[u128; 2]> {
+        None
+    }
     fn observe(&mut self) -> Result<(f64, Vec<u64>)>;
     fn batch(&mut self) -> Result<()>;
     fn finish(self: Box<Self>) -> Result<Output>;
@@ -88,17 +94,13 @@ trait Engine {
 
 fn main() -> Result<()> {
     let args = env::args().collect::<Vec<_>>();
-    let [_, job, n, path, cpu, gpu, cf, gf, down, up, wait, phase] = args.as_slice() else {
-        return Err("expected job n output cpu gpu cf gf down up wait phase".into());
+    let [_, job, n, path, words @ .., down, up, wait, phase] = args.as_slice() else {
+        return Err("expected job n output costs down up wait phase".into());
     };
     let n = n.parse::<u32>()?;
     let steps = sizes::steps(n)?;
-    let cost = Projection {
-        cpu_ps: cpu.parse()?,
-        gpu_ps: gpu.parse()?,
-        cpu_fixed_ns: cf.parse()?,
-        gpu_fixed_ns: gf.parse()?,
-    };
+    let cost = Grant::parse(words)?;
+    let profiled = matches!(cost, Grant::Profile(_));
     let traffic = TransferCost {
         download_ps: down.parse()?,
         upload_ps: up.parse()?,
@@ -118,6 +120,7 @@ fn main() -> Result<()> {
         _ => return Err("unknown job".into()),
     };
     let provider = engine.provider();
+    let costs = engine.costs();
     samples.push(engine.observe()?);
     let ready = Instant::now();
     for _ in 0..steps / BATCH {
@@ -162,5 +165,8 @@ fn main() -> Result<()> {
         (end - done).as_nanos(),
         (end - start).as_nanos()
     );
+    if profiled && let Some(pair) = costs {
+        println!("{pair:?}");
+    }
     Ok(())
 }
