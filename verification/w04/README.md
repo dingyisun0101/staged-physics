@@ -64,7 +64,9 @@ An unresolved clock increment, an invalid mass and a non-finite radial coefficie
 python3 tools/limited_run.py --record target/w04-radial.json -- cargo test --release --locked --all-features --test particle_geometry_cuda --test radial -- --include-ignored --test-threads=1 --nocapture
 ```
 
-This evidence covers direct discovery and a single radial law. It excludes device execution of persistent connections, migration between providers, indexed GPU search and recurring-time qualification.
+**Migration** · Check each direction separately for both workloads. Use the same masses and geometry with reversed velocity signs and a zero start time as the qualification fixture. The destination must reproduce the fixture archive after one step and then three more. The direct import of the actual two-step save fails before qualification. The verified route then resumes it with matching completed count, clock, fields, live energy and initial energy. Two more steps match uninterrupted execution. The recorded numerical contract includes the distance version, radius bits, coefficient, integration rule, time step and arithmetic convention.
+
+This evidence covers direct discovery and a single radial law. Device execution of persistent connections, indexed GPU search and [sustained performance](RADIAL-PERFORMANCE.md) remain open.
 
 ## Independent directions
 

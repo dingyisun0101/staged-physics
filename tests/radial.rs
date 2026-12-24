@@ -82,7 +82,7 @@ mod staged {
     #[cfg(feature = "cuda")]
     mod device {
         use super::*;
-        use staged_physics::compute::{Automatic, Cpu, Projection, Run};
+        use staged_physics::compute::{Automatic, Cpu, MigrationSampling, Plan, Projection, Run};
         use staged_physics::math::DISTANCE_VERSION;
 
         fn grant() -> ExecutionContext {
@@ -154,6 +154,16 @@ mod staged {
                 velocities.extend([0.0625 * f64::from(k % 5), -0.125 * f64::from(k % 7)]);
                 masses.push(1. + 0.5 * f64::from(k % 3));
             }
+            // Keep the same fixed masses but use a distinct velocity
+            // history for qualification of each migration direction.
+            let mut fixture = Inputs::new();
+            x.bind(&mut fixture, positions.clone())?;
+            v.bind(
+                &mut fixture,
+                velocities.iter().map(|speed| -*speed).collect::<Vec<_>>(),
+            )?;
+            m.bind(&mut fixture, masses.clone())?;
+            time.bind(&mut fixture, 0.)?;
             let mut inputs = Inputs::new();
             x.bind(&mut inputs, positions)?;
             v.bind(&mut inputs, velocities)?;
@@ -162,14 +172,19 @@ mod staged {
             let mut host = cpu.instantiate(&inputs)?;
             let mut device = gpu.instantiate(&inputs)?;
             let mut batch = gpu.instantiate(&inputs)?;
-            let mut automatic = selected.instantiate(inputs)?;
+            let mut automatic = selected.instantiate(&inputs)?;
             let model_name = format!("radial-rk4-{space:?}-{DISTANCE_VERSION}");
-            let mut schema = gpu.checkpoint_schema(&model_name, 1)?;
-            schema.field("x", x.field())?;
-            schema.field("v", v.field())?;
-            schema.field("mass", m.field())?;
-            schema.field("clock", time.field())?;
-            schema.initial("initial kinetic", &start)?;
+            let schema_for = |plan: &Plan| -> Result<_> {
+                let mut schema = plan.checkpoint_schema(&model_name, 1)?;
+                schema.field("x", x.field())?;
+                schema.field("v", v.field())?;
+                schema.field("mass", m.field())?;
+                schema.field("clock", time.field())?;
+                schema.initial("initial kinetic", &start)?;
+                Ok(schema)
+            };
+            let schema = schema_for(&gpu)?;
+            let host_schema = schema_for(&cpu)?;
             let same = |a: &Run, b: &Run| -> Result<()> {
                 for field in [x.field(), v.field(), m.field(), time.field()] {
                     let bits =
@@ -196,6 +211,37 @@ mod staged {
             automatic.execute_steps(4)?;
             same(&automatic, &host)?;
             same(&batch, &host)?;
+            let numerical = format!(
+                "dimensionless/{DISTANCE_VERSION}/radius-bits-401465655f122ff6/g=r-div-32-minus-quarter/rk4-dt-1-32/f64/no-contraction"
+            );
+            for (from, source, target) in
+                [(&cpu, &host_schema, &schema), (&gpu, &schema, &host_schema)]
+            {
+                let source =
+                    source.bitwise_migration(&numerical, MigrationSampling::Deterministic)?;
+                let target =
+                    target.bitwise_migration(&numerical, MigrationSampling::Deterministic)?;
+                let mut trial = from.instantiate(&fixture)?;
+                let zero = source.export(&trial.checkpoint()?)?;
+                trial.execute()?;
+                let one = source.export(&trial.checkpoint()?)?;
+                trial.execute_steps(3)?;
+                let four = source.export(&trial.checkpoint()?)?;
+                let mut run = from.instantiate(&inputs)?;
+                run.execute_steps(2)?;
+                let saved = source.export(&run.checkpoint()?)?;
+                assert!(matches!(
+                    target.import(&saved),
+                    Err(Error::IncompatibleCheckpoint)
+                ));
+                let route =
+                    target.qualify_from(source.provider(), &zero, &[(1, &one), (3, &four)])?;
+                let mut resumed = route.import(&saved)?.into_run()?;
+                assert_eq!(resumed.completed_steps(), 2);
+                same(&run, &resumed)?;
+                resumed.execute_steps(2)?;
+                same(&host, &resumed)?;
+            }
             Ok(())
         }
 
