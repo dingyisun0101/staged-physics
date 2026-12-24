@@ -170,6 +170,8 @@ The [earlier four-worker measurements](W04-PARALLEL-RESULTS.md) compare a fixed 
 
 The [worker ceiling study](W04-WORKER-CEILING-RESULTS.md) compared shared limits of two, three and four with standalone pools of the same sizes. Automatic matched the fastest native strategy in ten of twelve cases. Both exceptions were at 16 particles, where the force pass exposes only two groups of eight rows. All three concurrency limits then dispatch the same two regions. At 512 network particles, mixed execution had the lowest recurring median. Its higher setup and completion costs made the four-worker CPU run faster in total over 128 steps.
 
+In the [16-particle diagnostic](W04-SMALL-RESULTS.md), four-row regions gave the four-worker plan four independent jobs. Both narrower limits folded these into two jobs and retained network overhead. Lowering the grant ceiling to the selected width reduced recurring time with eight-row regions. A profile for that smaller executor cannot predict a narrower plan in a larger pool reliably.
+
 ## Persistent spring networks
 
 A [spring network](../src/network.rs) combines the radial force with a second zero-rest-length linear spring for each live connection. It follows the [boundary and identity rules](CONNECTIONS.md) in the same physical convention as the particle fields. The initial connections and the last issued ID are inputs. This declaration uses deterministic thresholds, unordered endpoints and nearest images. Use the existing host callbacks for continuous images, arbitrary event predicates, paired draws or directed site limits.

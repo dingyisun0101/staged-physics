@@ -1,7 +1,9 @@
 """Check the controls independently of timed execution."""
 from hashlib import sha256
+import json
 import unittest
 
+import audit_small as audit
 import run
 
 
@@ -27,3 +29,27 @@ class Controls(unittest.TestCase):
                          sha256="", events=refs[1]).items():
             with self.subTest(field=k), self.assertRaises(ValueError):
                 run.validate({**row, k: v}, key, refs)
+
+    def test_paired_statistics(self):
+        # The 14th and 28th differences straddle zero. Each pair uses its own denominator.
+        a = [2000]*11 + [4000]*10 + [1000]*20
+        b = [1000]*11 + [2000]*10 + [3000]*20
+        self.assertEqual(audit.comparison(a, b), "+1.00 [-2.00, +1.00] | +100.00%")
+        with self.assertRaises(ValueError):
+            audit.comparison(a, b[:-1])
+
+    def test_replay(self):
+        data, limits = [json.loads((audit.ARCHIVE / path).read_bytes())
+                        for path in ("receipt.json", "limits.json")]
+        cases = audit.check(data, limits)
+        self.assertEqual(set(cases), set(run.CASES))
+        self.assertTrue(all(len(rows) == 41 for rows in cases.values()))
+        for key, value in (("rounds", 42), ("elapsed_s", 301), ("flags", {}),
+                           ("runs", data["runs"][:-1]), ("telemetry", data["telemetry"][1:])):
+            with self.subTest(field=key), self.assertRaises(ValueError):
+                audit.check({**data, key: value}, limits)
+        with self.assertRaises(ValueError):
+            audit.check(data, {**limits, "exit_code": 1})
+        data["runs"][0]["events"] = [0]*6
+        with self.assertRaises(ValueError):
+            audit.check(data, limits)

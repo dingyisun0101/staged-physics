@@ -29,3 +29,11 @@ python3 tools/limited_run.py --record target/domains/small-rebuild.json -- pytho
 python3 tools/limited_run.py --record target/domains/small-check.json -- python3 -B -m unittest discover -s verification/w04/small
 python3 tools/limited_run.py --record target/domains/small-run.json -- timeout 300s python3 -B verification/w04/small/run.py
 ```
+
+## Offline replay
+
+The [results](../../../docs/W04-SMALL-RESULTS.md) and [complete tables](../../../docs/verification/w04-small/tables.md) cover the frozen collection. Verify the archive from the repository root. Add `--raw` to the replay on the measurement host to check all local executables, the original receipt and every numerical file.
+
+```bash
+python3 -B verification/w04/small/audit_small.py | diff -u docs/verification/w04-small/tables.md -
+```
