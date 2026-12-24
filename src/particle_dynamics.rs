@@ -36,6 +36,7 @@ pub struct ParticleStep<'a, const D: usize> {
     time: f64,
     step: TimeStep,
     rk: &'a mut ParticleRk4<D>,
+    partitions: &'a crate::compute::Partitions,
 }
 
 /// A weighted endpoint produced by the authorized step. The transition
@@ -79,13 +80,27 @@ impl<M: Convention, const D: usize> ParticleFields<'_, M, D> {
                         PairWorkspace::new(n).map_err(|_| Error::AllocationFailed)
                     });
                     let motion = self.dynamics_with(time, (), index, move |step, (), index| {
-                        step.forces(|sum| interaction.apply_indexed(sum, index))
+                        let partitions = step.partitions;
+                        step.forces(|sum| interaction.apply_host(sum, Some(index), partitions))
                     });
                     (motion.0)(dt)?
                 } else {
-                    let motion = self.dynamics(time, move |sum| interaction.apply(sum));
+                    let motion = self.dynamics_with(
+                        time,
+                        (),
+                        Workspace::new(0, || Ok(())),
+                        move |step, (), ()| {
+                            let partitions = step.partitions;
+                            step.forces(|sum| interaction.apply_host(sum, None, partitions))
+                        },
+                    );
                     (motion.0)(dt)?
                 };
+                #[cfg(feature = "parallel")]
+                let step = step.with_cpu_workload(
+                    crate::RADIAL_RK4_WORKLOAD,
+                    n.checked_mul(n).ok_or(Error::SizeOverflow)?,
+                )?;
                 #[cfg(feature = "cuda")]
                 let step = step.with_device_stage(stage)?;
                 Ok(step)
@@ -152,7 +167,7 @@ impl<M: Convention, const D: usize> ParticleFields<'_, M, D> {
                             "particle RK4",
                             ((masses, t.read()), reads),
                             scratch,
-                            move |(x, v), ((m, t), extra), (qx, qv), _, (rk, work)| {
+                            move |(x, v), ((m, t), extra), (qx, qv), partitions, (rk, work)| {
                                 let state = Particles::bound(x, v, m).map_err(kernel_error)?;
                                 let ParticleProposal(next) = build(
                                     ParticleStep {
@@ -160,6 +175,7 @@ impl<M: Convention, const D: usize> ParticleFields<'_, M, D> {
                                         time: t[0],
                                         step: dt,
                                         rk,
+                                        partitions,
                                     },
                                     extra,
                                     work,

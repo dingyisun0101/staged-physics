@@ -91,7 +91,7 @@ impl<const D: usize> ParticleForces<D> {
 pub struct ForceSum<'a, const D: usize> {
     particles: Particles<'a, D>,
     time: f64,
-    totals: &'a mut [[Force; D]],
+    pub(super) totals: &'a mut [[Force; D]],
 }
 
 impl<'a, const D: usize> ForceSum<'a, D> {
@@ -108,6 +108,14 @@ impl<'a, const D: usize> ForceSum<'a, D> {
     /// Add one body force, such as drag or an imposed external field.
     pub fn add(&mut self, particle: usize, contribution: [Force; D]) -> Result<(), ParticleError> {
         let total = self.totals.get_mut(particle).ok_or(ParticleError::Shape)?;
+        Self::add_row(particle, total, contribution)
+    }
+
+    pub(super) fn add_row(
+        particle: usize,
+        total: &mut [Force; D],
+        contribution: [Force; D],
+    ) -> Result<(), ParticleError> {
         for (Force(sum), Force(f)) in total.iter_mut().zip(contribution) {
             *sum += f;
             if !sum.is_finite() {

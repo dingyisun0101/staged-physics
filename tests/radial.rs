@@ -441,3 +441,100 @@ mod staged {
         }
     }
 }
+
+#[cfg(feature = "parallel")]
+#[test]
+fn cpu_profile_preserves_each_step_and_restart() -> staged_physics::Result<()> {
+    use staged_physics::{
+        Axis, Dimensionless, Masses, Model, ParticleFields, Positions, RADIAL_RK4_WORKLOAD,
+        RungeKutta4, SimulationTime, Velocities,
+        compute::{CpuCostPoint, CpuProfile, ExecutionContext, Inputs, Program},
+    };
+    for space in [
+        CartesianSpace::open().unwrap(),
+        CartesianSpace::periodic([8.0, 8.0]).unwrap(),
+    ] {
+        let model = Model::declare(Dimensionless);
+        let n = Axis::with_length(37)?;
+        let d = Axis::with_length(2)?;
+        let mut x = Positions::declare(&model, &n, &d)?;
+        let mut v = Velocities::declare(&model, &n, &d)?;
+        let m = Masses::declare(&model, &n)?;
+        let mut time = SimulationTime::declare(&model)?;
+        let mut fields = ParticleFields::<_, 2>::new(&mut x, &mut v, &m)?;
+        let kinetic = fields.kinetic_energy();
+        let law = RadialInteraction::new(
+            space,
+            2.0,
+            Law::<f64>::input()
+                .scalar_subtraction(2.5)
+                .finish()
+                .unwrap(),
+        )
+        .unwrap();
+        let motion = fields
+            .radial_dynamics(&mut time, law)
+            .integrate(RungeKutta4, 1. / 64.)?;
+        let p = Program::declare().transition(motion).retain(&kinetic);
+        let mut input = Inputs::new();
+        x.bind(
+            &mut input,
+            (0..37)
+                .flat_map(|i| [f64::from(i % 9), f64::from(i % 5)])
+                .collect::<Vec<_>>(),
+        )?;
+        v.bind(
+            &mut input,
+            (0..37)
+                .flat_map(|i| [f64::from(i % 7) / 8., -0.0])
+                .collect::<Vec<_>>(),
+        )?;
+        m.bind(
+            &mut input,
+            (0..37).map(|i| 1. + f64::from(i % 3)).collect::<Vec<_>>(),
+        )?;
+        time.bind(&mut input, 0.)?;
+        let profile = CpuProfile::new(
+            RADIAL_RK4_WORKLOAD,
+            3.try_into().unwrap(),
+            [
+                CpuCostPoint {
+                    items: 1024,
+                    serial_step_ps: 100,
+                    parallel_step_ps: 80,
+                },
+                CpuCostPoint {
+                    items: 2048,
+                    serial_step_ps: 200,
+                    parallel_step_ps: 120,
+                },
+            ],
+        )?;
+        let serial = p.prepare(&ExecutionContext::declare())?;
+        let plan = p.prepare(&ExecutionContext::declare().grant_cpu_profile(profile)?)?;
+        assert_eq!(plan.cpu_workers(), Some(3));
+        assert_eq!(plan.storage_bytes(), serial.storage_bytes());
+        let mut a = serial.instantiate(&input)?;
+        let mut b = plan.instantiate(&input)?;
+        let start = b.checkpoint()?;
+        for count in [1, 3, 9] {
+            a.execute_steps(count)?;
+            b.execute_steps(count)?;
+            for field in [x.field(), v.field(), time.field()] {
+                let bits = |v: Vec<f64>| v.into_iter().map(f64::to_bits).collect::<Vec<_>>();
+                assert_eq!(bits(a.observe(field)?), bits(b.observe(field)?));
+            }
+            assert_eq!(
+                a.observe(&kinetic)?.to_bits(),
+                b.observe(&kinetic)?.to_bits()
+            );
+        }
+        b.restore(&start)?;
+        b.execute_steps(13)?;
+        assert_eq!(
+            a.observe(&kinetic)?.to_bits(),
+            b.observe(&kinetic)?.to_bits()
+        );
+    }
+    Ok(())
+}

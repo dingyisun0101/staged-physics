@@ -67,17 +67,17 @@ impl<M: Convention, const D: usize> ParticleFields<'_, M, D> {
                         "connected RK4",
                         (masses, t.read(), links.read()),
                         motion,
-                        move |(x, v), (m, t, ids), (qx, qv), _, ((rk, active, index), rows)| {
+                        move |(x, v),
+                              (m, t, ids),
+                              (qx, qv),
+                              partitions,
+                              ((rk, active, index), rows)| {
                             let state = Particles::bound(x, v, m).map_err(kernel_error)?;
                             forces.fill_rows(ids, |row| rows.push(row))?;
                             let ordered = active.ordered(&forces, rows)?;
                             let next = rk
                                 .advance(state, t[0], dt, |sum| {
-                                    if let Some(work) = index {
-                                        forces.radial.apply_indexed(sum, work)?;
-                                    } else {
-                                        forces.radial.apply(sum)?;
-                                    }
+                                    forces.radial.apply_host(sum, index.as_mut(), partitions)?;
                                     sum.connections(&forces.radial.space, ordered, |_, d| {
                                         Ok(forces.spring.pair_force(d))
                                     })
@@ -116,6 +116,11 @@ impl<M: Convention, const D: usize> ParticleFields<'_, M, D> {
                         },
                     )
                 },
+            )?;
+            #[cfg(feature = "parallel")]
+            let step = step.with_cpu_workload(
+                crate::NETWORK_RK4_WORKLOAD,
+                n.checked_mul(n).ok_or(Error::SizeOverflow)?,
             )?;
             #[cfg(feature = "cuda")]
             let step = crate::cuda_network::offer(step, self, time, ids, net, dt)?;

@@ -139,6 +139,29 @@ For persistent springs use `Mixed`, provider `"cuda-rk4-host-connections"` and t
 
 The [validation](W04-PROFILE-RESULTS.md) uses seven calibration points per model and ten new sizes on a single caller and an RTX 4090. The tables are specific to that environment, numerical law, input family and observation cadence. Collect new evidence when those conditions change.
 
+## Serial and parallel CPU placement
+
+With the `parallel` feature, a complete typed radial or spring network step can use one caller or a resident worker pool. The [compute planner](https://github.com/dingyisun0101/staged-compute/blob/b0d74604fbe5943c91621163e86214f66b8657c1/docs/CONTRACT.md#planner-managed-cpu-execution) compares those paths before device placement. Existing `cpu_workers(count)` remains a fixed pool grant. For an automatic choice supply measured whole-step costs for one caller and the pool. This example uses illustrative picoseconds for a four-worker grant.
+
+```rust
+use staged_physics::{
+    RADIAL_RK4_WORKLOAD,
+    compute::{CpuCostPoint, CpuProfile, ExecutionContext},
+};
+
+let costs = CpuProfile::new(RADIAL_RK4_WORKLOAD, 4.try_into()?, [
+    CpuCostPoint { items: 64 * 64, serial_step_ps: 300_000_000, parallel_step_ps: 350_000_000 },
+    CpuCostPoint { items: 256 * 256, serial_step_ps: 5_000_000_000, parallel_step_ps: 3_000_000_000 },
+])?;
+let context = ExecutionContext::declare().grant_cpu_profile(costs)?;
+```
+
+Use `NETWORK_RK4_WORKLOAD` and separate measurements for persistent springs. Add the corresponding device grant and, where needed, transfer prices to admit accelerator execution. `Required(Cpu)` allows either CPU implementation. The prepared plan reports both estimates in `projected_cpu_costs()` and the chosen worker count in `cpu_workers()`. A device plan has no host executor pool. Costs for one transition cannot rank an extended program.
+
+At each of the four RK4 stages the parallel implementation partitions the force table into disjoint groups of eight rows. Each endpoint gathers incident contributions in ascending partner order, retaining canonical pair orientation. Each geometric pair is evaluated twice. After the join, live springs still contribute in lifetime order. Stage integration, exact connection selection and impulse updates remain serial. Both host paths reserve the same scratch, including the serial search index where applicable. That index is idle during the parallel pass. Custom force callbacks keep their existing execution rules.
+
+The [radial tests](../tests/radial.rs) compare open and periodic motion with a nonconstant law, uneven rows and restart. The [network tests](../tests/spring_network.rs) check two and four workers against serial results, overlapping lifetimes, boundary changes, rollback on ID exhaustion and checkpoint recovery.
+
 ## Persistent spring networks
 
 A [spring network](../src/network.rs) combines the radial force with a second zero-rest-length linear spring for each live connection. It follows the [boundary and identity rules](CONNECTIONS.md) in the same physical convention as the particle fields. The initial connections and the last issued ID are inputs. This declaration uses deterministic thresholds, unordered endpoints and nearest images. Use the existing host callbacks for continuous images, arbitrary event predicates, paired draws or directed site limits.

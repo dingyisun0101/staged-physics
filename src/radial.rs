@@ -57,6 +57,41 @@ impl<const D: usize, N: Term<f64, Value = f64>> RadialInteraction<D, N> {
         ))
     }
 
+    #[cfg(feature = "particles")]
+    pub(super) fn apply_host(
+        &self,
+        sum: &mut ForceSum<'_, D>,
+        index: Option<&mut PairWorkspace>,
+        partitions: &crate::compute::Partitions,
+    ) -> Result<(), ParticleError> {
+        if !partitions.is_parallel() {
+            return match index {
+                Some(index) => self.apply_indexed(sum, index),
+                None => self.apply(sum),
+            };
+        }
+        // Each row sees lower partners and then higher partners in the same
+        // order as a serial scatter. Only this row's owner writes its total.
+        let state = sum.particles();
+        let view = self.space.neighbors(state.positions(), self.radius)?;
+        let sites = std::num::NonZeroUsize::new(8).unwrap();
+        partitions.try_for_each(sum.totals, sites, |start, rows| {
+            for (offset, total) in rows.iter_mut().enumerate() {
+                let i = start + offset;
+                for hit in view.incident(i).ok_or(ParticleError::Shape)? {
+                    let force = self.contribution(hit)?;
+                    let part = if hit.pair.endpoints()[0] == i {
+                        force.first
+                    } else {
+                        force.second
+                    };
+                    ForceSum::add_row(i, total, part)?;
+                }
+            }
+            Ok(())
+        })
+    }
+
     /// Accumulate this interaction once per unordered neighbor pair.
     pub fn apply(&self, sum: &mut ForceSum<'_, D>) -> Result<(), ParticleError> {
         sum.neighbors(&self.space, self.radius, PairMode::Unordered, |hit| {

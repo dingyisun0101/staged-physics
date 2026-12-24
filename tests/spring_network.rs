@@ -298,6 +298,42 @@ fn mixed_selection_replay_and_recovery() -> Result<()> {
 #[test]
 #[ignore = "requires CUDA and NVRTC"]
 fn periodic_multiblock_with_parallel_lifetimes() -> Result<()> {
+    compare_multiblock(
+        context().select_device(Required(Mixed)),
+        "cuda-rk4-host-connections",
+    )
+}
+
+#[cfg(feature = "parallel")]
+#[test]
+fn profiled_network_replays_uneven_rows_and_rolls_back() -> Result<()> {
+    use staged_physics::{
+        NETWORK_RK4_WORKLOAD,
+        compute::{CpuCostPoint, CpuProfile},
+    };
+    for workers in [2, 4] {
+        let profile = CpuProfile::new(
+            NETWORK_RK4_WORKLOAD,
+            workers.try_into().unwrap(),
+            [1, 257 * 257].map(|items| CpuCostPoint {
+                items,
+                serial_step_ps: 5,
+                parallel_step_ps: 3,
+            }),
+        )?;
+        let ctx = ExecutionContext::declare().grant_cpu_profile(profile)?;
+        compare_multiblock(ctx.clone(), "rayon")?;
+        let c = Case::new(FormationRule::MaximumCardinality)?;
+        let plan = c.program.prepare(&ctx)?;
+        assert_eq!(plan.cpu_workers(), Some(workers));
+        c.reference(&plan)?;
+        c.exhaustion(&plan, false)?;
+    }
+    Ok(())
+}
+
+#[cfg(any(feature = "cuda", feature = "parallel"))]
+fn compare_multiblock(ctx: ExecutionContext, expected: &str) -> Result<()> {
     use staged_physics::{RadialInteraction, math::law::Law};
     let model = Model::declare(Dimensionless);
     let n = Axis::with_length(257)?;
@@ -332,7 +368,8 @@ fn periodic_multiblock_with_parallel_lifetimes() -> Result<()> {
         .integrate(RungeKutta4, 1. / 128.)?;
     let program = Program::declare().transition(step).retain(&energy);
     let host = program.prepare(&context().select_device(Required(Cpu)))?;
-    let mixed = program.prepare(&context().select_device(Required(Mixed)))?;
+    let selected = program.prepare(&ctx)?;
+    assert_eq!(selected.provider(), expected);
     let mut data = Inputs::new();
     let mut positions = (0..257)
         .flat_map(|i| [f64::from(i % 16), f64::from(i / 16)])
@@ -352,7 +389,7 @@ fn periodic_multiblock_with_parallel_lifetimes() -> Result<()> {
     t.bind(&mut data, 0.)?;
     data.bind(&ids, [9, 2, 5, 0, 9])?;
     let mut a = host.instantiate(&data)?;
-    let mut b = mixed.instantiate(&data)?;
+    let mut b = selected.instantiate(&data)?;
     for count in [1, 2, 1] {
         a.execute_steps(count)?;
         b.execute_steps(count)?;

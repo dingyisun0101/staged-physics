@@ -59,6 +59,12 @@ pub use state::{Convention, Dimensional, Dimensionless, Displacement, Model, Vel
 mod particle_dynamics;
 #[cfg(feature = "particles")]
 pub use particle_dynamics::{ParticleDynamics, ParticleProposal, ParticleStep};
+/// CPU work profile identity for a complete typed radial RK4 transition.
+#[cfg(feature = "parallel")]
+pub const RADIAL_RK4_WORKLOAD: &str = "radial-rk4";
+/// CPU work profile identity for motion, selection and persistent spring impulses.
+#[cfg(feature = "parallel")]
+pub const NETWORK_RK4_WORKLOAD: &str = "spring-network-rk4";
 #[cfg(feature = "particles")]
 mod particle_fields;
 #[cfg(feature = "particles")]
