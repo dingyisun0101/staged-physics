@@ -120,7 +120,6 @@ pub struct BathStep {
     scale: f64,
 }
 impl BathStep {
-    #[cfg(feature = "cuda")]
     pub(crate) fn coefficients(self) -> (f64, f64) {
         (self.decay, self.scale)
     }

@@ -275,3 +275,35 @@ fn a_later_comparison_cannot_hide_a_division_failure() -> Test {
     );
     Ok(())
 }
+
+#[test]
+#[ignore = "requires CUDA driver, NVRTC and GPU"]
+fn zero_jump_preserves_velocity_bits_across_local_batches() -> Test {
+    let word = Purpose::named("zero").word(0);
+    let e = ExperimentRng::splitmix64_v1(123, [Stream::independent("a", 0)], [word.purpose()])?;
+    let mut events = word.events_for(&e, "a", 0)?;
+    let model = Model::declare(Dimensionless);
+    let mut v = Velocity::declare(&model, &Axis::with_length(5)?)?;
+    let chain = model.spring_chain(1., 1.)?;
+    let kick = chain.impulses(&mut v, &mut events, 0., |w| w.bit::<63>().select(-1., 1.))?;
+    let program = Program::declare().transition(kick);
+    let mut inputs = Inputs::new();
+    let initial = [-0., 0., f64::from_bits(1), -f64::MAX, f64::MAX];
+    v.bind(&mut inputs, initial)?;
+    events.bind(&mut inputs, &e, "a", 0, u64::MAX - 129)?;
+    for device in [Cpu, Gpu] {
+        let mut run = program
+            .prepare(&context().select_device(Required(device)))?
+            .instantiate(&inputs)?;
+        run.execute_steps(129)?;
+        assert_eq!(run.observe(events.next_event())?, [u64::MAX]);
+        assert_eq!(
+            run.observe(v.field())?
+                .into_iter()
+                .map(f64::to_bits)
+                .collect::<Vec<_>>(),
+            initial.map(f64::to_bits)
+        );
+    }
+    Ok(())
+}

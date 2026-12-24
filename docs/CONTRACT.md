@@ -18,7 +18,7 @@ The [tests](../tests/chain.rs) use the [independent discrete solver](../verifica
 
 ## Portable restart
 
-For a [portable checkpoint](https://github.com/dingyisun0101/staged-compute/blob/ab2e843c7d46f46fd5658676734fe27b2757f10b/docs/CONTRACT.md#portable-checkpoints), register the fields and the original energy measurement on the prepared plan. The [chain](../src/chain.rs) registers its private coupling without making it available for arbitrary writes.
+For a [portable checkpoint](https://github.com/dingyisun0101/staged-compute/blob/1ae2ead787db4bc28dc2aacd6d0c9ab509d57bcf/docs/CONTRACT.md#portable-checkpoints), register the fields and the original energy measurement on the prepared plan. The [chain](../src/chain.rs) registers its private coupling without making it available for arbitrary writes.
 
 ```rust
 let mut schema = plan.checkpoint_schema("unit-chain-rk4-dt-1-64", 1)?;
@@ -35,7 +35,7 @@ The [restart tests](../tests/chain.rs) rebuild the 257-site model after step 19 
 
 ## Migration between CPU and CUDA
 
-Opt in to [v2 reference replay](https://github.com/dingyisun0101/staged-compute/blob/ab2e843c7d46f46fd5658676734fe27b2757f10b/docs/CONTRACT.md#verified-migration-between-providers) before saving a checkpoint for another provider. Both plans use the same named data and numerical identity. Include the fixed coefficients, dimensions, integration convention, time increment, arithmetic policy and model revision. The coupling is a read-only binding, so a changed coupling needs fresh qualification. A host-to-CUDA example follows.
+Opt in to [v2 reference replay](https://github.com/dingyisun0101/staged-compute/blob/1ae2ead787db4bc28dc2aacd6d0c9ab509d57bcf/docs/CONTRACT.md#verified-migration-between-providers) before saving a checkpoint for another provider. Both plans use the same named data and numerical identity. Include the fixed coefficients, dimensions, integration convention, time increment, arithmetic policy and model revision. The coupling is a read-only binding, so a changed coupling needs fresh qualification. A host-to-CUDA example follows.
 
 ```rust
 let contract = "dimensionless/m=k=1/rk4-dt=1-64/f64/no-contraction/v1";
@@ -54,25 +54,25 @@ let mut resumed = verified.import(&saved)?.into_run()?;
 
 The [257-site chain test](../tests/chain.rs) exercises both directions independently. It records a fixture with reversed initial fields, then saves a separate production run at step 19. The original plan and device storage are dropped before the destination is prepared. The destination qualifies the initial boundary, one step and a further 64-step batch. It compares the resumed fields, original energy and live energy to the independent solver at steps 19, 20 and 84. The final results also match the uninterrupted source trajectory bitwise.
 
-A [separate indexed test](../tests/support/indexed_migration.rs) exercises the [math sampling contract](https://github.com/dingyisun0101/staged-math/blob/91afd4b62a8a0ccf958b2f965b429d8e66a97514/docs/RANDOM.md#verified-migration). It changes providers at step 19 and compares the complete 64-bit decision history and next draw coordinate for each of 1,027 items. Both directions match uninterrupted execution and direct indexed evaluation. The device reverses the site order. A host-only normal sampler is ineligible for inline generation on the GPU.
+A [separate indexed test](../tests/support/indexed_migration.rs) exercises the [math sampling contract](https://github.com/dingyisun0101/staged-math/blob/3cb112a8d66dfeb47b70d08988c329ddb9564097/docs/RANDOM.md#verified-migration). It changes providers at step 19 and compares the complete 64-bit decision history and next draw coordinate for each of 1,027 items. Both directions match uninterrupted execution and direct indexed evaluation. The device reverses the site order. A host-only normal sampler is ineligible for inline generation on the GPU.
 
 These results cover the named models and tested environment. Qualification is a setup cost. A new destination preparation must qualify again. Persistent storage remains the application's responsibility.
 
 ## Setup calibration
 
-The [CPU and CUDA calibration test](../tests/chain.rs) offers two complete binary64 programs with a required device on each. In the absence of comparable estimates for those alternatives, [compute](https://github.com/dingyisun0101/staged-compute/blob/ab2e843c7d46f46fd5658676734fe27b2757f10b/docs/CONTRACT.md#bounded-calibration-at-setup) runs private fixtures. Each uses 257 sites, coupling 1 and an energy observation every eight steps. The total budget covers one warmup and three measured batches on each provider. Repreparing the same alternatives in this context reuses both readings.
+The [CPU and CUDA calibration test](../tests/chain.rs) offers two complete binary64 programs with a required device on each. In the absence of comparable estimates for those alternatives, [compute](https://github.com/dingyisun0101/staged-compute/blob/1ae2ead787db4bc28dc2aacd6d0c9ab509d57bcf/docs/CONTRACT.md#bounded-calibration-at-setup) runs private fixtures. Each uses 257 sites, coupling 1 and an energy observation every eight steps. The total budget covers one warmup and three measured batches on each provider. Repreparing the same alternatives in this context reuses both readings.
 
 The selected plan then starts a separate run at coupling 0.25. Check the initial energy and the first eight steps against the discrete reference regardless of the selected provider. This exercises setup and replay isolation. It establishes no sustained timing bound. Ordinary single-program placement continues to use the configured device projection.
 
 ## Placement within a sweep
 
-The [dimensional comparison](../tests/chain.rs) prepares two 513-site cases under [one common binary64 assignment](https://github.com/dingyisun0101/staged-compute/blob/ab2e843c7d46f46fd5658676734fe27b2757f10b/docs/CONTRACT.md#one-choice-for-a-declared-sweep). Automatic placement chooses the host for one case. A GPU preference selects the resident CUDA provider for the other. This single permitted representation requires no calibration. The test compares displacement, velocity and energy bits at initialization and after 1, 64 and 128 steps. The spring chain supports binary64 only.
+The [dimensional comparison](../tests/chain.rs) prepares two 513-site cases under [one common binary64 assignment](https://github.com/dingyisun0101/staged-compute/blob/1ae2ead787db4bc28dc2aacd6d0c9ab509d57bcf/docs/CONTRACT.md#one-choice-for-a-declared-sweep). Automatic placement chooses the host for one case. A GPU preference selects the resident CUDA provider for the other. This single permitted representation requires no calibration. The test compares displacement, velocity and energy bits at initialization and after 1, 64 and 128 steps. The spring chain supports binary64 only.
 
 The sweep checks both a fixed initial state and an independently reconstructed pair of initial states. The baseline draws host f64 normals for displacement and velocity in site order, using a distinct purpose for each quantity. The variant restores the indexed record and visits sites and purposes in reverse order. Both start with identical field bits and retain matching observations at all four boundaries on the tested CPU and GPU. This checks randomized initial conditions for the existing deterministic model.
 
 ## Indexed replay across devices
 
-The [indexed CUDA test](../tests/indexed_cuda.rs) uses math's [versioned stream assignments and samplers](https://github.com/dingyisun0101/staged-math/blob/91afd4b62a8a0ccf958b2f965b429d8e66a97514/docs/RANDOM.md) with the same CUDA driver and NVRTC interface as the spring-chain provider. The W01 benchmark stays deterministic. The [stochastic transitions](STOCHASTIC.md) are separate, opt-in operations.
+The [indexed CUDA test](../tests/indexed_cuda.rs) uses math's [versioned stream assignments and samplers](https://github.com/dingyisun0101/staged-math/blob/3cb112a8d66dfeb47b70d08988c329ddb9564097/docs/RANDOM.md) with the same CUDA driver and NVRTC interface as the spring-chain provider. The W01 benchmark stays deterministic. The [stochastic transitions](STOCHASTIC.md) are separate, opt-in operations.
 
 The direct comparison covers 1,027 global items for each of two direct seeds and three independent cases. Each item uses a logical component, step and draw. A second launch changes the block size from 128 to 256 and reverses the mapping from lanes to items. All output bits match across the launches, including both normal transforms. CPU and GPU agree exactly on raw words, both uniform widths, bounded selections including empty ranges, and 64 successive binary decisions per item.
 

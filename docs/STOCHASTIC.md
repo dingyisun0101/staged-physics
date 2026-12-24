@@ -54,7 +54,7 @@ The [component tests](../tests/forcing.rs) check momentum and energy jumps, cond
 
 The model can declare a jump, a bath interval or both as separate transitions. A single ordered program publishes all fields and counters together. For one jump per integration step, bind the first event to zero and append the jump after integration. The first event then acts on the velocity at the end of the first interval. For a bath operation, supply its own interval and a registered binary64 standard normal. A fresh event belongs to each invocation of the bath, including each substep if the integrator splits the interval. Reuse the same event sequence for successive substeps of a single bath.
 
-The [indexed vector operation](https://github.com/dingyisun0101/staged-math/blob/91afd4b62a8a0ccf958b2f965b429d8e66a97514/docs/RANDOM.md#indexed-vector-transitions) stores a resolved seed and an unsigned 64-bit event number for each sequence. The map is fixed when declaring the program. Bindings select the replicate and starting coordinates for each independent run. Register both event fields in the checkpoint, including when the current amplitude is zero. Preserve the sampling record and include phase order, interval lengths, impulse law and bath parameters in the model identity.
+The [indexed vector operation](https://github.com/dingyisun0101/staged-math/blob/3cb112a8d66dfeb47b70d08988c329ddb9564097/docs/RANDOM.md#indexed-vector-transitions) stores a resolved seed and an unsigned 64-bit event number for each sequence. The map is fixed when declaring the program. Bindings select the replicate and starting coordinates for each independent run. Register both event fields in the checkpoint, including when the current amplitude is zero. Preserve the sampling record and include phase order, interval lengths, impulse law and bath parameters in the model identity.
 
 For the discrete verification case, the chain has unit mass and tether stiffness, coupling 0.25, time increment 1/64 and three sites. Initially only the first site is displaced by one unit and all velocities are zero. After each RK4 step apply a signed impulse of magnitude 1/32 per site. The high bit of indexed word zero chooses positive for one and negative for zero. This is a test law. The caller supplies a typed expression and the impulse scale.
 
@@ -62,11 +62,17 @@ For a separate bath check, choose mass 2, thermal energy 6, relaxation rate twic
 
 ## Typed impulse laws
 
-Use `chain.impulses(&mut v, &mut events, scale, |sample| expression)`. The closure builds a [typed scalar law](https://github.com/dingyisun0101/staged-math/blob/91afd4b62a8a0ccf958b2f965b429d8e66a97514/docs/CONTRACT.md#typed-scalar-laws) once. Its dimensionless result multiplies the supplied momentum scale. The velocity then changes by that product divided by mass. Supply `Impulse(value)` in dimensional mode and a binary64 value in reduced units. A zero jump preserves the incoming velocity bits. A non-finite scale or expression constant fails at declaration.
+Use `chain.impulses(&mut v, &mut events, scale, |sample| expression)`. The closure builds a [typed scalar law](https://github.com/dingyisun0101/staged-math/blob/3cb112a8d66dfeb47b70d08988c329ddb9564097/docs/CONTRACT.md#typed-scalar-laws) once. Its dimensionless result multiplies the supplied momentum scale. The velocity then changes by that product divided by mass. Supply `Impulse(value)` in dimensional mode and a binary64 value in reduced units. A zero jump preserves the incoming velocity bits. A non-finite scale or expression constant fails at declaration.
 
 For a word, `word.bit::<63>().select(1.0, -1.0)` gives a sign without a numeric conversion. For a binary64 uniform, `u.scalar_multiplication(2.0).scalar_subtraction(1.0)` centers the draw. The sample can be reused in multiple subexpressions without another draw. The selected branch alone is evaluated. Each evaluated arithmetic intermediate must be finite.
 
 The earlier three-argument Rust callback is now `chain.host_impulses(&mut v, &mut events, callback)`. It returns the complete signed impulse directly. An arbitrary Rust callback requires host execution. Include the formula, scale and event schedule in the model revision used for restart. The provider name alone cannot distinguish different formulas.
+
+### Recurring execution
+
+For a single host law, a worker reuses global site coordinates for up to 16 steps and checks every intermediate value. In a composed plan the host joins each pass in declaration order. A failed host group replays from the last publication to locate the first failing step. CUDA local laws share the step and purpose prefix within a block for up to 128 steps. Every site keeps its own draw coordinates and velocity. Each synchronized boundary checks the device failure flag.
+
+The [W02 protocol](../verification/w02/QUALIFICATION.md) measures each schedule with separate setup, recurring and completion timers.
 
 ## Declaring the two effects
 
@@ -139,7 +145,7 @@ assert_eq!(combined.observe(heat.next_event())?, [64]);
 assert_eq!(combined.observe(jumps.next_event())?, [64]);
 ```
 
-Omit the second transition to integrate only the Langevin equation. The [mathematical method](https://github.com/dingyisun0101/staged-math/blob/91afd4b62a8a0ccf958b2f965b429d8e66a97514/docs/CONTRACT.md#baoab-splitting) evaluates the stages in two passes using the two unpublished output fields. Physics supplies the conservative force and prepares the bath coefficients once. There is no per-step allocation of a noise array.
+Omit the second transition to integrate only the Langevin equation. The [mathematical method](https://github.com/dingyisun0101/staged-math/blob/3cb112a8d66dfeb47b70d08988c329ddb9564097/docs/CONTRACT.md#baoab-splitting) evaluates the stages in two passes using the two unpublished output fields. Physics supplies the conservative force and prepares the bath coefficients once. There is no per-step allocation of a noise array.
 
 The executable uses a fixed experiment and the v2 schema for a same-provider restart. The schema checks the canonical experiment record and both active purposes. Use a fresh directory and compare the full final archives in separate processes.
 

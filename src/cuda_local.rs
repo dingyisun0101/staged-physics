@@ -138,7 +138,7 @@ impl DeviceBlock for Isolated {
             .map_err(failure)?;
         self.stream.synchronize().map_err(failure)?;
         if status[0] != 0 {
-            return Err(Error::Kernel("invalid bath velocity"));
+            return Err(Error::Kernel("invalid local forcing or velocity"));
         }
         Ok(())
     }

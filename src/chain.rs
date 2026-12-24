@@ -113,14 +113,20 @@ impl<M: Convention> SpringChain<M> {
             .finish()
             .ok_or(Error::Kernel("invalid impulse law"))?;
         let mass = Mass(self.law.mass);
-        let step = events.transition(&mut velocity.0, "momentum impulse", move |v, sample| {
-            let factor = law
-                .evaluate(sample)
-                .ok_or(Error::Kernel("invalid impulse law result"))?;
-            crate::Impulse(scale * factor)
-                .apply(mass, v)
-                .map_err(|_| Error::Kernel("invalid momentum impulse or velocity"))
-        })?;
+        // Specialize outside the site loop. Preserve signed zero when the
+        // momentum increment is exactly zero, including a rounded product.
+        let step = if mass.0 == 1.0 {
+            events.finite_transition(&mut velocity.0, "momentum impulse", move |v, sample| {
+                let j = scale * law.evaluate(sample)?;
+                Some(if j == 0.0 { v } else { v + j })
+            })?
+        } else {
+            events.finite_transition(&mut velocity.0, "momentum impulse", move |v, sample| {
+                crate::Impulse(scale * law.evaluate(sample)?)
+                    .apply(mass, v)
+                    .ok()
+            })?
+        };
         #[cfg(feature = "cuda")]
         let step = if let Some(events) = events.cuda(1) {
             crate::cuda_stage::impulse(
@@ -177,10 +183,16 @@ impl<M: Convention> SpringChain<M> {
         let bath = LangevinBath::new(M::rate(rate), M::thermal(energy))
             .and_then(|b| b.velocity_step(Mass(self.law.mass), TimeStep(M::step(interval))))
             .map_err(|_| Error::Kernel("invalid Langevin bath parameters"))?;
-        let step = events.transition(&mut velocity.0, "Langevin bath", move |v, z| {
-            bath.apply(v, z)
-                .map_err(|_| Error::Kernel("invalid bath velocity"))
-        })?;
+        let (decay, scale) = bath.coefficients();
+        let step = if scale == 0. {
+            events.finite_transition(&mut velocity.0, "Langevin bath", move |v, z| {
+                z.is_finite().then_some(decay * v)
+            })?
+        } else {
+            events.finite_transition(&mut velocity.0, "Langevin bath", move |v, z| {
+                Some(decay * v + scale * z)
+            })?
+        };
         #[cfg(feature = "cuda")]
         let step = if let Some(sampler) = events.cuda(0) {
             crate::cuda_stage::bath(step, velocity.field(), sampler, bath)?
@@ -322,13 +334,24 @@ impl<M: Convention> LangevinDynamics<'_, M> {
             .bath
             .velocity_step(Mass(law.mass), TimeStep(dt))
             .map_err(|_| Error::Kernel("invalid Langevin bath parameters"))?;
-        let transition = method.transition(
-            (&mut x.0, &mut v.0),
-            &chain.coupling,
-            events,
-            move |window, c| law.acceleration(window, c),
-            move |velocity, draw| bath.apply(velocity, draw).ok(),
-        )?;
+        let apply = move |velocity, draw| bath.apply(velocity, draw).ok();
+        let transition = if law.mass == 1. && law.tether.0 == 1. {
+            method.transition(
+                (&mut x.0, &mut v.0),
+                &chain.coupling,
+                events,
+                |[l, x, r], c| -x + (-c) * (x - l) + (-c) * (x - r),
+                apply,
+            )?
+        } else {
+            method.transition(
+                (&mut x.0, &mut v.0),
+                &chain.coupling,
+                events,
+                move |window, c| law.acceleration(window, c),
+                apply,
+            )?
+        };
         #[cfg(feature = "cuda")]
         let transition = if let Some(sampler) = events.cuda(0) {
             crate::cuda_stage::chain(

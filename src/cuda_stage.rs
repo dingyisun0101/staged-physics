@@ -72,11 +72,16 @@ pub(super) fn impulse(
         r#"
 {}
 {law}
-__device__ __forceinline__ double apply_impulse(double v, unsigned long long seed,
-        unsigned long long t, unsigned long long i, unsigned int* failed) {{
-    const auto sample = staged_random_v1::sample_1(seed,t,i,0ULL);
-    const double j = law_checked(({scale:.17e}) * staged_law(sample,failed),failed);
-    return j == 0.0 ? v : law_checked(v + j / ({mass:.17e}),failed);
+__device__ __forceinline__ double apply_impulse(double v, staged_random_v1::Step step,
+        unsigned long long i, unsigned int* failed) {{
+    const auto sample = staged_random_v1::sample_1(step,i,0ULL);
+    unsigned int invalid = 0u;
+    const double j = ({scale:.17e}) * staged_local_law(sample,&invalid);
+    // Both signs of zero leave the input velocity (including its sign) intact.
+    const bool zero = (__double_as_longlong(j) & 0x7fffffffffffffffLL) == 0;
+    const double result = zero ? v : v + j / ({mass:.17e});
+    if (invalid | law_nonfinite(j) | law_nonfinite(result)) atomicExch(failed,1u);
+    return result;
 }}
 "#,
         events.source()
