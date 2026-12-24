@@ -1,27 +1,34 @@
 //! A mixed block keeps both RK4 vectors and the physical clock on device.
 //! The CPU owns lifetime IDs. Adjacency is derived, never checkpointed.
 use crate::{
-    Convention, Error, ParticleFields, Result, SimulationTime, SpringNetwork, TimeStep,
+    Connection, Convention, Error, ParticleFields, Result, SimulationTime, SpringNetwork, TimeStep,
     compute::{DeviceBindings, DeviceBlock, Field, HostExchange, Transition},
     cuda,
     cuda_particles::{Code, Motion},
     math::law::Term,
     network::{Active, Events, buffer},
-    selection::{table, total},
+    selection::{reserved, table, total},
 };
 use std::sync::Arc;
 
 /// Compact partner lists in ascending lifetime order. The first n+1
 /// entries are absolute offsets, followed by at most two entries per slot.
 struct Adjacency<const D: usize> {
-    active: Active<D>,
+    active: Active,
+    // Keep slot order for the event solver. The device lists use ID order.
+    rows: Vec<Connection<D>>,
     cursor: Vec<i32>,
     packed: Vec<i32>,
 }
 
 impl<const D: usize> Adjacency<D> {
     fn build<N>(&mut self, net: &SpringNetwork<D, N>, ids: &[u64]) -> Result<()> {
-        let active = self.active.ordered(net, ids)?;
+        self.rows.clear();
+        net.fill_rows(ids, |row| {
+            self.rows.push(row);
+            Ok(())
+        })?;
+        let active = self.active.ordered(net, &self.rows)?;
         let n = self.cursor.len();
         let offsets = &mut self.packed[..=n];
         offsets.fill(0);
@@ -62,9 +69,13 @@ impl<const D: usize, N: 'static> DeviceBlock for Connected<D, N> {
     fn advance(&mut self, steps: u64) -> Result<()> {
         for _ in 0..steps {
             self.motion.endpoint(self.points.as_flattened_mut())?;
-            let momentum =
-                self.events
-                    .resolve(&self.net, &self.points, &self.current, &mut self.next)?;
+            let momentum = self.events.resolve(
+                &self.net,
+                &self.points,
+                &self.current,
+                &self.adjacency.rows,
+                &mut self.next,
+            )?;
             // Every impulse comes from a membership change. With no
             // events the endpoint check already finished this step.
             if self.next != self.current {
@@ -111,7 +122,8 @@ pub(super) fn offer<M: Convention, const D: usize, N: Term<f64, Value = f64>>(
         table::<u64>(2 * (k + 1)).map_err(|_| Error::SizeOverflow)?,
         rows,
         table::<i32>(n).map_err(|_| Error::SizeOverflow)?,
-        Active::<D>::bytes(n, k)?,
+        table::<Connection<D>>(k).map_err(|_| Error::SizeOverflow)?,
+        Active::bytes(n, k)?,
         Events::<D>::bytes(&net)?,
     ])
     .map_err(|_| Error::SizeOverflow)?;
@@ -139,7 +151,8 @@ pub(super) fn offer<M: Convention, const D: usize, N: Term<f64, Value = f64>>(
         move || Code::compile(radial, Some(spring)),
         move |code, data| {
             let mut adjacency = Adjacency {
-                active: Active::<D>::new(n, k)?,
+                active: Active::new(n, k)?,
+                rows: reserved(k).map_err(|_| Error::AllocationFailed)?,
                 cursor: buffer(n, 0)?,
                 packed: buffer(packed, 0)?,
             };

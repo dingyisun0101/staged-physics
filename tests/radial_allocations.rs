@@ -111,7 +111,9 @@ fn recurring_host_motion_and_energy_reuse_storage() -> Result<()> {
 
 #[test]
 fn changing_membership_fits_the_prepared_host_workspace() -> Result<()> {
-    use staged_physics::{FormationRule, SpringNetwork, compute::Field, math::PairMode};
+    use staged_physics::{
+        Connection, FormationRule, SpringNetwork, compute::Field, math::PairMode,
+    };
 
     // Four free particles meet every eight steps. The first proposed link
     // blocks both outer links under priority, but not under exact selection.
@@ -142,41 +144,46 @@ fn changing_membership_fits_the_prepared_host_workspace() -> Result<()> {
             .integrate(RungeKutta4, 1.)?;
         let program = Program::declare().transition(step).retain(&kinetic);
         let host = ExecutionContext::declare().select_device(Required(Cpu));
-        let bytes = program.prepare(&host)?.storage_bytes();
+        let private = program.prepare(&host)?.storage_bytes();
+        let shared = private - size_of::<[Connection<1>; 3]>();
         assert!(matches!(
-            program.prepare(&host.clone().memory_limit(bytes - 1)),
-            Err(staged_physics::Error::MemoryLimit { required, .. }) if required == bytes
+            program.prepare(&host.clone().memory_limit(shared - 1)),
+            Err(staged_physics::Error::MemoryLimit { required, .. }) if required == shared
         ));
-        let plan = program.prepare(&host.memory_limit(bytes))?;
+        println!("{rule:?} host bytes: private {private}, shared {shared}");
         let mut input = Inputs::new();
         x.bind(&mut input, [-2., -1., 0., 1.])?;
         v.bind(&mut input, [2., 1., 0., -1.])?;
         m.bind(&mut input, [1.; 4])?;
         time.bind(&mut input, 0.)?;
         input.bind(&ids, [0; 4])?;
-        let mut run = plan.instantiate(input)?;
+        for bytes in [private, shared] {
+            let plan = program.prepare(&host.clone().memory_limit(bytes))?;
+            assert_eq!(plan.storage_bytes(), bytes);
+            let mut run = plan.instantiate(&input)?;
 
-        // Include the first formation, survival at the release radius,
-        // retirement and three further returns to contact. Keep caller-owned
-        // field copies outside each counted interval as a positive control.
-        for step in 1_u64..=32 {
-            let before = CALLS.get();
-            run.execute()?;
-            assert_eq!(run.observe(&kinetic)?, 3.);
-            assert_eq!(CALLS.get(), before, "step {step}, {rule:?}");
-            let actual = run.observe(&ids)?;
-            assert!(CALLS.get() > before);
-            let cycle = step.div_ceil(8);
-            let live = matches!(step % 8, 1 | 2);
-            let expected = match (rule, live) {
-                (FormationRule::Priority, true) => [cycle, 0, 0, cycle],
-                (FormationRule::Priority, false) => [0, 0, 0, cycle],
-                (FormationRule::MaximumCardinality, true) => {
-                    [0, 2 * cycle - 1, 2 * cycle, 2 * cycle]
-                }
-                (FormationRule::MaximumCardinality, false) => [0, 0, 0, 2 * cycle],
-            };
-            assert_eq!(actual, expected);
+            // Include the first formation, survival at the release radius,
+            // retirement and three further returns to contact. Keep caller-owned
+            // field copies outside each counted interval as a positive control.
+            for step in 1_u64..=32 {
+                let before = CALLS.get();
+                run.execute()?;
+                assert_eq!(run.observe(&kinetic)?, 3.);
+                assert_eq!(CALLS.get(), before, "step {step}, {rule:?}");
+                let actual = run.observe(&ids)?;
+                assert!(CALLS.get() > before);
+                let cycle = step.div_ceil(8);
+                let live = matches!(step % 8, 1 | 2);
+                let expected = match (rule, live) {
+                    (FormationRule::Priority, true) => [cycle, 0, 0, cycle],
+                    (FormationRule::Priority, false) => [0, 0, 0, cycle],
+                    (FormationRule::MaximumCardinality, true) => {
+                        [0, 2 * cycle - 1, 2 * cycle, 2 * cycle]
+                    }
+                    (FormationRule::MaximumCardinality, false) => [0, 0, 0, 2 * cycle],
+                };
+                assert_eq!(actual, expected);
+            }
         }
     }
     Ok(())

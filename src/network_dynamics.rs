@@ -1,8 +1,8 @@
 //! Order the endpoint solve after the four stages, with a single publication.
 use crate::{
-    Convention, Error, Impulse, ParticleDynamics, ParticleFields, ParticleRk4, Particles, Result,
-    SimulationTime, SpringNetwork, TimeStep,
-    compute::{Field, Transition, Workspace},
+    Connection, Convention, Error, Impulse, ParticleDynamics, ParticleFields, ParticleRk4,
+    Particles, Result, SimulationTime, SpringNetwork, TimeStep,
+    compute::{Field, FixedTable, Transition, Workspace},
     math::{PairWorkspace, law::Term},
     network::{Active, Events},
     particle_fields::kernel_error,
@@ -35,13 +35,13 @@ impl<M: Convention, const D: usize> ParticleFields<'_, M, D> {
             };
             let bytes = ParticleRk4::<D>::storage_bytes(n)
                 .map_err(|_| Error::SizeOverflow)?
-                .checked_add(Active::<D>::bytes(n, k)?)
+                .checked_add(Active::bytes(n, k)?)
                 .and_then(|b| b.checked_add(index_bytes))
                 .ok_or(Error::SizeOverflow)?;
             let motion = Workspace::new(bytes, move || {
                 Ok((
                     ParticleRk4::<D>::new(n).map_err(kernel_error)?,
-                    Active::<D>::new(n, k)?,
+                    Active::new(n, k)?,
                     indexed
                         .then(|| PairWorkspace::new(n))
                         .transpose()
@@ -50,6 +50,10 @@ impl<M: Convention, const D: usize> ParticleFields<'_, M, D> {
             });
             let init = net.clone();
             let events = Workspace::new(Events::<D>::bytes(&net)?, move || Events::<D>::new(&init));
+            // Each instruction rebuilds its live rows from the published IDs.
+            // A tight host grant can therefore reuse one preallocated table.
+            let motion = motion.zip(FixedTable::<Connection<D>>::workspace(k)?)?;
+            let events = events.zip(FixedTable::<Connection<D>>::workspace(k)?)?;
             let forces = net.clone();
             let changes = net.clone();
             let masses = self.m.field();
@@ -63,9 +67,10 @@ impl<M: Convention, const D: usize> ParticleFields<'_, M, D> {
                         "connected RK4",
                         (masses, t.read(), links.read()),
                         motion,
-                        move |(x, v), (m, t, ids), (qx, qv), _, (rk, active, index)| {
+                        move |(x, v), (m, t, ids), (qx, qv), _, ((rk, active, index), rows)| {
                             let state = Particles::bound(x, v, m).map_err(kernel_error)?;
-                            let ordered = active.ordered(&forces, ids)?;
+                            forces.fill_rows(ids, |row| rows.push(row))?;
+                            let ordered = active.ordered(&forces, rows)?;
                             let next = rk
                                 .advance(state, t[0], dt, |sum| {
                                     if let Some(work) = index {
@@ -92,9 +97,11 @@ impl<M: Convention, const D: usize> ParticleFields<'_, M, D> {
                         "select spring connections",
                         (x.read(), masses),
                         events,
-                        move |(v, old), (x, m), (after, next), _, work| {
+                        move |(v, old), (x, m), (after, next), _, (work, rows)| {
                             let state = Particles::<D>::bound(x, v, m).map_err(kernel_error)?;
-                            let momentum = work.resolve(&changes, state.positions(), old, next)?;
+                            changes.fill_rows(old, |row| rows.push(row))?;
+                            let momentum =
+                                work.resolve(&changes, state.positions(), old, rows, next)?;
                             for (i, ((out, &velocity), &impulse)) in after
                                 .iter_mut()
                                 .zip(v)

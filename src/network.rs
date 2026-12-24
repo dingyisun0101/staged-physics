@@ -92,15 +92,13 @@ pub(super) fn buffer<T: Clone>(n: usize, value: T) -> Result<Vec<T>> {
 
 /// Validate input IDs and capacity before using any force. The row order
 /// is independent of priority, which applies only to new events.
-pub(super) struct Active<const D: usize> {
-    rows: Vec<Connection<D>>,
+pub(super) struct Active {
     order: ConnectionOrder,
     counts: Vec<u64>,
 }
-impl<const D: usize> Active<D> {
+impl Active {
     pub(super) fn bytes(n: usize, k: usize) -> Result<usize> {
         total(&[
-            table::<Connection<D>>(k).map_err(|_| Error::SizeOverflow)?,
             ConnectionOrder::storage_bytes(k).map_err(|_| Error::SizeOverflow)?,
             table::<u64>(n).map_err(|_| Error::SizeOverflow)?,
         ])
@@ -108,47 +106,50 @@ impl<const D: usize> Active<D> {
     }
     pub(super) fn new(n: usize, k: usize) -> Result<Self> {
         Ok(Self {
-            rows: reserved(k).map_err(|_| Error::AllocationFailed)?,
             order: ConnectionOrder::bounded(k).map_err(|_| Error::AllocationFailed)?,
             counts: buffer(n, 0)?,
         })
     }
-    pub(super) fn ordered<N>(
-        &mut self,
+    pub(super) fn ordered<'a, const D: usize, N>(
+        &'a mut self,
         net: &SpringNetwork<D, N>,
-        ids: &[u64],
-    ) -> Result<OrderedConnections<'_, D>> {
-        rows(&net.slots, ids, &mut self.rows)?;
+        rows: &'a [Connection<D>],
+    ) -> Result<OrderedConnections<'a, D>> {
         ConnectionCapacity::Incident(&net.limits)
-            .check(self.rows.iter().map(|r| r.pair()), &mut self.counts)
+            .check(rows.iter().map(|r| r.pair()), &mut self.counts)
             .map_err(|_| Error::Kernel("invalid live capacity"))?;
         self.order
-            .by_id(&self.rows)
+            .by_id(rows)
             .map_err(|_| Error::Kernel("invalid connection IDs"))
     }
 }
 
-fn rows<const D: usize>(slots: &[Pair], ids: &[u64], out: &mut Vec<Connection<D>>) -> Result<()> {
-    let issued = ids[slots.len()];
-    out.clear();
-    for (&pair, &id) in slots.iter().zip(ids) {
-        if id > issued {
-            return Err(Error::Kernel("unissued connection ID"));
+impl<const D: usize, N> SpringNetwork<D, N> {
+    /// Emit at most one live row per ranked slot, in slot order.
+    pub(super) fn fill_rows(
+        &self,
+        ids: &[u64],
+        mut push: impl FnMut(Connection<D>) -> Result<()>,
+    ) -> Result<()> {
+        let issued = ids[self.slots.len()];
+        for (&pair, &id) in self.slots.iter().zip(ids) {
+            if id > issued {
+                return Err(Error::Kernel("unissued connection ID"));
+            }
+            if id != 0 {
+                push(Connection::new(
+                    ConnectionId(id),
+                    pair,
+                    ConnectionImage::Nearest,
+                ))?;
+            }
         }
-        if id != 0 {
-            out.push(Connection::new(
-                ConnectionId(id),
-                pair,
-                ConnectionImage::Nearest,
-            ));
-        }
+        Ok(())
     }
-    Ok(())
 }
 
 /// One exact maximum-cardinality or priority solve at each weighted endpoint.
 pub(super) struct Events<const D: usize> {
-    rows: Vec<Connection<D>>,
     candidates: Vec<FormationCandidate>,
     solver: ConnectionBoundary,
     impulses: ConnectionImpulses<D>,
@@ -158,7 +159,6 @@ impl<const D: usize> Events<D> {
         let (n, k) = (net.limits.len(), net.slots.len());
         let layout = || -> std::result::Result<_, SelectionError> {
             total(&[
-                table::<Connection<D>>(k)?,
                 table::<FormationCandidate>(k)?,
                 ConnectionBoundary::storage_bytes(net.rule, n, k, k)?,
                 ConnectionImpulses::<D>::storage_bytes(n)
@@ -170,7 +170,6 @@ impl<const D: usize> Events<D> {
     pub(super) fn new<N>(net: &SpringNetwork<D, N>) -> Result<Self> {
         let (n, k) = (net.limits.len(), net.slots.len());
         Ok(Self {
-            rows: reserved(k).map_err(|_| Error::AllocationFailed)?,
             candidates: reserved(k).map_err(|_| Error::AllocationFailed)?,
             solver: ConnectionBoundary::bounded(net.rule, n, k, k)
                 .map_err(|_| Error::AllocationFailed)?,
@@ -185,9 +184,9 @@ impl<const D: usize> Events<D> {
         net: &SpringNetwork<D, N>,
         points: &[[f64; D]],
         old: &[u64],
+        rows: &[Connection<D>],
         next: &mut [u64],
     ) -> Result<&[[f64; D]]> {
-        rows(&net.slots, old, &mut self.rows)?;
         let distance = |pair: Pair| {
             let [a, b] = pair.endpoints();
             net.radial
@@ -210,7 +209,7 @@ impl<const D: usize> Events<D> {
             .resolve(
                 net.rule,
                 &[ConnectionCapacity::Incident(&net.limits)],
-                &self.rows,
+                rows,
                 &self.candidates,
                 |row| distance(row.pair()) > net.release,
                 |_| true,

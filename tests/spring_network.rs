@@ -2,8 +2,8 @@
 //! lifetime slots in model rank order AC, AB, BC.
 #![cfg(feature = "particles")]
 use staged_physics::{
-    Axis, Dimensionless, FormationRule, Impulse, LinearSpring, Masses, Model, PairImpulse,
-    ParticleFields, Positions, RungeKutta4, SimulationTime, SpringNetwork, Velocities,
+    Axis, Connection, Dimensionless, FormationRule, Impulse, LinearSpring, Masses, Model,
+    PairImpulse, ParticleFields, Positions, RungeKutta4, SimulationTime, SpringNetwork, Velocities,
     compute::{
         CheckpointSchema, Cpu, Error, ExecutionContext, Field, Gpu, Inputs, Measurement, Mixed,
         Plan, Program, Projection, Required, Result, TransferCost,
@@ -76,6 +76,15 @@ impl Case {
         schema.field("time", self.t.field())?;
         schema.field("lifetimes", &self.links)?;
         Ok(schema)
+    }
+
+    fn shared_host(&self) -> Result<Plan> {
+        let cpu = context().select_device(Required(Cpu));
+        let private = self.program.prepare(&cpu)?.storage_bytes();
+        let shared = private - size_of::<[Connection<1>; 3]>();
+        let plan = self.program.prepare(&cpu.memory_limit(shared))?;
+        assert_eq!(plan.storage_bytes(), shared);
+        Ok(plan)
     }
 
     fn reference(&self, plan: &Plan) -> Result<()> {
@@ -166,8 +175,27 @@ fn exact_selection_and_transactional_host_motion() -> Result<()> {
     let host = c.program.prepare(&context().select_device(Required(Cpu)))?;
     c.reference(&host)?;
     c.exhaustion(&host, false)?;
+    let shared = c.shared_host()?;
+    c.reference(&shared)?;
+    c.exhaustion(&shared, false)?;
+
+    // Scratch placement is absent from the portable state. Cross the
+    // boundary with two live springs and retire them on the receiving plan.
+    for (from, to) in [(&host, &shared), (&shared, &host)] {
+        let mut run = from.instantiate(c.inputs([0; 4])?)?;
+        run.execute_steps(2)?;
+        let src = c.schema(from)?;
+        let dst = c.schema(to)?;
+        let mut resumed = dst.import(&src.export(&run.checkpoint()?)?)?.into_run()?;
+        resumed.execute()?;
+        run.execute()?;
+        assert_eq!(
+            dst.export(&resumed.checkpoint()?)?,
+            src.export(&run.checkpoint()?)?
+        );
+    }
     for ids in [[0, 1, 1, 1], [2, 0, 0, 1], [1, 2, 0, 2]] {
-        let mut run = host.instantiate(c.inputs(ids)?)?;
+        let mut run = shared.instantiate(c.inputs(ids)?)?;
         assert!(run.execute().is_err());
         assert_eq!(run.observe(&c.links)?, ids);
     }
@@ -225,7 +253,7 @@ fn mixed_selection_replay_and_recovery() -> Result<()> {
     assert_eq!(c.program.prepare(&slow)?.provider(), "host");
     c.reference(&plan)?;
     c.exhaustion(&plan, true)?;
-    let host = c.program.prepare(&context().select_device(Required(Cpu)))?;
+    let host = c.shared_host()?;
     let hs = c.schema(&host)?;
     let ms = c.schema(&plan)?;
     let mut cpu = host.instantiate(c.inputs([0; 4])?)?;
