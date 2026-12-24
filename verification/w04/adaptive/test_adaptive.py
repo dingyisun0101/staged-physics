@@ -38,9 +38,11 @@ class Protocol(unittest.TestCase):
     def test_replay(self):
         from copy import deepcopy
         import audit_adaptive as audit
-        data, limits = [json.loads((audit.ARCHIVE / path).read_bytes())
+        data, limits = [json.loads((audit.ARCHIVE / "corrected" / path).read_bytes())
                         for path in ("receipt.json", "limits.json")]
         audit.verify(data, limits)
+        with self.assertRaises(ValueError):
+            audit.verify(data, limits, attempt="original")
         results = list(audit.analyze(data))
         self.assertEqual(len(results), 22)
         for _, _, result in results:

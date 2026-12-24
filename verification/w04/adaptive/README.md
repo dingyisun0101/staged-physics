@@ -42,3 +42,15 @@ python3 tools/limited_run.py --record target/domains/guard-build.json -- python3
 python3 tools/limited_run.py --record target/domains/guard-check.json -- python3 -B -m unittest discover -s verification/w04/adaptive
 python3 tools/limited_run.py --record target/domains/guard-run.json -- timeout 120s python3 -B verification/w04/adaptive/collect_adaptive.py
 ```
+
+## Offline replay
+
+The [results](../../../docs/W04-ADAPTIVE-RESULTS.md) retain the original and corrected measurements separately. Use the default replay for the correction. Add `--original` for the first sizing rule or `--interrupted` to inspect the attempt with incomplete launcher accounting. The optional `--raw` checks every local output file, the original receipt and all four executables on the measurement host.
+
+```bash
+set -eo pipefail
+python3 -B verification/w04/adaptive/audit_adaptive.py | diff -u docs/verification/w04-adaptive/corrected/comparisons.csv -
+python3 -B verification/w04/adaptive/audit_adaptive.py --timing | diff -u docs/verification/w04-adaptive/corrected/timings.csv -
+python3 -B verification/w04/adaptive/audit_adaptive.py --original | diff -u docs/verification/w04-adaptive/comparisons.csv -
+python3 -B verification/w04/adaptive/audit_adaptive.py --original --timing | diff -u docs/verification/w04-adaptive/timings.csv -
+```

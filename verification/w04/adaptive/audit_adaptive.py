@@ -17,21 +17,29 @@ RECEIPT = "13d13cdb9216e804df4ea102312931016dd728e13f0fa06a2b896fd7837badfb"
 LIMITS = "1176e128c7bfd57584892dafa75b7f8c2f91678455900820f6448e7494858866"
 INCOMPLETE = "008dd0b29a4285a9f28deaf1e3e88854fb19e7d4b16d9a86910b6444d14b479e"
 INITIAL_CAP = "63d1eba32f292ab1c37172416b8b434f22fd6057d1bb9f77a798a4b03f7f966e"
+CORRECTED_DRIVER = "0fc1346224ea7bd0c5fb85aa6927a482a410af81"
+CORRECTED_RECEIPT = "7529726feeaac2f9da7ff352bcfbed25ca727f52f7c502acd6d1c4ef5de0309d"
+CORRECTED_LIMITS = "466aa0a79799abb98b27c69e46f92600a4fca400eb640e84c70c88d1e31cc614"
 # Names are independent of the Rust job names used to validate the receipt.
 PAIRS = (("adaptive-shared", "fixed-shared"), ("adaptive-shared", "fixed-workers"),
          ("adaptive-shared", "adaptive-workers"), ("fixed-shared", "fixed-workers"),
          ("adaptive-workers", "fixed-workers"))
 
 
-def verify(data, limits, raw=False, *, interrupted=False):
+def verify(data, limits, raw=False, *, attempt="corrected"):
     """Require all 5,566 records in the frozen order before computing any ratios."""
-    if (not data["complete"] or not 0 < data["elapsed_s"] <= study.BUDGET
-            or data["driver"] != DRIVER or data["fixed"] != build.FIXED
-            or data["adaptive"] != INITIAL or data["lock_sha256"] != c.LOCK
+    corrected = attempt == "corrected"
+    interrupted = attempt == "interrupted"
+    driver, source, manifest, cap_s = (
+        (CORRECTED_DRIVER, build.ADAPTIVE, "binaries.json", 120) if corrected
+        else (DRIVER, INITIAL, "initial-binaries.json", study.BUDGET))
+    if (not data["complete"] or not 0 < data["elapsed_s"] <= cap_s
+            or data["driver"] != driver or data["fixed"] != build.FIXED
+            or data["adaptive"] != source or data["lock_sha256"] != c.LOCK
             or data["flags"] != study.FLAGS or data["sizes"] != study.MODELS
             or data["rounds"] != radial.ROUNDS or data["steps"] != 128
             or data["seed"] != study.SEED or set(data["models"]) != set(study.MODELS)
-            or data["binaries"] != json.loads((build.HERE / "initial-binaries.json").read_bytes())):
+            or data["binaries"] != json.loads((build.HERE / manifest).read_bytes())):
         raise ValueError("unexpected inputs or incomplete collection")
     cap = limits["verified"]
     quota, period = data["quota"]
@@ -50,9 +58,10 @@ def verify(data, limits, raw=False, *, interrupted=False):
         if item["round"] != i or not last < item["elapsed_s"] < data["elapsed_s"]:
             raise ValueError("unexpected telemetry")
         last = item["elapsed_s"]
-    folder = INITIAL_ROOT / ("interrupted" if interrupted else "results")
-    expected = INCOMPLETE if interrupted else RECEIPT
-    if raw and (build.hashes(INITIAL_ROOT) != data["binaries"]
+    root = build.ROOT if corrected else INITIAL_ROOT
+    folder = root / ("interrupted" if interrupted else "results")
+    expected = {"corrected": CORRECTED_RECEIPT, "original": RECEIPT, "interrupted": INCOMPLETE}[attempt]
+    if raw and (build.hashes(root) != data["binaries"]
                 or measure.digest(folder / "receipt.json") != expected
                 or len(list(folder.rglob("*.bin"))) != 5566):
         raise ValueError("changed executables, local receipt or output count")
@@ -69,6 +78,17 @@ def verify(data, limits, raw=False, *, interrupted=False):
     if any(next(it, None) is not None for it in rows.values()):
         raise ValueError("extra samples")
     study.validate_outputs(data)
+    if corrected:
+        prior_path, partial_path = ARCHIVE / "receipt.json", ARCHIVE / "interrupted/limits.json"
+        if measure.digest(prior_path) != RECEIPT or measure.digest(partial_path) != INITIAL_CAP:
+            raise ValueError("changed records for the previous launches")
+        prior = json.loads(prior_path.read_bytes())
+        partial = json.loads(partial_path.read_bytes())
+        if data["elapsed_s"] + prior["elapsed_s"] + partial["scope_elapsed_s"] > study.BUDGET:
+            raise ValueError("aggregate time budget exceeded")
+        for f in study.MODELS:
+            if data["models"][f]["payloads"] != prior["models"][f]["payloads"]:
+                raise ValueError("numerical outputs differ between revisions")
 
 
 def analyze(data):
@@ -117,14 +137,21 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--raw", action="store_true", help="also verify local binaries and outputs")
     parser.add_argument("--timing", action="store_true", help="print median duration columns")
-    parser.add_argument("--interrupted", action="store_true",
-                        help="inspect the separate first attempt with incomplete launcher accounting")
+    versions = parser.add_mutually_exclusive_group()
+    versions.add_argument("--original", action="store_true", help="inspect the original sizing rule")
+    versions.add_argument("--interrupted", action="store_true",
+                          help="inspect the separate first attempt with incomplete launcher accounting")
     args = parser.parse_args()
-    folder = ARCHIVE / "interrupted" if args.interrupted else ARCHIVE
-    checksums = (INCOMPLETE, INITIAL_CAP) if args.interrupted else (RECEIPT, LIMITS)
+    if args.interrupted:
+        attempt, folder, checksums = "interrupted", ARCHIVE / "interrupted", (INCOMPLETE, INITIAL_CAP)
+    elif args.original:
+        attempt, folder, checksums = "original", ARCHIVE, (RECEIPT, LIMITS)
+    else:
+        attempt, folder = "corrected", ARCHIVE / "corrected"
+        checksums = CORRECTED_RECEIPT, CORRECTED_LIMITS
     receipt, limits = (folder / name for name in ("receipt.json", "limits.json"))
     if (measure.digest(receipt), measure.digest(limits)) != checksums:
         raise ValueError("archive digest mismatch")
     data = json.loads(receipt.read_bytes())
-    verify(data, json.loads(limits.read_bytes()), raw=args.raw, interrupted=args.interrupted)
+    verify(data, json.loads(limits.read_bytes()), raw=args.raw, attempt=attempt)
     tables(data, timing=args.timing)
