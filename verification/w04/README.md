@@ -3,7 +3,7 @@
 The geometry check moves three particles. The connection checks isolate the history of one pair. Run them from the physics repository with the `chain` feature, which enables the math and compute dependencies used by the tests.
 
 ```sh
-python3 tools/limited_run.py --record target/w04-host.json -- cargo test --release --locked --features chain --test particle_geometry --test connection_identity --test connection_boundary --test connection_images --test pair_direction
+python3 tools/limited_run.py --record target/w04-host.json -- cargo test --release --locked --features chain --test particle_geometry --test connection_identity --test connection_boundary --test connection_images --test pair_direction --test connection_capacity
 ```
 
 ## Open and periodic geometry
@@ -37,6 +37,14 @@ The host transition uses a box of length 6. Particle 0 stays at zero and particl
 | 8 | 3 | 4 |
 
 At step 5 the surviving direction is outside the formation radius. Import that archive into a newly declared model. Check both IDs and complete archive bytes against continuous execution, then compare the final archive with one eight-step batch. The two source rows encode the fixed endpoints and orientation. A general changing connection table also needs explicit endpoints.
+
+## Shared capacity
+
+The [capacity checks](../../tests/connection_capacity.rs) enumerate all 64 subsets of the six directed keys on three particles. At each of 27 assignments of limits from zero to two, compare incident, outgoing and incoming capacity with independent counts by endpoint. Both traversal orders must give the same feasibility and first overfull particle. Other cases cover repeated endpoint keys, invalid declarations and multiple conflicts.
+
+A prepared plan starts with connection 17 on BC. At one site per particle, proposing AB and BC exceeds B's capacity. Two failed attempts preserve the original checkpoint bytes. Raising B's limit to two allows AB to form with ID 18 while BC keeps ID 17. A separate proposal retires BC and accepts AB and CD with IDs 18 and 19 under unit limits. Restoring that archive and checking the same active set again preserves both IDs and the issue count.
+
+These are explicitly supplied sets. The checks leave the choice between competing eligible formations open.
 
 ## Persistent images
 

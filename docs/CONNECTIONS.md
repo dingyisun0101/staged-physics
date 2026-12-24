@@ -21,6 +21,35 @@ The native constructor accepts the ID assigned by the model's lifecycle transiti
 
 Evaluate existing links independently of the search for new partners. On restart, restore the ID, pair mode, both logical endpoints and image with `Connection::new`. Additional physical attributes follow the ID. The [direction tests](../verification/w04/README.md#independent-directions) check that a surviving reverse link continues after leaving formation range.
 
+## Shared capacity
+
+A model can constrain how many active connections use each particle. Each [capacity declaration](../src/capacity.rs) takes a slice of unsigned 64-bit limits in logical particle order. A zero limit forbids any use of that resource. Omit the check for independent interactions.
+
+| Constraint | Site consumed by each active connection |
+| --- | --- |
+| `ConnectionCapacity::Incident` | One at each endpoint, for either pair mode |
+| `ConnectionCapacity::Outgoing` | One at the source of a directed link |
+| `ConnectionCapacity::Incoming` | One at the target of a directed link |
+
+Supply the complete proposed set for that resource. Count surviving connections, including ones outside the formation radius, and all proposed formations. A retired connection releases its site. Separate lifetimes count separately even when they have the same endpoint key. For a model with several limits, check all applicable constraints before publishing any changes.
+
+```rust
+use staged_physics::{CapacityError, ConnectionCapacity, math::PairMode};
+
+let ab = PairMode::Unordered.pair(0, 1).unwrap();
+let ac = PairMode::Unordered.pair(0, 2).unwrap();
+let sites = ConnectionCapacity::Incident(&[1, 1, 1]);
+let mut scratch = [0; 3];
+sites.check([ab], &mut scratch)?;
+sites.check([ac], &mut scratch)?;
+assert_eq!(sites.check([ab, ac], &mut scratch),
+    Err(CapacityError::Exceeded { particle: 0, limit: 1 }));
+```
+
+The check tests feasibility. When several feasible subsets exist, the interaction law needs a selection rule. The check never chooses a winner by input order. It reports the lowest overfull particle index for a well-formed set. Invalid declarations have separate errors, including an unrecognized endpoint or a direction-specific limit applied to an unordered pair.
+
+The native check resets one scratch counter per particle and visits each supplied connection once. Reuse scratch across checks. Only the selected set can advance connection state and ID assignment. Restore model limits as fixed model data or checkpointed fields. Counts are derived again from the active set. The [host checks](../verification/w04/README.md#shared-capacity) include conflict, restart and order invariance.
+
 ## Displacement of a persistent connection
 
 Each interaction law selects a [connection image](../src/connection.rs). The choice affects the force and any breakage rule that depends on separation. The native operation is available in the default build.

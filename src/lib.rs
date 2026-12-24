@@ -1,6 +1,8 @@
 //! Standalone physical laws, connection geometry and typed spring-chain state.
 //! Spring, impulse, bath and image rules need no execution context.
 
+mod capacity;
+pub use capacity::{CapacityError, ConnectionCapacity};
 mod connection;
 pub use connection::{Connection, ConnectionError, ConnectionId, ConnectionImage};
 
