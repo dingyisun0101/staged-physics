@@ -11,7 +11,7 @@ use staged_physics::{
         CheckpointSchema, Error, ExecutionContext, Field, Inputs, Program, Result, Run,
         ScratchPool, Workspace,
     },
-    math::{CartesianSpace, Pair, PairMode, PairWorkspace},
+    math::{CartesianSpace, DISTANCE_VERSION, Pair, PairMode, PairWorkspace},
 };
 
 struct Fixture {
@@ -242,20 +242,32 @@ impl Fixture {
         );
         let plan = program.prepare(&ExecutionContext::declare().memory_limit(bytes))?;
         assert_eq!(plan.storage_bytes(), bytes);
-        let mut schema = plan.checkpoint_schema("w04-coupled-particles", 2)?;
-        schema.field("positions", x.field())?;
-        schema.field("velocities", v.field())?;
-        schema.field("masses", m.field())?;
-        schema.field("time", time.field())?;
-        schema.field("lifetimes", &ids)?;
+        let schema_for = |name: &str, revision| -> Result<CheckpointSchema> {
+            let mut schema = plan.checkpoint_schema(name, revision)?;
+            schema.field("positions", x.field())?;
+            schema.field("velocities", v.field())?;
+            schema.field("masses", m.field())?;
+            schema.field("time", time.field())?;
+            schema.field("lifetimes", &ids)?;
+            Ok(schema)
+        };
+        let schema = schema_for(&format!("w04-coupled-particles-{DISTANCE_VERSION}"), 3)?;
         let mut input = Inputs::new();
         x.bind(&mut input, [-2.0, 0.0, 2.0])?;
         v.bind(&mut input, [3.0, 0.0, -3.0])?;
         m.bind(&mut input, [1.0; 3])?;
         time.bind(&mut input, 0.0)?;
         input.bind(&ids, [0, 0, 0, issued])?;
+        let run = plan.instantiate(input)?;
+        // Even an otherwise identical archive with the old arithmetic
+        // contract must be rejected before interpreting its state.
+        let legacy = schema_for("w04-coupled-particles", 2)?;
+        assert!(matches!(
+            schema.import(&legacy.export(&run.checkpoint()?)?),
+            Err(Error::IncompatibleCheckpoint)
+        ));
         Ok(Self {
-            run: plan.instantiate(input)?,
+            run,
             schema,
             x,
             v,

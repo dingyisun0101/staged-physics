@@ -25,26 +25,25 @@ The periodic measurement initially finds a neighbor across both faces without ch
 
 ## CPU and CUDA cutoff comparison
 
-**Result** · Substituting CUDA `hypot` for the host operation changes neighbor membership for identical inputs on this configuration. The [diagnostic](../../tests/particle_cutoff_cuda.rs) compares the two library calls. Passing its internal checks verifies the reference and comparison procedure. The two implementations failed the requirement for interchangeable pair selection. No particle GPU provider is enabled by this test.
+**Result** · The [shared rule](https://github.com/dingyisun0101/staged-math/blob/1569f7ce3d0af0aac2dd67a02a847c8c76ec1c8f/docs/CONTRACT.md#cartesian-distance-v1) passed all 14,349 distance and 43,047 inclusive cutoff comparisons on the tested CPU and GPU. The [device test](../../tests/particle_cutoff_cuda.rs) compares every distance bit to an independent reference and checks host direct search, host indexed search and CUDA decisions. It repeats the device calculations with both 128 and 256 threads per block. The test requires exact equality. It evaluates displacement vectors supplied to the distance primitive. It does not exercise device image selection or advance a trajectory.
 
-For the displacement $(1,5)$ use the nearest binary64 value to $\sqrt{26}$ as the inclusive radius, `5.0990195135927845`. The host returned `0x401465655f122ff6` and included the pair. CUDA returned `0x401465655f122ff7` and excluded it. A changed pair can change a force, an accepted formation or a later lifetime ID. A tolerance on distance cannot repair a different decision.
+| Inputs | Distances | Cutoff decisions | Differences |
+| --- | ---: | ---: | ---: |
+| Two components, integers 1 through 64 | 4,096 | 12,288 | 0 |
+| Three components, finite exponent fields and special cases | 10,253 | 30,759 | 0 |
 
-The inputs are all ordered coordinate combinations $(x,y)$ with $x,y$ integers from 1 through 64. Compute an independent rounded distance for each point before calling either implementation. Let $e=\lfloor\log_2(x^2+y^2)/2\rfloor$, $N=(x^2+y^2)2^{2(52-e)}$ and $q=\lfloor\sqrt{N}\rfloor$. The rounded significand is $q+1$ if $N-q^2>q$ and $q$ otherwise. All these operations use integers. An exact tie is impossible here. The reference also agrees with the square root of the exact integer sum for every input. Squaring arbitrary floating-point coordinates this way could overflow or underflow.
+For each point, check the radii immediately below, at and immediately above its independently rounded length. Clamp the radii to the finite nonnegative range. At overflow all three comparisons must exclude the pair and the public host distance must report overflow.
 
-Test each radius independently with the host's unordered search and a device-side inclusive comparison. Both compute the two-dimensional length by folding `hypot` from zero in component order. The same CUDA program ran with 128 and 256 threads per block and reproduced every distance and decision.
+For the two-dimensional grid let $e=\lfloor\log_2(x^2+y^2)/2\rfloor$, $N=(x^2+y^2)2^{2(52-e)}$ and $q=\lfloor\sqrt{N}\rfloor$. The rounded significand is $q+1$ if $N-q^2>q$ and $q$ otherwise. The reference uses integer arithmetic. Its results also agree with square roots of the exact small integer sums. Squaring arbitrary floating-point coordinates this way could overflow or underflow.
 
-| Radius for each displacement | CPU and CUDA decisions that differ out of 4,096 |
-| --- | ---: |
-| Immediately below the rounded reference | 598 |
-| Rounded reference | 601 |
-| Immediately above the rounded reference | 0 |
+The [three-component reference](distance_reference.py) represents each magnitude as a whole number of units of $2^{-1074}$. At each fold it uses Python integers for the sum of squares and integer square root. It compares four times the sum against the square of twice the midpoint, rounding exact ties to even. The cases cover all finite binary64 exponent fields, signed zero, subnormals, gaps near 26 and 27, exact halfway results, both neighboring inputs and overflow.
 
-The distance bits differed for 1,199 points. Compared with the integer reference, 10 host results and 1,201 CUDA results differed. These counts describe deliberately chosen values at and around the cutoff. They give no estimate of disagreement frequency in a simulation.
+**Historical comparison** · The [earlier library comparison](https://github.com/dingyisun0101/staged-physics/blob/4af44a581225b49f86df98e9cee7f706051aa77a/verification/w04/README.md#cpu-and-cuda-cutoff-comparison) found 598, 601 and zero different decisions at those three radii on the two-dimensional grid. For $(1,5)$ and radius `5.0990195135927845`, the earlier CUDA implementation excluded the pair. Both providers now return `0x401465655f122ff6` and include it. The test inputs deliberately target the cutoff and do not estimate disagreement frequency in simulations.
 
-This check used Rust 1.100.1 in release mode, an i9-13900KF with glibc 2.43, an RTX 4090 and NVRTC 12.4 targeting `compute_89`. Fused multiply-add contraction and flushing subnormals to zero were disabled in the NVRTC options. It covers open two-dimensional integer displacements only. It does not establish periodic image agreement, trajectory replay or performance.
+These checks used Rust 1.100.1 in release mode, an i9-13900KF with glibc 2.43, an RTX 4090 and NVRTC 12.4 targeting `compute_89`. Contraction and flushing subnormals to zero were disabled. The reference needs Python 3 with `math.isqrt`.
 
 ```sh
-python3 tools/limited_run.py --record target/w04-cutoff.json -- cargo test --release --locked --all-features --test particle_cutoff_cuda -- --include-ignored --nocapture
+python3 tools/limited_run.py --record target/w04-cutoff.json -- cargo test --release --locked --all-features --test particle_cutoff_cuda -- --include-ignored --nocapture --test-threads=1
 ```
 
 ## Independent directions
@@ -207,4 +206,4 @@ The [motion and boundary operations](../../tests/particle_motion.rs) each declar
 
 For row sizes $R$ and $C$ the largest live mix uses $3\max(R,C)$ bytes. Separate maxima would require $3R+3C$. The saving relies on this fixture's eligibility rule. A model that allows multiple lifetimes per pair or immediate replacement needs its own bound. Reducing the pool to one byte below the first three candidates fails on the first boundary and on retry. The checkpoint remains byte-identical. The solver's own internal work tables still use independent upper bounds.
 
-The original position, velocity and lifetime fields occupy 80 bytes. Three masses and a physical clock add 32 bytes. Motion with its proposed clock needs 56 private bytes. The boundary velocity and ID outputs use another 56 bytes. The exact grant is 224 bytes plus the RK4, interaction and boundary workspaces. Schema revision 2 includes the mass and time fields. The reference checks the clock at 0.5, 1.0 and 1.5 as well as the motion and link state. The test rejects a grant one byte smaller for each search method and checks that the difference between the two plans is exactly the index budget. This is logical numerical storage. The checks do not measure allocator calls, process memory, GPU execution or sustained performance.
+The original position, velocity and lifetime fields occupy 80 bytes. Three masses and a physical clock add 32 bytes. Motion with its proposed clock needs 56 private bytes. The boundary velocity and ID outputs use another 56 bytes. The exact grant is 224 bytes plus the RK4, interaction and boundary workspaces. Schema revision 3 includes mass, time and the distance version. Import rejects an otherwise identical record carrying the former revision 2 identity. The reference checks the clock at 0.5, 1.0 and 1.5 as well as the motion and link state. The test rejects a grant one byte smaller for each search method and checks that the difference between the two plans is exactly the index budget. This is logical numerical storage. The checks do not measure allocator calls, process memory, GPU execution or sustained performance.

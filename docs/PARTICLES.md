@@ -12,7 +12,9 @@ Each force evaluation starts at zero and adds contributions in law order. A sing
 
 Geometric terms visit distinct pairs at distance at most the supplied radius in increasing logical pair order, with the reverse orientation immediately after the forward one for directed terms. Use the nearest periodic image in a periodic box. Direct and indexed searches use identical arithmetic order. Rebuild the index from the current stage coordinates. For a persistent term, visit every active lifetime by increasing local ID, including repeated endpoint pairs and those outside geometric range. Use its [declared image](CONNECTIONS.md#displacement-of-a-persistent-connection). Establish the ID order once per membership revision and reuse it for every stage. A paired experiment uses the same physical ordering.
 
-For identical displacement and radius inputs, the eligible pairs must agree across search implementations. The [CPU and CUDA cutoff comparison](../verification/w04/README.md#cpu-and-cuda-cutoff-comparison) found one-unit differences in the last place that changed membership. The current host search retains its ordered binary64 `hypot` fold. A device search using the tested CUDA library fold is ineligible.
+For identical displacement and radius inputs, the eligible pairs must agree across search implementations. Direct and indexed search use [Cartesian distance v1](https://github.com/dingyisun0101/staged-math/blob/1569f7ce3d0af0aac2dd67a02a847c8c76ec1c8f/docs/CONTRACT.md#cartesian-distance-v1). The [CPU and CUDA cutoff comparison](../verification/w04/README.md#cpu-and-cuda-cutoff-comparison) checks both lengths and decisions against integer references.
+
+Include `staged_physics::math::DISTANCE_VERSION` in the model identity for portable checkpoints involving distance or pair eligibility. The [motion fixture](../tests/particle_motion.rs) rejects the older identity before accepting state. Existing applications with their own schemas must update those identities explicitly. A logical change near the radius can alter all later forces and connection events.
 
 ## Integration and acceptance
 

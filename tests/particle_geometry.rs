@@ -29,7 +29,9 @@ fn interactions(space: CartesianSpace<2>, positions: &Tensor<Real>) -> Measureme
             let d = space
                 .displacement(point(i), point(j))
                 .map_err(|_| Error::Kernel("invalid particle displacement"))?;
-            if d[0].hypot(d[1]) <= 1.5 {
+            // Half-grid inputs make this squared comparison exact and
+            // independent of the versioned length implementation.
+            if d[0] * d[0] + d[1] * d[1] <= 1.5 * 1.5 {
                 result.active[slot] = true;
                 for (axis, component) in d.into_iter().enumerate() {
                     let on_j = spring.force(component);

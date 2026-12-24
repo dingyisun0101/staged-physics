@@ -1,12 +1,15 @@
-//! Diagnose whether platform hypot implementations are interchangeable
-//! at an inclusive cutoff. This diagnostic does not register a provider.
+//! Verify Cartesian distance v1 and device-side cutoff decisions. No
+//! particle provider or state migration is required to check this primitive.
 #![cfg(feature = "cuda")]
 
 use cudarc::{
     driver::{CudaContext, LaunchConfig, PushKernelArg},
     nvrtc::{CompileOptions, compile_ptx_with_opts},
 };
-use staged_physics::math::{CartesianSpace, PairMode};
+use staged_math::{
+    CartesianSpace, DISTANCE_CUDA, DISTANCE_VERSION, GeometryError, PairMode, PairWorkspace,
+};
+use std::{error::Error, process::Command};
 
 // Round sqrt(x²+y²) using integers only. The scaled radicand fits 106
 // bits. For integer N and q=floor(sqrt(N)), N>(q+1/2)² iff N-q²>q.
@@ -35,11 +38,11 @@ fn small_integer_reference() {
 }
 
 const SOURCE: &str = r#"
-extern "C" __global__ void lengths(const double* xy, const double* radii,
+extern "C" __global__ void lengths(const double* delta, const double* radii,
         unsigned count, double* distance, unsigned* hit) {
     const unsigned i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= count) return;
-    const double r = hypot(hypot(0.0, xy[2*i]), xy[2*i+1]);
+    const double r = staged_distance_v1::length<DIM>(delta + DIM * i);
     distance[i] = r;
     unsigned mask = 0u;
     for (unsigned j = 0; j < 3; ++j) {
@@ -50,23 +53,64 @@ extern "C" __global__ void lengths(const double* xy, const double* radii,
 "#;
 
 #[test]
-#[ignore = "requires CUDA and NVRTC, reports local library differences"]
-fn compare_inclusive_cutoffs() -> Result<(), Box<dyn std::error::Error>> {
-    let space = CartesianSpace::<2>::open()?;
+#[ignore = "requires the CUDA driver and NVRTC"]
+fn compare_inclusive_cutoffs() -> Result<(), Box<dyn Error>> {
     let mut points = Vec::new();
-    let mut radii = Vec::new();
+    let mut expected = Vec::new();
     for x in 1..=64 {
         for y in 1..=64 {
             points.push([f64::from(x), f64::from(y)]);
-            let r = reference(x, y);
-            radii.push([r.next_down(), r, r.next_up()]);
+            expected.push(reference(x, y));
         }
     }
+    check(&points, &expected)
+}
+
+#[test]
+#[ignore = "requires python3, the CUDA driver and NVRTC"]
+fn compare_full_exponent_range() -> Result<(), Box<dyn Error>> {
+    let reference = Command::new("python3")
+        .arg("verification/w04/distance_reference.py")
+        .output()?;
+    assert!(
+        reference.status.success(),
+        "{}",
+        String::from_utf8_lossy(&reference.stderr)
+    );
+    let mut points = Vec::new();
+    let mut expected = Vec::new();
+    for line in std::str::from_utf8(&reference.stdout)?.lines() {
+        let row = line
+            .split_whitespace()
+            .map(|s| u64::from_str_radix(s, 16).map(f64::from_bits))
+            .collect::<Result<Vec<_>, _>>()?;
+        let [x, y, z, r] = row[..] else {
+            panic!("invalid reference row")
+        };
+        points.push([x, y, z]);
+        expected.push(r);
+    }
+    assert_eq!(points.len(), 18 + 2047 * 5);
+    check(&points, &expected)
+}
+
+fn check<const D: usize>(points: &[[f64; D]], expected: &[f64]) -> Result<(), Box<dyn Error>> {
+    assert_eq!(DISTANCE_VERSION, "cartesian-distance-v1");
+    assert_eq!(points.len(), expected.len());
+    let space = CartesianSpace::<D>::open()?;
+    let radii: Vec<_> = expected
+        .iter()
+        .map(|&r| {
+            let r = r.min(f64::MAX);
+            [r.next_down().max(0.0), r, r.next_up().min(f64::MAX)]
+        })
+        .collect();
     let count = u32::try_from(points.len())?;
+    count.checked_mul(3).expect("device offsets fit");
     let ctx = CudaContext::new(0)?;
     let (major, minor) = ctx.compute_capability()?;
     let module = ctx.load_module(compile_ptx_with_opts(
-        SOURCE,
+        format!("{DISTANCE_CUDA}\n#define DIM {D}\n{SOURCE}"),
         CompileOptions {
             fmad: Some(false),
             prec_div: Some(true),
@@ -82,7 +126,7 @@ fn compare_inclusive_cutoffs() -> Result<(), Box<dyn std::error::Error>> {
     let launch = |threads| -> Result<_, Box<dyn std::error::Error>> {
         let mut buffer = stream.alloc_zeros::<f64>(points.len())?;
         let mut hits = stream.alloc_zeros::<u32>(points.len())?;
-        // SAFETY: Each of the 4096 lanes in range reads its two coordinates
+        // SAFETY: Each lane in range reads its D coordinates
         // and three radii and writes one double and one unsigned integer.
         // All transfers and the launch use one stream.
         #[allow(unsafe_code)]
@@ -107,40 +151,45 @@ fn compare_inclusive_cutoffs() -> Result<(), Box<dyn std::error::Error>> {
     let first = launch(128)?;
     assert_eq!(first, launch(256)?);
     let (lengths, masks) = first;
-    let mut differences = [0_usize; 3];
-    let mut native_rounding = 0;
-    let mut cuda_rounding = 0;
-    let mut different_distances = 0;
+    let mut work = PairWorkspace::new(2)?;
     for i in 0..points.len() {
-        let pair = [[0.0; 2], points[i]];
-        let cpu = space.distance(pair[0], pair[1])?;
-        let gpu = lengths[i];
-        let rounded = radii[i][1];
-        native_rounding += usize::from(cpu != rounded);
-        cuda_rounding += usize::from(gpu != rounded);
-        different_distances += usize::from(cpu != gpu);
-        assert!(gpu.is_finite() && gpu > 0.0);
+        let pair = [[0.0; D], points[i]];
+        let r = expected[i];
+        let host = space.distance(pair[0], pair[1]);
+        assert_eq!(
+            host,
+            if r.is_infinite() {
+                Err(GeometryError::Overflow)
+            } else {
+                Ok(r)
+            },
+            "host point {:?}",
+            points[i]
+        );
+        assert_eq!(
+            lengths[i].to_bits(),
+            r.to_bits(),
+            "device point {:?}",
+            points[i]
+        );
         for (j, radius) in radii[i].into_iter().enumerate() {
-            let host_hit = space
-                .neighbors(&pair, radius)?
-                .pairs(PairMode::Unordered)
-                .next()
-                .is_some();
-            let device_hit = masks[i] & (1 << j) != 0;
-            assert_eq!(host_hit, cpu <= radius);
-            assert_eq!(device_hit, gpu <= radius);
-            differences[j] += usize::from(host_hit != device_hit);
-            if points[i] == [1.0, 5.0] && j == 1 {
-                println!(
-                    "(1,5) cpu={:#x} cuda={:#x} radius={radius:?} host_hit={host_hit} device_hit={device_hit}",
-                    cpu.to_bits(),
-                    gpu.to_bits()
-                );
-            }
+            let view = space.neighbors(&pair, radius)?;
+            let direct = view.pairs(PairMode::Unordered).next();
+            let indexed = view.indexed_pairs(PairMode::Unordered, &mut work)?.next();
+            assert_eq!(direct, indexed);
+            let expected_hit = r <= radius;
+            assert_eq!(direct.is_some(), expected_hit);
+            assert_eq!(
+                masks[i] & (1 << j) != 0,
+                expected_hit,
+                "device point {:?}, radius {radius}",
+                points[i]
+            );
         }
     }
     println!(
-        "compute_{major}{minor} points={count} different_distances={different_distances} different_cutoffs={differences:?} cpu_vs_reference={native_rounding} cuda_vs_reference={cuda_rounding}"
+        "{DISTANCE_VERSION} compute_{major}{minor} D={D} distances={count} cutoffs={} mismatches=0",
+        3 * count
     );
     Ok(())
 }

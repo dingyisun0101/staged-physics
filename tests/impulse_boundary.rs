@@ -118,7 +118,13 @@ impl Fixture {
             .transition(drift)
             .transition(boundary)
             .prepare(&ExecutionContext::declare())?;
-        let mut schema = plan.checkpoint_schema("w04-path-impulses", 1)?;
+        let mut schema = plan.checkpoint_schema(
+            &format!(
+                "w04-path-impulses-{}",
+                staged_physics::math::DISTANCE_VERSION
+            ),
+            2,
+        )?;
         schema.field("positions", &x)?;
         schema.field("velocities", &v)?;
         schema.field("lifetimes", &links)?;

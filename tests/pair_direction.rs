@@ -133,8 +133,13 @@ mod replay {
             let plan = Program::declare()
                 .transition(step)
                 .prepare(&ExecutionContext::declare())?;
-            let mut schema =
-                plan.checkpoint_schema("w04-directed-nearest-period6-rear0.5-radius2", 1)?;
+            let mut schema = plan.checkpoint_schema(
+                &format!(
+                    "w04-directed-nearest-period6-rear0.5-radius2-{}",
+                    staged_physics::math::DISTANCE_VERSION
+                ),
+                2,
+            )?;
             schema.field("position", &positions)?;
             schema.field("directed_id_by_source", &ids)?;
             schema.field("issued", &issued)?;
