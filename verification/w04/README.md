@@ -250,3 +250,7 @@ python3 tools/limited_run.py --record target/network-mixed.json -- cargo test --
 ```
 
 The CUDA cases passed on the RTX 4090 using NVRTC 12.4. They check exact outputs, admission and recovery. The earlier [radial timing evidence](../../docs/W04-RESULTS.md) covers the original measured revision and excludes network selection and transfers.
+
+A fresh consumer of [the implementation revision](https://github.com/dingyisun0101/staged-physics/tree/15c154089faa32723209de45f0aa675d4750465b) ran the documented three-particle program with the `particles` feature alone. The same consumer added `cuda`, a synthetic transfer estimate and `Required(Mixed)`, verified the provider name and reproduced the two ID assertions. Both builds used locked Git dependencies offline after resolution.
+
+The [proposed network timing protocol](NETWORK-PERFORMANCE.md) separates the cost of repeated exchanges and exact selection from setup. No network timing result has been collected.
