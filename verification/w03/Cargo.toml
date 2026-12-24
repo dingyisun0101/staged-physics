@@ -1,0 +1,16 @@
+[package]
+name = "w03"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[features]
+cuda = ["staged-physics/cuda"]
+
+[dependencies]
+staged-physics = { path = "../..", features = ["chain"] }
+
+[lints.rust]
+unsafe_code = "forbid"
