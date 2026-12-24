@@ -253,4 +253,4 @@ The CUDA cases passed on the RTX 4090 using NVRTC 12.4. They check exact outputs
 
 A fresh consumer of [the implementation revision](https://github.com/dingyisun0101/staged-physics/tree/15c154089faa32723209de45f0aa675d4750465b) ran the documented three-particle program with the `particles` feature alone. The same consumer added `cuda`, a synthetic transfer estimate and `Required(Mixed)`, verified the provider name and reproduced the two ID assertions. Both builds used locked Git dependencies offline after resolution.
 
-The [proposed network timing protocol](NETWORK-PERFORMANCE.md) separates the cost of repeated exchanges and exact selection from setup. No network timing result has been collected.
+The [network timing protocol](NETWORK-PERFORMANCE.md) separates the cost of repeated exchanges and exact selection from setup. All 12 [recurring comparisons](../../docs/W04-NETWORK-RESULTS.md) passed. The [offline audit](audit_network.py) checks the archived outputs, placement, raw timings and acceptance bounds.
