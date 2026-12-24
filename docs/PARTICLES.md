@@ -178,6 +178,8 @@ In the [16-particle diagnostic](W04-SMALL-RESULTS.md), four-row regions gave the
 
 The [adaptive CPU check](W04-ADAPTIVE-RESULTS.md) compared the new rule with the old split and two native controls. At 16 particles the four-worker upper bounds against adaptive native were +5.34% and +8.30%. Two and three workers missed at least one native reference in each model. The check forces individual selections and leaves device and Automatic qualification open.
 
+The [dispatch study](W04-DISPATCH-RESULTS.md) measured how pool capacity changes recurring time and callback overlap. At 60 network particles the narrower shared plans took longer even with identical balanced regions in both pools. Use profile data collected under the intended worker grant.
+
 ## Persistent spring networks
 
 A [spring network](../src/network.rs) combines the radial force with a second zero-rest-length linear spring for each live connection. It follows the [boundary and identity rules](CONNECTIONS.md) in the same physical convention as the particle fields. The initial connections and the last issued ID are inputs. This declaration uses deterministic thresholds, unordered endpoints and nearest images. Use the existing host callbacks for continuous images, arbitrary event predicates, paired draws or directed site limits.

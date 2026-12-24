@@ -14,6 +14,8 @@ The [small CPU diagnostic](small/README.md) varies the grant ceiling and region 
 
 The [adaptive partition protocol](adaptive/README.md) covers 22 model and size cases, including uneven regions. The [results](../../docs/W04-ADAPTIVE-RESULTS.md) preserve both versions of the sizing rule. The [audit](adaptive/audit_adaptive.py) replays the corrected results by default.
 
+The [dispatch diagnostic](dispatch/README.md) measures callback intervals, pool capacity and row grouping. The [results](../../docs/W04-DISPATCH-RESULTS.md) distinguish the exposed dispatch and join times from the time between the first and last callback. The [audit](dispatch/audit_dispatch.py) checks each interval record and regenerates four tables.
+
 The geometry check moves three particles. The connection checks cover individual lifetimes and competition between pairs. Run them from the physics repository with the `chain` and `particles` features for their respective host declarations.
 
 ```sh

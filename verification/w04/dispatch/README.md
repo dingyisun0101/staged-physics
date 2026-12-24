@@ -45,3 +45,15 @@ python3 tools/limited_run.py --record target/domains/dispatch-build.json -- pyth
 python3 tools/limited_run.py --record target/domains/dispatch-check.json -- python3 -B -m unittest discover -s verification/w04/dispatch
 python3 tools/limited_run.py --record target/domains/dispatch-run.json -- timeout 300s python3 -B verification/w04/dispatch/collect_dispatch.py
 ```
+
+## Replay
+
+Reproduce the four tables in the [results](../../../docs/W04-DISPATCH-RESULTS.md) without launching any model. On the original host add `--raw` to check the binary hashes, receipt and numerical files as well. Each timing column uses nanoseconds unless marked as a percentage. The interval comparisons use percentage points for the change in full overlap.
+
+```bash
+set -eo pipefail
+for table in recurring timing trace intervals
+do
+    python3 -B verification/w04/dispatch/audit_dispatch.py --table "$table" | diff -u "docs/verification/w04-dispatch/$table.csv" -
+done
+```

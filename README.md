@@ -63,6 +63,8 @@ A [16-particle CPU diagnostic](docs/W04-SMALL-RESULTS.md) found that four-row re
 
 In the [adaptive partition check](docs/W04-ADAPTIVE-RESULTS.md), four workers cut recurring time at 16 particles by 19% for radial motion and 23% for the network. Across the full CPU panel, 41 of 66 combinations were within the 10% bound against both native controls. The narrower network plans need further work.
 
+A [CPU scheduling diagnostic](docs/W04-DISPATCH-RESULTS.md) found less overlap between force callbacks on narrower shared plans. Even with equally sized callbacks at 60 network particles, two- and three-worker selections in a four-thread pool took about 36% longer than matching staged pools.
+
 A [multi-point profile](docs/PARTICLES.md#device-cost-profiles) can replace the linear projection. After using the seven sizes for training, Automatic met the limit in [all 60 comparisons at ten fresh sizes per model](docs/W04-PROFILE-RESULTS.md). It chose the fastest native path in 19 of 20 cases. The largest upper bound on median recurring overhead was 3.71%.
 
 Use [verified migration](docs/CONTRACT.md#migration-between-cpu-and-cuda) when changing providers at a checkpoint. The destination replays a separate reference trajectory before accepting the saved simulation.

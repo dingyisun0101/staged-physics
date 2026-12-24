@@ -31,3 +31,30 @@ class Dispatch(unittest.TestCase):
                                     sha256="", trace_ns=[1, 90, 3, 271, 35, 60, 15]).items():
             with self.subTest(field=key_name), self.assertRaises(ValueError):
                 study.validate({**row, key_name: value}, key, refs)
+
+    def test_archive_and_controls(self):
+        import audit_dispatch as audit
+        data, limits = [json.loads((audit.ARCHIVE / name).read_bytes())
+                        for name in ("receipt.json", "limits.json")]
+        cases = audit.check(data, limits)
+        self.assertEqual(len(cases), 120)
+        self.assertTrue(all(len(v) == 41 for v in cases.values()))
+        self.assertEqual(sum(len(list(audit.contrasts(n))) for n in study.SIZES), 79)
+        for field, value in (("complete", False), ("elapsed_s", 301),
+                             ("seed", 0), ("runs", data["runs"][:-1])):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                audit.check({**data, field: value}, limits)
+        with self.assertRaises(ValueError):
+            audit.check(data, {**limits, "exit_code": 1})
+        data["runs"][0], data["runs"][1] = data["runs"][1], data["runs"][0]
+        with self.assertRaises(ValueError):
+            audit.check(data, limits)
+
+    def test_time_decomposition_and_pairing(self):
+        import audit_dispatch as audit
+        m = audit.intervals({"ns": [20, 120, 10, 150], "trace_ns": [3, 80, 4, 100, 70, 30, 20]})
+        self.assertEqual((m["exposed_ns"], m["iterator_ns"], m["outside_ns"]), (7, 87, 33))
+        self.assertEqual(m["full_pct"], 25)
+        self.assertEqual(audit.difference(list(range(41)), [20]*41), [0, -7, 7])
+        with self.assertRaises(ValueError):
+            audit.difference([1]*40, [1]*40)
