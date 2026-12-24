@@ -10,6 +10,25 @@ use crate::{
     },
 };
 
+/// Keep tiny fields in one callback and retain eight-row chunks for large fields.
+/// Between those limits, aim for one or two regions per selected worker. Rounding
+/// up avoids creating an extra tail region. Four rows is the minimum target
+/// size to avoid scheduling individual rows. The grant always has workers.
+#[cfg(feature = "particles")]
+fn region_rows(n: usize, workers: usize) -> std::num::NonZeroUsize {
+    let rows = if n <= 8 || n > workers.saturating_mul(16) {
+        8
+    } else {
+        let share = n.div_ceil(workers);
+        if share <= 8 {
+            share.max(4)
+        } else {
+            share.div_ceil(2)
+        }
+    };
+    std::num::NonZeroUsize::new(rows).expect("target region size is at least four")
+}
+
 /// For displacement d from the first point to the second, the second
 /// receives coefficient(length(d)) times d. The first receives its negative.
 /// The coefficient has units of force per length in the caller's convention.
@@ -74,7 +93,7 @@ impl<const D: usize, N: Term<f64, Value = f64>> RadialInteraction<D, N> {
         // order as a serial scatter. Only this row's owner writes its total.
         let state = sum.particles();
         let view = self.space.neighbors(state.positions(), self.radius)?;
-        let sites = std::num::NonZeroUsize::new(8).unwrap();
+        let sites = region_rows(sum.totals.len(), partitions.workers());
         partitions.try_for_each(sum.totals, sites, |start, rows| {
             for (offset, total) in rows.iter_mut().enumerate() {
                 let i = start + offset;
@@ -127,4 +146,26 @@ impl LinearSpring {
             .expect("finite spring stiffness");
         RadialInteraction::new(space, radius, coefficient)
     }
+}
+
+#[cfg(all(test, feature = "particles"))]
+#[test]
+fn force_regions_follow_the_selected_width() {
+    let widths = |n| [2, 3, 4].map(|w| region_rows(n, w).get());
+    assert_eq!(widths(8), [8, 8, 8]);
+    assert_eq!(widths(9), [5, 4, 4]);
+    assert_eq!(widths(16), [8, 6, 4]);
+    assert_eq!(widths(17), [5, 6, 5]);
+    assert_eq!(widths(20), [5, 7, 5]);
+    assert_eq!(widths(28), [7, 5, 7]);
+    assert_eq!(widths(37), [8, 7, 5]);
+    assert_eq!(widths(65), [8, 8, 8]);
+    for workers in 2..=32 {
+        for n in 0..=workers * 16 {
+            let size = region_rows(n, workers).get();
+            assert!((4..=8).contains(&size));
+            assert!(n.div_ceil(size) <= 2 * workers);
+        }
+    }
+    assert_eq!(region_rows(usize::MAX, usize::MAX).get(), 4);
 }

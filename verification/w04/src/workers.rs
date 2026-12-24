@@ -9,6 +9,8 @@ pub(super) const COUNT: usize = 4;
 pub(super) struct Workers {
     pub pool: Arc<rayon::ThreadPool>,
     rows: Vec<[Force; 2]>,
+    // Prepared independently of the staged partition implementation.
+    chunk: usize,
 }
 
 impl Workers {
@@ -23,7 +25,16 @@ impl Workers {
         if pool.current_num_threads() != count {
             return Err("incorrect worker count".into());
         }
+        // Target one or two chunks per worker on small fields, using the
+        // same size limits as the staged kernel. The final chunk can be short.
+        let chunk = match n {
+            0..=8 => 8,
+            _ if n <= count * 8 => n.div_ceil(count).max(4),
+            _ if n <= count * 16 => n.div_ceil(count * 2),
+            _ => 8,
+        };
         Ok(Some(Self {
+            chunk,
             pool: Arc::new(pool),
             rows: vec![[Force(0.); 2]; n],
         }))
@@ -39,11 +50,11 @@ impl Workers {
         let state = sum.particles();
         let view = space.neighbors(state.positions(), radius)?;
         self.rows
-            .par_chunks_mut(8)
+            .par_chunks_mut(self.chunk)
             .enumerate()
             .try_for_each(|(k, rows)| {
                 for (offset, row) in rows.iter_mut().enumerate() {
-                    let i = k * 8 + offset;
+                    let i = k * self.chunk + offset;
                     let mut total = [Force(0.); 2];
                     for hit in view.incident(i).ok_or(ParticleError::Shape)? {
                         let pair = spring.pair_force(hit.displacement);

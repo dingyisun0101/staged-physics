@@ -450,12 +450,15 @@ fn cpu_profile_preserves_each_step_and_restart() -> staged_physics::Result<()> {
         RungeKutta4, SimulationTime, Velocities,
         compute::{CpuCostPoint, CpuProfile, ExecutionContext, Inputs, Program},
     };
-    for space in [
+    let spaces = [
         CartesianSpace::open().unwrap(),
         CartesianSpace::periodic([8.0, 8.0]).unwrap(),
-    ] {
+    ];
+    let lengths = [16_u32, 17, 20, 28, 37, 65];
+    for (count, space) in lengths.into_iter().flat_map(|n| spaces.map(|s| (n, s))) {
         let model = Model::declare(Dimensionless);
-        let n = Axis::with_length(37)?;
+        let len = usize::try_from(count).unwrap();
+        let n = Axis::with_length(len)?;
         let d = Axis::with_length(2)?;
         let mut x = Positions::declare(&model, &n, &d)?;
         let mut v = Velocities::declare(&model, &n, &d)?;
@@ -479,34 +482,42 @@ fn cpu_profile_preserves_each_step_and_restart() -> staged_physics::Result<()> {
         let mut input = Inputs::new();
         x.bind(
             &mut input,
-            (0..37)
+            (0..count)
                 .flat_map(|i| [f64::from(i % 9), f64::from(i % 5)])
                 .collect::<Vec<_>>(),
         )?;
         v.bind(
             &mut input,
-            (0..37)
+            (0..count)
                 .flat_map(|i| [f64::from(i % 7) / 8., -0.0])
                 .collect::<Vec<_>>(),
         )?;
         m.bind(
             &mut input,
-            (0..37).map(|i| 1. + f64::from(i % 3)).collect::<Vec<_>>(),
+            (0..count)
+                .map(|i| 1. + f64::from(i % 3))
+                .collect::<Vec<_>>(),
         )?;
         time.bind(&mut input, 0.)?;
-        // Synthetic costs select three workers in a shared four-worker pool.
+        // Keep the original 37-site interpolation check. Other shapes exercise
+        // the same three-worker selection at an exact cost point.
+        let (lo, hi, costs) = if count == 37 {
+            (1024, 2048, [134, 93])
+        } else {
+            (len * len, 8192, [100, 80])
+        };
         let profile = |workers: usize, small, large| {
             CpuProfile::new(
                 RADIAL_RK4_WORKLOAD,
                 workers.try_into().unwrap(),
                 [
                     CpuCostPoint {
-                        items: 1024,
+                        items: lo,
                         serial_step_ps: 100,
                         parallel_step_ps: small,
                     },
                     CpuCostPoint {
-                        items: 2048,
+                        items: hi,
                         serial_step_ps: 200,
                         parallel_step_ps: large,
                     },
@@ -524,7 +535,7 @@ fn cpu_profile_preserves_each_step_and_restart() -> staged_physics::Result<()> {
         let serial = p.prepare(&ExecutionContext::declare())?;
         let plan = p.prepare(&ctx)?;
         assert_eq!(plan.cpu_estimates().len(), 4);
-        assert_eq!(plan.projected_cpu_costs(), Some([134, 93]));
+        assert_eq!(plan.projected_cpu_costs(), Some(costs));
         assert_eq!(plan.cpu_workers(), Some(3));
         assert_eq!(plan.storage_bytes(), serial.storage_bytes());
         let mut a = serial.instantiate(&input)?;

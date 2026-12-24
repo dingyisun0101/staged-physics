@@ -59,7 +59,7 @@ For typed radial and spring network motion, a [worker ceiling](docs/PARTICLES.md
 
 The [worker ceiling measurements](docs/W04-WORKER-CEILING-RESULTS.md) added independent two- and three-worker native references. All 140 comparisons at the five tested sizes from 60 to 512 particles passed. Eight of 28 comparisons at 16 particles exceeded the 10% upper bound, leaving the full panel unqualified. At 512 particles Automatic selected four workers for radial motion and mixed execution for the network.
 
-A [16-particle CPU diagnostic](docs/W04-SMALL-RESULTS.md) found that four-row regions reduced recurring time by 20% for radial motion and 24% for the network with four workers selected. The narrower network plans retained substantial overhead. Production still uses eight rows.
+A [16-particle CPU diagnostic](docs/W04-SMALL-RESULTS.md) found that four-row regions reduced recurring time by 20% for radial motion and 24% for the network with four workers selected. The narrower network plans retained substantial overhead. The [current CPU kernel](docs/PARTICLES.md#serial-and-parallel-cpu-placement) sizes regions using the particle count and selected concurrency.
 
 A [multi-point profile](docs/PARTICLES.md#device-cost-profiles) can replace the linear projection. After using the seven sizes for training, Automatic met the limit in [all 60 comparisons at ten fresh sizes per model](docs/W04-PROFILE-RESULTS.md). It chose the fastest native path in 19 of 20 cases. The largest upper bound on median recurring overhead was 3.71%.
 

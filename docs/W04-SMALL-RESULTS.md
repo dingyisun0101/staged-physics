@@ -2,7 +2,7 @@
 
 **The force pass has only two regions for four threads.** With four workers selected, reducing each region from eight rows to four cut median recurring time by **20.24% for radial motion** and **23.99% for the spring network** in paired runs. This also sped up the independent driver. Against the faster four-row native implementation, staged execution took 4.88% and 7.40% longer, respectively.
 
-The narrower network plans still had substantial overhead. Four-row regions alone cannot address all eight misses in the [worker ceiling study](W04-WORKER-CEILING-RESULTS.md). That study remains at **160/168**. This CPU diagnostic forced worker choices and left the production implementation, calibration and scored panel unchanged.
+The narrower network plans still had substantial overhead. Four-row regions alone cannot address all eight misses in the [worker ceiling study](W04-WORKER-CEILING-RESULTS.md). That study remains at **160/168**. This CPU diagnostic forced worker choices and left the production implementation, calibration and scored panel unchanged. The [later adaptive implementation](PARTICLES.md#serial-and-parallel-cpu-placement) postdates these measurements.
 
 ## Force regions and recurring work
 

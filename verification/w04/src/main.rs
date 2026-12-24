@@ -72,7 +72,11 @@ fn main() -> Result<()> {
         return Err("expected mode count payload costs".into());
     };
     let n = n.parse::<u32>()?;
-    let steps = sizes::steps(n)?;
+    // Only radial motion accepts incomplete quartets in the partition study.
+    let steps = match n {
+        17 | 37 => 128,
+        _ => sizes::steps(n)?,
+    };
     let inspect = words.first().is_some_and(|w| w == "inspect");
     let cost = Grant::parse(&words[usize::from(inspect)..])?;
     let profiled = matches!(cost, Grant::Profile(..));
