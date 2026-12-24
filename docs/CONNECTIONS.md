@@ -101,6 +101,8 @@ The law evaluates each live connection and each proposed formation once at the d
 
 The [native boundary](../src/boundary.rs) reads borrowed inputs, keeps reusable scratch and returns a proposal. `ConnectionChanges<'a, D>` borrows the active rows and workspace. Read the accepted slices with `breakages()` and `formations()`, or visit both in order with `events()`. Keep the active slice alive until the proposal has been consumed. The boundary never issues IDs or advances time. Supply pure predicates. For deterministic laws, they can simply return the model's conditions without registering any randomness. Validate probability parameters before evaluating the batch.
 
+The row index belongs to the workspace. With the same row count, `ConnectionOrder` first checks whether the previous permutation puts the current IDs in strictly increasing order. If it does, one pass establishes both order and uniqueness. Otherwise it sorts the indices and checks for duplicates. A different row count rebuilds the index. Paired input uses the same buffer to validate correspondence keys before ordering by lifetime ID. A retry or checkpoint restore always reads the current links. No row index enters a checkpoint.
+
 ### Indexed connection trials
 
 Register the [connection purposes](../src/trials.rs) with the math experiment. The defaults use the following coordinates with the resolved stream seed and the logical boundary number. For independent laws, give each its own pair of purpose names.

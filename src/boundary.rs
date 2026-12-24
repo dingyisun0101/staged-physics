@@ -50,8 +50,8 @@ impl<const D: usize> Row<D> for PairedConnection<D> {
     }
 }
 
-/// Reusable index of live connections. Prepare after a membership or row
-/// change, then borrow the same physical order for every integration stage.
+/// Reusable index of live connections. Only the row permutation survives
+/// between calls. Every returned view borrows the current lifetimes.
 #[derive(Default)]
 pub struct ConnectionOrder {
     bound: Option<usize>,
@@ -114,9 +114,14 @@ impl ConnectionOrder {
         self.index(links)
     }
 
+    /// Each sort, even one that finds a duplicate, leaves a permutation of
+    /// all rows. A different length is the only reason to rebuild that set.
     fn prepare(&mut self, count: usize) -> Result<(), SelectionError> {
         if self.bound.is_some_and(|max| count > max) {
             return Err(SelectionError::WorkspaceExceeded);
+        }
+        if self.rows.len() == count {
+            return Ok(());
         }
         self.rows.clear();
         self.rows
@@ -126,17 +131,26 @@ impl ConnectionOrder {
         Ok(())
     }
 
+    /// A strict increase certifies both order and uniqueness in one pass.
+    /// After a row change, restore, or failed validation, sort if necessary
+    /// and report the smallest duplicate independently of the old order.
+    fn order_by<K: Ord>(&mut self, key: impl Fn(usize) -> K) -> Option<K> {
+        if self.rows.iter().map(|&i| key(i)).is_sorted_by(|a, b| a < b) {
+            return None;
+        }
+        self.rows.sort_unstable_by_key(|&i| key(i));
+        self.rows.windows(2).find_map(|w| {
+            let first = key(w[0]);
+            (first == key(w[1])).then_some(first)
+        })
+    }
+
     fn check_keys<const D: usize>(
         &mut self,
         links: &[PairedConnection<D>],
     ) -> Result<(), SelectionError> {
-        self.rows.sort_unstable_by_key(|&i| links[i].key);
-        if let Some(w) = self
-            .rows
-            .windows(2)
-            .find(|w| links[w[0]].key == links[w[1]].key)
-        {
-            return Err(SelectionError::DuplicatePairingKey(links[w[0]].key));
+        if let Some(key) = self.order_by(|i| links[i].key) {
+            return Err(SelectionError::DuplicatePairingKey(key));
         }
         Ok(())
     }
@@ -145,13 +159,8 @@ impl ConnectionOrder {
         &'a mut self,
         active: &'a [R],
     ) -> Result<OrderedConnections<'a, D>, SelectionError> {
-        self.rows.sort_unstable_by_key(|&i| active[i].link().id());
-        if let Some(w) = self
-            .rows
-            .windows(2)
-            .find(|w| active[w[0]].link().id() == active[w[1]].link().id())
-        {
-            return Err(SelectionError::DuplicateId(active[w[0]].link().id()));
+        if let Some(id) = self.order_by(|i| active[i].link().id()) {
+            return Err(SelectionError::DuplicateId(id));
         }
         Ok(OrderedConnections {
             active: R::active(active),
@@ -362,4 +371,23 @@ impl ConnectionBoundary {
         }
         Ok(())
     }
+}
+
+#[test]
+fn unchanged_order_reads_each_current_id_once() {
+    use std::cell::Cell;
+
+    let mut order = ConnectionOrder::bounded(4).unwrap();
+    order.prepare(4).unwrap();
+    let ids = [30, 10, 40, 20];
+    assert_eq!(order.order_by(|i| ids[i]), None);
+    order.prepare(4).unwrap();
+    let reads = Cell::new(0);
+    let duplicate = order.order_by(|i| {
+        reads.set(reads.get() + 1);
+        ids[i]
+    });
+    assert_eq!(duplicate, None);
+    assert_eq!(reads.get(), ids.len());
+    assert_eq!(order.rows, [1, 3, 0, 2]);
 }

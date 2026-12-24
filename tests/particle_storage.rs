@@ -129,6 +129,64 @@ fn bounded_tables_reject_excess_demand_before_either_predicate() {
 }
 
 #[test]
+fn reused_index_rechecks_lifetimes_and_pairing_before_breakage() {
+    let rows = |ids: [u64; 4]| {
+        std::array::from_fn::<_, 4, _>(|i| {
+            let pair = PairMode::Unordered.pair(i, 4).unwrap();
+            Connection::<1>::new(ConnectionId(ids[i]), pair, ConnectionImage::Nearest)
+        })
+    };
+    let mut work = ConnectionBoundary::bounded(Priority, 5, 4, 0).unwrap();
+    let retire = |_: &Connection<1>| true;
+    let initial = rows([30, 10, 40, 20]);
+    let changed = rows([5, 40, 20, 30]);
+    for live in [&initial, &initial, &changed] {
+        let changes = work
+            .resolve(Priority, &[], live, &[], retire, |_| unreachable!())
+            .unwrap();
+        let mut expected = live.map(|link| link.id());
+        expected.sort_unstable();
+        assert_eq!(changes.breakages(), expected);
+    }
+
+    // Diagnose the smallest duplicate, even when another duplicate appears
+    // first in the previous permutation. No trial may run on invalid input.
+    let duplicates = rows([8, 2, 8, 2]);
+    let error = work.resolve(Priority, &[], &duplicates, &[], |_| panic!(), |_| panic!());
+    assert_eq!(
+        error.unwrap_err(),
+        SelectionError::DuplicateId(ConnectionId(2))
+    );
+    let paired = initial.map(|link| PairedConnection {
+        link,
+        key: ConnectionPairingKey(link.id().0 % 20),
+    });
+    let error = work.resolve_paired(Priority, &[], &paired, &[], |_| panic!(), |_| panic!());
+    assert_eq!(
+        error.unwrap_err(),
+        SelectionError::DuplicatePairingKey(ConnectionPairingKey(0))
+    );
+
+    // Reuse after either failure and after resizing must use current rows.
+    for live in [&initial[..], &changed[..1], &[][..], &changed[..]] {
+        let changes = work
+            .resolve(
+                Priority,
+                &[],
+                live,
+                &[],
+                |row| row.pair().endpoints()[0] == 0,
+                |_| panic!(),
+            )
+            .unwrap();
+        assert_eq!(
+            changes.breakages(),
+            live.first().map(|row| row.id()).as_slice()
+        );
+    }
+}
+
+#[test]
 fn bounded_and_growing_selection_match_as_occupancy_changes() {
     let candidates = [(1, 2, 0), (0, 1, 1), (2, 3, 2)].map(|(a, b, key)| FormationCandidate {
         pair: PairMode::Unordered.pair(a, b).unwrap(),

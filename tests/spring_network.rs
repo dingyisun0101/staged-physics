@@ -105,6 +105,21 @@ impl Case {
             schema.export(&run.checkpoint()?)?,
             schema.export(&batch.checkpoint()?)?
         );
+
+        // Prime the two-row index with BC before AB. Restore the reference
+        // boundary with AB before BC and retire both on the next step. The
+        // host keeps its scratch, while mixed execution rebuilds adjacency.
+        let mut reversed = plan.instantiate(self.inputs([0, 2, 1, 2])?)?;
+        reversed.execute()?;
+        let mut forward = plan.instantiate(&input)?;
+        forward.execute_steps(2)?;
+        reversed.restore(&forward.checkpoint()?)?;
+        reversed.execute()?;
+        assert_eq!(reversed.observe(&self.links)?, [0, 0, 0, 2]);
+        assert_eq!(
+            schema.export(&reversed.checkpoint()?)?,
+            schema.export(&batch.checkpoint()?)?
+        );
         Ok(())
     }
 
