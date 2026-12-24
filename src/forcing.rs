@@ -120,6 +120,8 @@ pub struct BathStep {
     scale: f64,
 }
 impl BathStep {
+    /// Share the prepared decay and noise scale with the chain kernels.
+    #[cfg(feature = "chain")]
     pub(crate) fn coefficients(self) -> (f64, f64) {
         (self.decay, self.scale)
     }
