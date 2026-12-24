@@ -1,6 +1,13 @@
 # staged-physics
 
-The first model on the refactor branch is an open chain of masses and springs. Declare displacement and velocity on a common site axis, choose the law and integrator, then prepare once. Each run binds its own initial values and coupling strength.
+Declare physical state, choose the law and integrator, then prepare once. In an open spring chain, displacement and velocity share a site axis. Each run binds its own initial values and coupling strength.
+
+```toml
+[dependencies]
+staged-physics = "0.2.0"
+```
+
+Upgrading from 0.1.0 requires changes to the API and feature selection. See the [release notes](CHANGELOG.md).
 
 Enable `particles` to [declare and evolve particle fields](docs/PARTICLES.md#deferred-particle-fields) independently of the chain. The [two-particle example](examples/particles.rs) shares axes across declarations, observes kinetic energy and resumes a checkpoint.
 

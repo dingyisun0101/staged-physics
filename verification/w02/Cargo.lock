@@ -80,23 +80,25 @@ dependencies = [
 
 [[package]]
 name = "staged-compute"
-version = "0.1.0"
-source = "git+https://github.com/dingyisun0101/staged-compute?rev=8c8c99534577ce9be3923e9b950b81ab81a58158#8c8c99534577ce9be3923e9b950b81ab81a58158"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bc25290e8eb37e5555e3e7b5e296809784163034d68d492fe2bf9baecd949b70"
 dependencies = [
  "rayon",
 ]
 
 [[package]]
 name = "staged-math"
-version = "0.2.1"
-source = "git+https://github.com/dingyisun0101/staged-math?rev=4ebcf8abeec0cd601b5ce8f8b25952c04c9c6faf#4ebcf8abeec0cd601b5ce8f8b25952c04c9c6faf"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cfd8744181f70d04d9ef97721285c1dbc93cb29b7c520002e238893620772cd7"
 dependencies = [
  "staged-compute",
 ]
 
 [[package]]
 name = "staged-physics"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "cudarc",
  "staged-math",

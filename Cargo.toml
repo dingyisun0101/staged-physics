@@ -1,12 +1,20 @@
 [package]
 name = "staged-physics"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.97"
 description = "Typed physical state, spring interactions and staged evolution"
 license = "MIT"
 repository = "https://github.com/dingyisun0101/staged-physics"
-publish = false
+readme = "README.md"
+documentation = "https://docs.rs/staged-physics"
+keywords = ["physics", "simulation", "particles", "numerical", "scientific"]
+categories = ["science", "simulation"]
+include = ["/src/**", "/examples/**", "/docs/*.md", "/README.md", "/CHANGELOG.md", "/LICENSE", "/Cargo.toml"]
+publish = ["crates-io"]
+
+[package.metadata.docs.rs]
+all-features = true
 
 [features]
 default = []
@@ -18,7 +26,7 @@ cuda = ["chain", "staged-math/cuda", "dep:cudarc"]
 
 [dependencies]
 cudarc = { version = "=0.19.10", optional = true, default-features = false, features = ["std", "nvrtc", "driver", "dynamic-loading", "cuda-12040"] }
-staged-math = { git = "https://github.com/dingyisun0101/staged-math", rev = "4ebcf8abeec0cd601b5ce8f8b25952c04c9c6faf", default-features = false }
+staged-math = { version = "=0.4.0", default-features = false }
 
 [lints.rust]
 missing_docs = "deny"

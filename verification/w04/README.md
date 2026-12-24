@@ -1,5 +1,7 @@
 # W04 · Particle interactions
 
+For historical timing runs, use the exact measurement revision linked from the corresponding report. The current driver lockfile uses the released dependencies. Archived hashes and results refer to the original builds.
+
 The [CUDA graph protocol](GRAPH-PERFORMANCE.md) and [matched results](../../docs/W04-GRAPH-RESULTS.md) cover radial and mixed motion after launch capture. The [offline audit](audit_graphs.py) verifies both archives and optionally checks the original binary files.
 
 The [holdout protocol](HOLDOUT.md) tests Automatic at seven new sizes per model with those graph estimates unchanged. The [results](../../docs/W04-HOLDOUT-RESULTS.md) show four early switches away from indexed CPU. The [holdout audit](audit_holdout.py) also replays the original calibration.
