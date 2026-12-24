@@ -1,6 +1,8 @@
 //! Standalone physical laws, connection geometry and typed spring-chain state.
-//! Spring, impulse, bath and image rules need no execution context.
+//! Spring, impulse, bath, image and connection rules need no execution context.
 
+mod boundary;
+pub use boundary::{ConnectionBoundary, ConnectionChanges};
 mod capacity;
 pub use capacity::{CapacityError, ConnectionCapacity};
 mod connection;
@@ -9,6 +11,11 @@ pub use connection::{Connection, ConnectionError, ConnectionId, ConnectionImage}
 mod selection;
 pub use math::MatchingRule as FormationRule;
 pub use selection::{FormationCandidate, FormationSelector, SelectionError};
+
+mod trials;
+pub use trials::{
+    ConnectionDraws, ConnectionEvents, ConnectionProbability, ConnectionStream, InvalidProbability,
+};
 
 mod parameters;
 pub use parameters::{FrictionRate, Impulse, Mass, Stiffness, ThermalEnergy, TimeStep};

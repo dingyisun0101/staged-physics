@@ -1,5 +1,7 @@
 # Impulses and Langevin dynamics
 
+For discrete changes to the interaction graph, see [formation and breakage at a boundary](CONNECTIONS.md#formation-and-breakage-at-a-boundary). Those trials have separate sampling purposes from mechanical forcing.
+
 These two laws can act on the same site. Each has its own physical parameters, sampling purpose and place in the evolution. The deterministic [open spring chain](CONTRACT.md) supplies the mass, conservative forces, initial conditions and boundary convention. In one spatial dimension write $q_i$ for displacement, $v_i$ for velocity, $m>0$ for mass and $F_i(q)$ for the net spring force. The laws also apply to a single free component.
 
 ## A discrete change of momentum

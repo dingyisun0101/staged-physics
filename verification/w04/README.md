@@ -3,7 +3,8 @@
 The geometry check moves three particles. The connection checks cover individual lifetimes and competition between pairs. Run them from the physics repository with the `chain` feature, which enables the math and compute dependencies used by the tests.
 
 ```sh
-python3 tools/limited_run.py --record target/w04-host.json -- cargo test --release --locked --features chain --test particle_geometry --test connection_identity --test connection_boundary --test connection_images --test pair_direction --test connection_capacity --test formation_selection
+python3 tools/limited_run.py --record target/w04-host.json -- cargo test --release --locked --features chain --test particle_geometry --test connection_identity --test connection_boundary --test connection_images --test pair_direction --test connection_capacity --test formation_selection --test connection_trials
+python3 tools/limited_run.py --record target/w04-reference.json -- python3 verification/w04/trial_reference.py
 ```
 
 ## Open and periodic geometry
@@ -56,6 +57,28 @@ The [selection tests](../../tests/formation_selection.rs) use one site each at A
 Import the first boundary into a separately prepared host plan with reversed discovery order. The resulting archive must match an uninterrupted two-step batch byte for byte. The fixture records the rule in the model identifier and rejects cross-rule import. In a separate run with only one ID left, failure on the second winner leaves the previous checkpoint unchanged on both attempts.
 
 The fixture uses local scratch for each boundary. The standalone API supports reuse. Compute-managed scratch, device execution and sustained cost remain unmeasured for this operation.
+
+## Indexed connection trials
+
+The [native tests](../../tests/connection_trials.rs) use the [two registered purposes](../../docs/CONNECTIONS.md#indexed-connection-trials) with root 71 and replicate zero. Check the exact uniform at boundary 12, item 9 by testing equality and the next larger binary64 probability. Repeat for two cases in the same pairing group after restoring the experiment record. Separate cases check zero, one, invalid probabilities, incompatible registrations, repeated endpoint pairs and duplicate event identities.
+
+The [reference calculation](trial_reference.py) uses Python integers to reproduce the indexed words. It prints these binary64 sample bits and the complete 16-boundary trajectory. It reads no Rust output.
+
+| Stream | Formation | Breakage |
+| --- | --- | --- |
+| Independent case `chain` | `3fdad96ab2ae06ce` | `3f971c7153757c00` |
+| Paired group `test` | `3fe3a66a3c68cd3f` | `3fd5ecdd7032a56a` |
+
+The [host transition](../../tests/formation_selection.rs) starts with ID 17 on BC, one site per particle and independent case `chain`. At every boundary from 0 to 15 it checks every live ID for breakage with probability 1/4. It tests AB, BC and CD with event keys 7, 9 and 8 for formation with probability 3/4. BC has priority 10, the others zero. The exact matcher maximizes the number of new connections. A broken pair can reform immediately with a fresh ID. The reference compares raw words with $2^{62}$ and $3 \times 2^{62}$ and enumerates all eight proposal subsets.
+
+| Completed boundaries | AB | BC | CD |
+| --- | --- | --- | --- |
+| 1 | Empty | 17 | Empty |
+| 2 and 3 | 18 | Empty | 19 |
+| 4 | Empty | 20 | Empty |
+| 16 | 27 | Empty | 26 |
+
+Check every boundary against the reference. After three checks, restore the experiment and import the checkpoint into a fresh plan with both live and proposed rows reversed. Every subsequent archive must match ordinary stepping, and the last must also match a single 16-step batch. The fixture rejects a changed seed. A second-winner ID failure on retry and an exhausted boundary counter each preserve the preceding archive. These checks establish fixed-configuration host replay for the fixture. They do not measure rates, long-run distributions, CUDA execution or sustained cost.
 
 ## Persistent images
 

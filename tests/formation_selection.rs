@@ -205,15 +205,18 @@ fn malformed_inputs_are_errors_even_if_no_new_formation_would_fit() {
 mod replay {
     use super::*;
     use staged_physics::{
-        FormationRule,
+        Connection, ConnectionBoundary, ConnectionEvents, ConnectionId, ConnectionImage,
+        ConnectionProbability, FormationRule,
         compute::{
             CheckpointSchema, Error, ExecutionContext, Field, Inputs, Program, Result, Run,
             Transition,
         },
+        math::random::{ExperimentRng, Stream},
     };
 
-    // Fixed rows AB, BC, CD. The initial BC survives the first boundary.
-    // Retire it at the second boundary, before considering all three proposals.
+    // Fixed rows AB, BC, CD with BC initially active. The deterministic
+    // fixture retires BC on the second check. The indexed fixture samples
+    // breakage and formation for every boundary, using the same row mapping.
     struct Fixture {
         run: Run,
         schema: CheckpointSchema,
@@ -223,6 +226,20 @@ mod replay {
 
     impl Fixture {
         fn new(rule: FormationRule, reverse: bool, high: u64) -> Result<Self> {
+            Self::prepare(rule, reverse, high, 0, None)
+        }
+
+        fn prepare(
+            rule: FormationRule,
+            reverse: bool,
+            high: u64,
+            first: u64,
+            experiment: Option<&ExperimentRng>,
+        ) -> Result<Self> {
+            let stream =
+                experiment.map(|e| ConnectionEvents::default().bind(e, "chain", 0).unwrap());
+            let on = ConnectionProbability::new(0.75).unwrap();
+            let off = ConnectionProbability::new(0.25).unwrap();
             let mut step = Field::<u64>::new([])?;
             let mut ids = Field::<u64>::new([3])?;
             let mut issued = Field::<u64>::new([])?;
@@ -243,24 +260,47 @@ mod replay {
                         "select formations",
                         step.read(),
                         move |(old, high), step, (next, count)| {
-                            next.copy_from_slice(old);
-                            if step[0] == 1 {
-                                next[1] = 0;
-                            }
-                            let survivors: Vec<_> = ranked_rows
+                            let mut active: Vec<_> = ranked_rows
                                 .iter()
-                                .zip(next.iter())
-                                .filter_map(|(c, &id)| (id != 0).then_some(c.pair))
+                                .zip(old)
+                                .filter(|&(_, &id)| id != 0)
+                                .map(|(c, &id)| {
+                                    Connection::<1>::new(
+                                        ConnectionId(id),
+                                        c.pair,
+                                        ConnectionImage::Nearest,
+                                    )
+                                })
                                 .collect();
-                            // Local scratch isolates the host correctness fixture from
-                            // other runs. No mutable workspace is shared by the plan.
-                            let mut selector = FormationSelector::new(4)
+                            if reverse {
+                                active.reverse();
+                            }
+                            // This small host fixture uses private scratch for each invocation.
+                            let mut boundary = ConnectionBoundary::new(4)
                                 .map_err(|_| Error::Kernel("formation scratch"))?;
-                            let winners = selector
-                                .select(rule, &[Incident(&[1; 4])], &survivors, &proposals)
+                            let draws = stream.map(|s| s.at(step[0]));
+                            let changes = boundary
+                                .resolve(
+                                    rule,
+                                    &[Incident(&[1; 4])],
+                                    &active,
+                                    &proposals,
+                                    |link| match draws {
+                                        Some(d) => d.breakage(link.id(), off),
+                                        None => step[0] == 1 && link.id() == ConnectionId(17),
+                                    },
+                                    |event| draws.is_none_or(|d| d.formation(event, on)),
+                                )
                                 .map_err(|_| Error::Kernel("formation selection"))?;
+                            for (id, &prior) in next.iter_mut().zip(old) {
+                                *id = if changes.breakages.contains(&ConnectionId(prior)) {
+                                    0
+                                } else {
+                                    prior
+                                };
+                            }
                             count[0] = high[0];
-                            for event in winners {
+                            for event in changes.formations {
                                 let row =
                                     ranked_rows.iter().position(|c| c.key == event.key).unwrap();
                                 count[0] = count[0]
@@ -280,12 +320,19 @@ mod replay {
                 Priority => "w04-ab-bc-cd-priority",
                 MaximumCardinality => "w04-ab-bc-cd-maximum",
             };
-            let mut schema = plan.checkpoint_schema(model, 1)?;
+            let identity = match experiment {
+                Some(e) => format!(
+                    "{model}-indexed-v1-on75-off25-seed{}",
+                    e.resolved_seed("chain", 0).unwrap()
+                ),
+                None => model.to_owned(),
+            };
+            let mut schema = plan.checkpoint_schema(&identity, 1)?;
             schema.field("step", &step)?;
             schema.field("ids", &ids)?;
             schema.field("issued", &issued)?;
             let mut inputs = Inputs::new();
-            inputs.bind_shaped(&step, [], [0])?;
+            inputs.bind_shaped(&step, [], [first])?;
             inputs.bind(&ids, [0, 17, 0])?;
             inputs.bind_shaped(&issued, [], [high])?;
             let run = plan.instantiate(inputs)?;
@@ -348,6 +395,85 @@ mod replay {
             );
             assert_eq!(fixture.bytes()?, before);
         }
+        Ok(())
+    }
+
+    fn experiment(seed: u64) -> ExperimentRng {
+        ExperimentRng::splitmix64_v1(
+            seed,
+            [Stream::independent("chain", 0)],
+            ConnectionEvents::default().purposes(),
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn indexed_replay_after_storage_permutation_matches_each_boundary_and_batch() -> Result<()> {
+        // Separate integer reference using cutoffs 3*2^62 and 2^62,
+        // exhaustive enumeration of all eight subsets and a checked ID counter.
+        let expected = [
+            [0, 17, 0],
+            [18, 0, 19],
+            [18, 0, 19],
+            [0, 20, 0],
+            [0, 20, 0],
+            [21, 0, 0],
+            [21, 0, 22],
+            [0, 0, 22],
+            [23, 0, 22],
+            [23, 0, 22],
+            [23, 0, 22],
+            [23, 0, 22],
+            [23, 0, 24],
+            [25, 0, 26],
+            [27, 0, 26],
+            [27, 0, 26],
+        ];
+        let original = experiment(71);
+        let record = original.record();
+        let mut batch = Fixture::prepare(MaximumCardinality, false, 17, 0, Some(&original))?;
+        batch.run.execute_steps(16)?;
+        let mut single = Fixture::prepare(MaximumCardinality, false, 17, 0, Some(&original))?;
+        let mut reversed = Fixture::prepare(MaximumCardinality, true, 17, 0, Some(&original))?;
+        for (i, ids) in expected.into_iter().enumerate() {
+            if i == 3 {
+                let saved = single.bytes()?;
+                let restored = ExperimentRng::restore(&record).unwrap();
+                reversed = Fixture::prepare(MaximumCardinality, true, 17, 0, Some(&restored))?;
+                reversed.run = reversed.schema.import(&saved)?.into_run()?;
+                let wrong =
+                    Fixture::prepare(MaximumCardinality, true, 17, 0, Some(&experiment(72)))?;
+                assert!(wrong.schema.import(&saved).is_err());
+            }
+            single.run.execute()?;
+            reversed.run.execute()?;
+            assert_eq!(single.run.observe(&single.ids)?, ids, "boundary {i}");
+            assert_eq!(single.bytes()?, reversed.bytes()?);
+        }
+        assert_eq!(single.run.observe(&single.issued)?, [27]);
+        assert_eq!(batch.bytes()?, single.bytes()?);
+        Ok(())
+    }
+
+    #[test]
+    fn retry_reuses_the_boundary_even_after_a_partial_issue_or_exhausted_clock() -> Result<()> {
+        let experiment = experiment(71);
+        let mut partial =
+            Fixture::prepare(MaximumCardinality, true, u64::MAX - 1, 0, Some(&experiment))?;
+        partial.run.execute()?;
+        let before = partial.bytes()?;
+        for _ in 0..2 {
+            assert!(matches!(partial.run.execute(),
+                Err(Error::Execution { completed_steps: 1, cause, .. })
+                if *cause == Error::Kernel("connection IDs exhausted")));
+            assert_eq!(partial.bytes()?, before);
+        }
+        let mut exhausted =
+            Fixture::prepare(MaximumCardinality, false, 17, u64::MAX, Some(&experiment))?;
+        let before = exhausted.bytes()?;
+        assert!(matches!(exhausted.run.execute(),
+            Err(Error::Execution { completed_steps: 0, cause, .. }) if *cause == Error::StepOverflow));
+        assert_eq!(exhausted.bytes()?, before);
         Ok(())
     }
 }

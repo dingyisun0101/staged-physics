@@ -2,7 +2,7 @@
 
 The first model on the refactor branch is an open chain of masses and springs. Declare displacement and velocity on a common site axis, choose the law and integrator, then prepare once. Each run binds its own initial values and coupling strength.
 
-The default build provides [Hooke's law](src/spring.rs), [unordered and directed connections with selectable images](docs/CONNECTIONS.md), [shared connection limits](docs/CONNECTIONS.md#shared-capacity), [formation selection](docs/CONNECTIONS.md#selecting-new-connections), [momentum jumps and the isolated Langevin bath](docs/STOCHASTIC.md) without an execution context. Enable `chain` for typed state, live and initial energy, and fixed-step RK4 or Langevin integration. The [complete example](examples/spring_chain.rs) uses only the physics crate directly. Its lower libraries are pinned in the [manifest](Cargo.toml) and [lockfile](Cargo.lock).
+The default build provides [Hooke's law](src/spring.rs), [unordered and directed connections with selectable images](docs/CONNECTIONS.md), [shared connection limits](docs/CONNECTIONS.md#shared-capacity), [formation selection](docs/CONNECTIONS.md#selecting-new-connections), [deterministic and stochastic connection changes](docs/CONNECTIONS.md#formation-and-breakage-at-a-boundary), [momentum jumps and the isolated Langevin bath](docs/STOCHASTIC.md) without an execution context. Enable `chain` for typed state, live and initial energy, and fixed-step RK4 or Langevin integration. The [complete example](examples/spring_chain.rs) uses only the physics crate directly. Its lower libraries are pinned in the [manifest](Cargo.toml) and [lockfile](Cargo.lock).
 
 ```rust
 let chain = model.spring_chain(1.0, 1.0)?;

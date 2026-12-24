@@ -89,6 +89,60 @@ The [math matcher](https://github.com/dingyisun0101/staged-math/blob/7382bdade8c
 
 Reuse the workspace for the same logical particle count. It retains candidate and matching buffers as the set changes. Ranking and checking survivors recur at each call. Exact selection can require multiple matching searches. Only after successful selection may the transition assign IDs and publish the complete result. Record the rule, key and priority conventions with the model revision. See the [restart checks](../verification/w04/README.md#formation-selection).
 
+## Formation and breakage at a boundary
+
+The law evaluates each live connection and each proposed formation once at the declared boundary, using the state for that boundary. Both predicates can be deterministic, stochastic or a combination. A stochastic predicate compares a uniform sample $U$ with a finite dimensionless probability $p$ in $[0,1]$. It succeeds exactly when $U < p$. A zero probability never succeeds and one always succeeds. The probability applies to one check. Changing how often the model checks can change the physical process. No rate conversion or event search between boundaries is implicit.
+
+1. Test each active connection for breakage. A broken link releases its sites. The remaining links reserve theirs even outside search range.
+2. Test each eligible event for a formation attempt. Only successful attempts enter [selection](#selecting-new-connections). Their final chance of forming also depends on the other attempts and the shared limits.
+3. Return broken IDs in ascending order and accepted new events in rank order. The model controls which pairs it proposes, including whether to allow an immediate reconnection. Give every winner a fresh ID and publish the complete update atomically.
+
+The [native boundary](../src/boundary.rs) reads borrowed inputs, keeps reusable scratch and returns a proposal. It never consumes IDs or advances time. Supply pure predicates. For deterministic laws, they can simply return the model's conditions without registering any randomness. Validate probability parameters before evaluating the batch.
+
+### Indexed connection trials
+
+Register the [connection purposes](../src/trials.rs) with the math experiment. The defaults use the following coordinates with the resolved stream seed and the logical boundary number. For independent laws, give each its own pair of purpose names.
+
+| Test | Purpose | Item | Component | Draw |
+| --- | --- | --- | --- | --- |
+| Formation | `staged_physics.connection.formation.v1` | Stable proposal key | 0 | 0 |
+| Breakage | `staged_physics.connection.breakage.v1` | Live connection ID | 0 | 0 |
+
+The registered sample is the [indexed binary64 uniform](https://github.com/dingyisun0101/staged-math/blob/7382bdade8c8da084366832531f9e286f38ab932/docs/RANDOM.md#choose-a-sampler-before-placement). Its grid consists of $k/2^{53}$ for integers $0 \le k < 2^{53}$. The strict comparison accepts $\lceil 2^{53}p \rceil$ grid points. This resolution matters for very rare events. Paired cases share the uniform at corresponding events. Different probabilities and competing formations can still produce different outcomes. Establish correspondence explicitly when lifetime histories differ.
+
+```rust
+use staged_physics::{
+    Connection, ConnectionBoundary, ConnectionCapacity, ConnectionEvents, ConnectionId,
+    ConnectionImage, ConnectionProbability, FormationCandidate, FormationRule,
+    math::{PairMode, random::{ExperimentRng, Stream}},
+};
+
+let events = ConnectionEvents::default();
+let experiment = ExperimentRng::splitmix64_v1(
+    71, [Stream::independent("chain", 0)], events.purposes(),
+)?;
+let stream = events.bind(&experiment, "chain", 0)?;
+let on = ConnectionProbability::new(0.75)?;
+let off = ConnectionProbability::new(0.25)?;
+let mut boundary = ConnectionBoundary::new(3)?;
+let ab = PairMode::Unordered.pair(0, 1).unwrap();
+let bc = PairMode::Unordered.pair(1, 2).unwrap();
+let links = [Connection::<1>::new(ConnectionId(17), ab, ConnectionImage::Nearest)];
+let proposals = [FormationCandidate { key: 8, pair: bc, priority: 1 }];
+
+let draws = stream.at(1);
+let changes = boundary.resolve(
+    FormationRule::Priority, &[ConnectionCapacity::Incident(&[1; 3])],
+    &links, &proposals,
+    |link| draws.breakage(link.id(), off),
+    |event| draws.formation(event, on),
+)?;
+assert_eq!(changes.breakages, &[ConnectionId(17)]);
+assert_eq!(changes.formations, &proposals);
+```
+
+Prepare the stream and workspace once. Save the experiment record, case, replicate, event mapping, probability law, selection rule, active lifetimes, ID assignment state and next logical boundary. A failed or rejected step retains the preceding values. Retry with the same boundary number. A successful step advances that number exactly once, including when no candidates exist. Check for counter exhaustion before publishing. The [host checks](../verification/w04/README.md#indexed-connection-trials) cover restart and failure.
+
 ## Displacement of a persistent connection
 
 Each interaction law selects a [connection image](../src/connection.rs). The choice affects the force and any breakage rule that depends on separation. The native operation is available in the default build.

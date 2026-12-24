@@ -1,7 +1,7 @@
 //! Resolve competition for sites after breakage and before assigning IDs.
 
 use crate::{
-    CapacityError, ConnectionCapacity, FormationRule,
+    CapacityError, ConnectionCapacity, ConnectionId, FormationRule,
     math::{DegreeLimits, MatchingError, Pair, PairMatcher, PairMode},
 };
 use std::{cmp::Reverse, error, fmt};
@@ -24,6 +24,8 @@ pub enum SelectionError {
     Capacity(CapacityError),
     /// Two proposed formations have the same event key.
     DuplicateKey(u64),
+    /// Two live connections have the same lifetime ID.
+    DuplicateId(ConnectionId),
     /// The requested scratch space cannot be represented or allocated.
     AllocationFailed,
 }
@@ -33,6 +35,7 @@ impl fmt::Display for SelectionError {
         match self {
             Self::Capacity(e) => e.fmt(f),
             Self::DuplicateKey(key) => write!(f, "duplicate formation event key {key}"),
+            Self::DuplicateId(id) => write!(f, "duplicate connection ID {}", id.0),
             Self::AllocationFailed => f.write_str("cannot allocate formation workspace"),
         }
     }
@@ -86,6 +89,19 @@ impl FormationSelector {
         survivors: &[Pair],
         candidates: &[FormationCandidate],
     ) -> Result<&[FormationCandidate], SelectionError> {
+        self.select_if(rule, capacities, survivors, candidates, |_| true)
+    }
+
+    // Validate even those proposals that will fail their individual trials.
+    // Only successful attempts participate in ranking and matching.
+    pub(super) fn select_if(
+        &mut self,
+        rule: FormationRule,
+        capacities: &[ConnectionCapacity<'_>],
+        survivors: &[Pair],
+        candidates: &[FormationCandidate],
+        attempt: impl Fn(&FormationCandidate) -> bool,
+    ) -> Result<&[FormationCandidate], SelectionError> {
         let particles = self.limits.len();
         if let Some(i) = survivors
             .iter()
@@ -107,6 +123,7 @@ impl FormationSelector {
         if let Some(duplicate) = self.ranked.windows(2).find(|w| w[0].key == w[1].key) {
             return Err(SelectionError::DuplicateKey(duplicate[0].key));
         }
+        self.ranked.retain(attempt);
         self.ranked
             .sort_unstable_by_key(|c| (Reverse(c.priority), c.key));
         if capacities.is_empty() {
@@ -114,7 +131,7 @@ impl FormationSelector {
         }
         self.pairs.clear();
         self.pairs
-            .try_reserve(candidates.len())
+            .try_reserve(self.ranked.len())
             .map_err(|_| SelectionError::AllocationFailed)?;
         self.pairs.extend(self.ranked.iter().map(|c| c.pair));
         let accepted = self
