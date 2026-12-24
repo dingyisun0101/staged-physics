@@ -1,14 +1,14 @@
 # W04 · Particle interactions on the host
 
-The geometry check moves three particles. The two connection checks isolate the history of one pair. Run them from the physics repository with the `chain` feature, which enables the math and compute dependencies used by the tests.
+The geometry check moves three particles. The connection checks isolate the history of one pair. Run them from the physics repository with the `chain` feature, which enables the math and compute dependencies used by the tests.
 
 ```sh
-python3 tools/limited_run.py --record target/w04-host.json -- cargo test --release --locked --features chain --test particle_geometry --test connection_identity --test connection_boundary
+python3 tools/limited_run.py --record target/w04-host.json -- cargo test --release --locked --features chain --test particle_geometry --test connection_identity --test connection_boundary --test connection_images
 ```
 
 ## Open and periodic geometry
 
-The [geometric force check](../../tests/particle_geometry.rs) uses one position tensor with a particle axis of length three and a component axis of length two. Two live measurements read that tensor from the same prepared plan. Both visit all three pairs and apply a spring of stiffness 2 when the distance is at most 1.5. One uses open space, the other a [periodic box](https://github.com/dingyisun0101/staged-math/blob/6a6d37d1aefc5e07c50124aac409a95bf4133a42/docs/CONTRACT.md#open-and-periodic-space) of lengths 10 and 8.
+The [geometric force check](../../tests/particle_geometry.rs) uses one position tensor with a particle axis of length three and a component axis of length two. Two live measurements read that tensor from the same prepared plan. Both visit all three pairs and apply a spring of stiffness 2 when the distance is at most 1.5. One uses open space, the other a [periodic box](https://github.com/dingyisun0101/staged-math/blob/c44e24472444927dcf11ab0b7f44624041d58af8/docs/CONTRACT.md#open-and-periodic-space) of lengths 10 and 8.
 
 Particle 0 starts at $(0.5,0.5)$ and moves two units along the first axis each step. Particles 1 and 2 stay at $(9.5,7.5)$ and $(3.5,1.5)$. The table gives the expected partner and force on particle 0. The partner receives the opposite force.
 
@@ -19,7 +19,13 @@ Particle 0 starts at $(0.5,0.5)$ and moves two units along the first axis each s
 | 2 | Particle 2, $(-2,2)$ | Particle 2, $(-2,2)$ |
 | 3 | None | None |
 
-The periodic measurement initially finds a neighbor across both faces without changing the stored coordinates. This test uses a direct pair loop. It leaves spatial indexing and the treatment of persistent connections across periodic faces open.
+The periodic measurement initially finds a neighbor across both faces without changing the stored coordinates. This test uses a direct pair loop. Spatial indexing remains open.
+
+## Persistent images
+
+The [image tests](../../tests/connection_images.rs) compare the two [physical rules](../../docs/CONNECTIONS.md) on opposite sides of half a box length, then check a new formation at the same endpoints. Two-dimensional checks compare unwrapped motion with signed crossings on both axes. The standalone checks also run without the chain feature.
+
+For restart, keep the first endpoint at 9 and move the second forward by 4 per step from 1 in a periodic box of length 10. The initial continuous offset is +1. After three steps the second point wraps to 3 and the offset becomes +2. At that boundary the nearest displacement is 4 and the continuous displacement is 14. Export the position and offset, import into an independently prepared plan and continue through another crossing. Both displacements and the checkpoint bytes match uninterrupted execution. An unrepresentable image update preserves the previous archive.
 
 ## Connection identity
 

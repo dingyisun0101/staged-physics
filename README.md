@@ -2,7 +2,7 @@
 
 The first model on the refactor branch is an open chain of masses and springs. Declare displacement and velocity on a common site axis, choose the law and integrator, then prepare once. Each run binds its own initial values and coupling strength.
 
-The default build provides [Hooke's law](src/spring.rs), [momentum jumps and the isolated Langevin bath](docs/STOCHASTIC.md) without an execution context. Enable `chain` for typed state, live and initial energy, and fixed-step RK4 or Langevin integration. The [complete example](examples/spring_chain.rs) uses only the physics crate directly. Its lower libraries are pinned in the [manifest](Cargo.toml) and [lockfile](Cargo.lock).
+The default build provides [Hooke's law](src/spring.rs), [nearest and continuous connection images](docs/CONNECTIONS.md), [momentum jumps and the isolated Langevin bath](docs/STOCHASTIC.md) without an execution context. Enable `chain` for typed state, live and initial energy, and fixed-step RK4 or Langevin integration. The [complete example](examples/spring_chain.rs) uses only the physics crate directly. Its lower libraries are pinned in the [manifest](Cargo.toml) and [lockfile](Cargo.lock).
 
 ```rust
 let chain = model.spring_chain(1.0, 1.0)?;
@@ -44,7 +44,7 @@ See the [model contract and full comparison commands](docs/CONTRACT.md). The `pa
 
 [W03](docs/W03-RESULTS.md) checks long-time fluctuations of the harmonic chain, the step-size dependence of kinetic energy and the energy added by independent impulses. The [reproduction guide](verification/w03/README.md) includes CPU-only verification of the archived statistics.
 
-The [W04 host checks](verification/w04/README.md) cover [open and periodic geometry](tests/particle_geometry.rs), [connection identity and replay](tests/connection_identity.rs) and [step-boundary updates](tests/connection_boundary.rs). A brief encounter can contribute a geometric force during integration while leaving persistent connections unchanged. The particle law and public interface are still open.
+The [W04 host checks](verification/w04/README.md) cover [open and periodic geometry](tests/particle_geometry.rs), [connection identity and replay](tests/connection_identity.rs) and [step-boundary updates](tests/connection_boundary.rs). A brief encounter can contribute a geometric force during integration while leaving persistent connections unchanged. The full particle law, search and collection interface remain open.
 
 Use [verified migration](docs/CONTRACT.md#migration-between-cpu-and-cuda) when changing providers at a checkpoint. The destination replays a separate reference trajectory before accepting the saved simulation.
 

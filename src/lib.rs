@@ -1,5 +1,8 @@
-//! Physical laws and typed state for the open, tethered spring chain.
-//! Spring, impulse and bath laws need no execution context.
+//! Standalone physical laws, connection geometry and typed spring-chain state.
+//! Spring, impulse, bath and image rules need no execution context.
+
+mod connection;
+pub use connection::ConnectionImage;
 
 mod parameters;
 pub use parameters::{FrictionRate, Impulse, Mass, Stiffness, ThermalEnergy, TimeStep};
