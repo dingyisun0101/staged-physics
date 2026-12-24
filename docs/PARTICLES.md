@@ -24,16 +24,16 @@ Keep the weighted endpoint private while resolving [connection changes](CONNECTI
 
 ## Deferred particle fields
 
-Enable `particles` for [independent declarations](../src/particle_fields.rs) and [host evolution](../src/particle_dynamics.rs). Positions and velocities each own a separate rank-two real tensor in particle then component order. Masses own a real vector on that same particle axis. Reuse an axis or a clone of it. Equal lengths cannot establish correspondence. The collection checks both ordered identities, distinct particle and component axes, the mass axis and the component count $D$ before preparing work.
+Enable `particles` for [independent declarations](../src/particle_fields.rs) and [prescribed evolution](../src/particle_dynamics.rs). Positions and velocities each own a separate rank-two real tensor in particle then component order. Masses own a real vector on that same particle axis. Reuse an axis or a clone of it. Equal lengths cannot establish correspondence. The collection checks both ordered identities, distinct particle and component axes, the mass axis and the component count $D$ before preparing work.
 
 `ParticleFields` borrows the mutable position and velocity declarations and the shared mass declaration. Each remains the original handle for input binding, observation and checkpoint registration. Creating the collection adds no storage to a run. The laws use one dimensional convention selected by the model. Bind finite position, velocity and time values in that convention. In dimensional mode bind masses as `Mass` and prescribe a `TimeStep`. In dimensionless mode supply binary64 values directly. Neither mode converts units. Mixed conventions and exchanged roles fail to compile.
 
 ```rust
 use staged_physics::{
-    Axis, Dimensionless, LinearSpring, Masses, Model, ParticleFields, Positions,
-    RungeKutta4, SimulationTime, Velocities,
+    Axis, Dimensionless, LinearSpring, Masses, Model, ParticleFields, Positions, RungeKutta4,
+    SimulationTime, Velocities,
     compute::{ExecutionContext, Inputs, Program},
-    math::{CartesianSpace, PairMode},
+    math::CartesianSpace,
 };
 
 let model = Model::declare(Dimensionless);
@@ -45,15 +45,11 @@ let m = Masses::declare(&model, &sites)?;
 let mut time = SimulationTime::declare(&model)?;
 
 let space = CartesianSpace::open()?;
-let spring = LinearSpring::new(3.0)?;
+let spring = LinearSpring::new(3.0)?.within(space, 1.0)?;
 let mut particles = ParticleFields::<_, 1>::new(&mut x, &mut v, &m)?;
 let kinetic = particles.kinetic_energy();
 let motion = particles
-    .dynamics(&mut time, move |sum| {
-        sum.neighbors(&space, 1.0, PairMode::Unordered, |hit| {
-            Ok(spring.pair_force(hit.displacement))
-        })
-    })
+    .radial_dynamics(&mut time, spring)
     .integrate(RungeKutta4, 1.0)?;
 let plan = Program::declare()
     .transition(motion)
@@ -80,6 +76,38 @@ The [runnable example](../examples/particles.rs) also resumes a checkpoint. The 
 **Additional inputs** · Use `dynamics_with` to supply extra reads and a [typed workspace](https://github.com/dingyisun0101/staged-compute/blob/d2dc9dbb4e1f32e11fe806e60bfb1545ce695997/docs/CONTRACT.md#per-run-host-workspaces). The per-step callback can validate and order live links once. It consumes the trial with `trial.forces(...)`, which evaluates four stages and produces the private endpoint. The checked workspace sum covers RK4 and the supplied scratch. Use `boundary_with` for a post-motion law that writes a complete candidate velocity table and a model-owned link field. This separate transition can use `ConnectionImpulses::velocities_for` with the same physical view. See the [coupled three-particle test](../tests/particle_motion.rs). These Rust callbacks use the host. A required GPU placement fails during preparation.
 
 **Mass access** · `Particles::masses()` now returns a borrowed `MassValues` view in place of a typed slice. Use `get(i)` or `iter()` for typed values. This lets the same force and impulse laws read native masses and a bound real vector without a per-step copy, a type cast or a second numerical identity.
+
+## Radial interactions
+
+Use one [radial law](../src/radial.rs) for a balanced central force in open or periodic space. For unwrapped positions $x_i,x_j$ with $i<j$, let $d$ be the displacement from $i$ to $j$ and $r$ its Cartesian distance v1 length. If $r$ is at most the radius, add $g(r)d$ to the force on $j$ and its negative to the force on $i$. The coefficient has units of force per length. A zero-rest-length spring has $g(r)=-k$. The example above declares this law using `LinearSpring::within`. A coefficient defined at zero also supports coincident points.
+
+For a distance-dependent coefficient, use a typed [scalar law](https://github.com/dingyisun0101/staged-math/blob/c9111fd5914235939996c6c072002880093d0ec3/src/law.rs). This dimensionless example evaluates $g(r)=r-6$ at the inclusive radius of five.
+
+```rust
+use staged_physics::{
+    Force, Mass, ParticleForces, Particles, RadialInteraction,
+    math::{CartesianSpace, law::Law},
+};
+
+let coefficient = Law::<f64>::input().scalar_subtraction(6.0).finish().unwrap();
+let law = RadialInteraction::new(CartesianSpace::open()?, 5.0, coefficient)?;
+let state = Particles::new(&[[0.0, 0.0], [3.0, 4.0]], &[[0.0; 2]; 2], &[Mass(1.0); 2])?;
+let mut work = ParticleForces::new(2)?;
+let forces = work.evaluate(state, 0.0, |sum| law.apply(sum))?;
+assert_eq!(forces[1], [Force(-3.0), Force(-4.0)]);
+```
+
+The native construction needs no features. Use `particles.radial_dynamics(&mut time, law).integrate(RungeKutta4, step)?` for a portable transition. For a host law with other contributions, call `law.apply(sum)?` at the intended point in the callback. Use the same call inside `particles.forces` to observe the force on the host.
+
+### Resident CUDA motion
+
+Enable `particles,cuda` and grant a GPU in the compute context. The [provider](../src/cuda_particles.rs) offers a single typed radial RK4 transition with live or initial kinetic energy. It supports positive particle counts, one through 32 components and at most 214,748,364 position entries. The component limit bounds per-lane arrays and the entry limit keeps scratch indexing in range. The planner rejects an unsupported required device schedule, including arbitrary Rust callbacks, a following connection boundary, or a retained force table. The CPU path remains independently usable.
+
+Preparation binds the field identities and compiles the law only for the selected device. Each run uploads the starting fields once. At each of four [stage launches](../src/particles.cu) per step, particle $i$ gathers its own contributions in ascending order of partner, using the canonical displacement even when $i$ is second. This evaluates an unordered pair twice and preserves each particle's host addition order without concurrent force writes. Each stage uses the current positions. The final stage advances the clock once. A batch reads one failure flag at completion. A failed device batch invalidates the run until checkpoint restoration.
+
+For $n$ particles and $D$ components the device allocation uses $8(7nD+n+1)+4$ numerical bytes. Positions and velocities use two full tables, stage positions alternate between two more, and three store accelerations. Masses, the clock and an error flag account for the rest. Energy observations reuse the position scratch and the math layer's 256-lane reduction tree. Compute charges the host bindings and any retained initial result separately. A new run from a checkpoint rebuilds the private buffers.
+
+The [correctness checks](../verification/w04/README.md#resident-radial-motion) compare host and device results including restart. Both implementations use direct search. The projection uses $n^2$ partner slots, including the diagonal check. Supply a per-slot rate for a complete RK4 step at the intended dimension, law and density. Account for observation cadence in recurring costs. The host visits each unordered pair once per stage. The device gathers from each endpoint separately. The tests use synthetic placement estimates and establish no speed advantage.
 
 ## Measuring and advancing the same law
 

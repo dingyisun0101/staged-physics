@@ -3,7 +3,7 @@
 The geometry check moves three particles. The connection checks cover individual lifetimes and competition between pairs. Run them from the physics repository with the `chain` and `particles` features for their respective host declarations.
 
 ```sh
-python3 tools/limited_run.py --record target/w04-host.json -- cargo test --release --locked --features chain,particles --test particle_geometry --test connection_identity --test connection_boundary --test connection_images --test pair_direction --test connection_capacity --test formation_selection --test connection_trials --test paired_connections --test connection_impulses --test impulse_boundary --test particle_forces --test particle_motion --test particle_storage --test particle_fields
+python3 tools/limited_run.py --record target/w04-host.json -- cargo test --release --locked --features chain,particles --test particle_geometry --test connection_identity --test connection_boundary --test connection_images --test pair_direction --test connection_capacity --test formation_selection --test connection_trials --test paired_connections --test connection_impulses --test impulse_boundary --test particle_forces --test particle_motion --test particle_storage --test particle_fields --test radial
 python3 tools/limited_run.py --record target/w04-reference.json -- python3 verification/w04/trial_reference.py
 python3 tools/limited_run.py --record target/w04-motion-reference.json -- python3 verification/w04/particle_reference.py
 ```
@@ -45,6 +45,26 @@ These checks used Rust 1.100.1 in release mode, an i9-13900KF with glibc 2.43, a
 ```sh
 python3 tools/limited_run.py --record target/w04-cutoff.json -- cargo test --release --locked --all-features --test particle_cutoff_cuda -- --include-ignored --nocapture --test-threads=1
 ```
+
+## Resident radial motion
+
+The [image comparison](../../tests/particle_geometry_cuda.rs) checks 8,149 two-dimensional displacements on an RTX 4090. Integer positions span periods from 1 through 13. Additional cases include reversed order, signed zeros, half-period ties, subnormal periods, residuals at a seam and opposite extremes in open and periodic space. Device overflow decisions agree with the host. All finite displacement components and resulting lengths agree bitwise.
+
+The [radial checks](../../tests/radial.rs) exercise a [typed coefficient](../../docs/PARTICLES.md#radial-interactions) on the host and the `cuda-particle-rk4` provider. The first check uses a coefficient of $r-6$ and a displacement of $(3,4)$. At radius five the second endpoint receives $(-3,-4)$. One representable radius below five it receives zero.
+
+Two particles starting at $(1,-1)$ in one dimension with velocities $(-1,1)$ and masses $(2,2)$ enter radius one at a middle stage. For $k=3$ and $h=1$ the endpoint is $(-1/2,1/2)$ with velocities $(-2,2)$ and kinetic energy eight. Both required providers reproduced the reference.
+
+A second law uses $g(r)=r/32-1/4$, radius equal to the binary64 rounding of $\sqrt{26}$, step $1/32$ and initial time $1/2$. Run two particles in open space and 257 particles in a periodic box of sides 14 and 12. At each of four endpoints compare all position, velocity, mass and time bits and both live and retained initial kinetic energy. Import a CUDA checkpoint after two steps. Compare the resumed trajectory to the host, a single uninterrupted CUDA batch and an automatically placed batch. The 257-particle case requires a second reduction pass.
+
+The GPU plans passed at the exact numerical grant and rejected one byte less. The routing check supplied synthetic projections of $2000n^2$ and $200n^2+10000$ picoseconds for CPU and GPU respectively. Automatic placement selected the host for two particles and CUDA for 257. These projections verify policy handling only.
+
+An unresolved clock increment, an invalid mass and a non-finite radial coefficient rejected execution. Restoring a valid checkpoint recovered a failed GPU run. An additional host-only callback prevented required GPU placement. The spring-chain CUDA graph and BAOAB replay checks passed with the shared reduction helper.
+
+```sh
+python3 tools/limited_run.py --record target/w04-radial.json -- cargo test --release --locked --all-features --test particle_geometry_cuda --test radial -- --include-ignored --test-threads=1 --nocapture
+```
+
+This evidence covers direct discovery and a single radial law. It excludes device execution of persistent connections, migration between providers, indexed GPU search and recurring-time qualification.
 
 ## Independent directions
 

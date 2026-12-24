@@ -52,12 +52,21 @@ coordinates!(
 );
 
 /// One independent, positive inertial mass per logical particle.
-pub struct Masses<M: Convention>(Vector<Real>, PhantomData<M>);
+pub struct Masses<M: Convention> {
+    values: Vector<Real>,
+    mode: PhantomData<M>,
+    // A reduction must match this capability and the ordered input fields.
+    pub(super) kinetic: crate::compute::ReductionKey<f64>,
+}
 
 impl<M: Convention> Masses<M> {
     /// Share the particle axis with the motion fields.
     pub fn declare(_: &Model<M>, particles: &Axis) -> Result<Self> {
-        Ok(Self(Vector::declare(particles)?, PhantomData))
+        Ok(Self {
+            values: Vector::declare(particles)?,
+            mode: PhantomData,
+            kinetic: Default::default(),
+        })
     }
 
     /// Supply masses in the model's chosen convention. The physical mode
@@ -74,7 +83,7 @@ impl<M: Convention> Masses<M> {
         inputs: &mut Inputs,
         values: impl IntoIterator<Item = M::Mass>,
     ) -> Result<()> {
-        let n = self.0.axis().length();
+        let n = self.values.axis().length();
         let mut data = Vec::new();
         data.try_reserve_exact(n)
             .map_err(|_| Error::AllocationFailed)?;
@@ -88,17 +97,17 @@ impl<M: Convention> Masses<M> {
             }
             data.push(mass);
         }
-        self.0.bind(inputs, data)
+        self.values.bind(inputs, data)
     }
 
     /// The original mathematical declaration.
     pub fn tensor(&self) -> &Tensor<Real> {
-        self.0.tensor()
+        self.values.tensor()
     }
 
     /// Read-only binding and checkpoint identity.
     pub fn field(&self) -> &Field<f64> {
-        self.0.field()
+        self.values.field()
     }
 }
 
@@ -164,7 +173,7 @@ impl<'a, M: Convention, const D: usize> ParticleFields<'a, M, D> {
     ) -> Result<Self> {
         x.tensor().check_alignment(v.tensor())?;
         let axes = x.tensor().axes();
-        if &axes[0] != m.0.axis() {
+        if &axes[0] != m.values.axis() {
             return Err(Error::Kernel("unrelated particle axis"));
         }
         if axes[1].length() != D {
@@ -175,7 +184,7 @@ impl<'a, M: Convention, const D: usize> ParticleFields<'a, M, D> {
 
     /// Logical particle count shared by all three roles.
     pub fn count(&self) -> usize {
-        self.m.0.axis().length()
+        self.m.values.axis().length()
     }
 
     /// Sum the kinetic energy in particle order with the fixed math tree.
@@ -218,7 +227,7 @@ impl<M: Convention> Velocities<M> {
     /// Declare the same kinetic energy without a position field or collection.
     pub fn kinetic_energy(&self, masses: &Masses<M>) -> Result<Measurement<f64>> {
         let axes = self.tensor().axes();
-        if &axes[0] != masses.0.axis() {
+        if &axes[0] != masses.values.axis() {
             return Err(Error::Kernel("unrelated particle axis"));
         }
         let d = axes[1].length();
@@ -241,7 +250,8 @@ impl<M: Convention> Velocities<M> {
                 }
                 Ok(energy)
             },
-        ))
+        )
+        .with_device_reduction(&masses.kinetic))
     }
 }
 

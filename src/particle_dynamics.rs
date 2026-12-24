@@ -56,6 +56,27 @@ impl<'a, const D: usize> ParticleStep<'a, D> {
 }
 
 impl<M: Convention, const D: usize> ParticleFields<'_, M, D> {
+    /// Declare one typed radial interaction. A compatible resident provider
+    /// can prepare the same law over these exact fields and step size.
+    pub fn radial_dynamics<'a, N: crate::math::law::Term<f64, Value = f64>>(
+        &'a mut self,
+        time: &'a mut SimulationTime<M>,
+        interaction: crate::RadialInteraction<D, N>,
+    ) -> ParticleDynamics<M, impl FnOnce(TimeStep) -> Result<Transition> + 'a> {
+        ParticleDynamics(
+            move |dt: TimeStep| {
+                #[cfg(feature = "cuda")]
+                let stage = crate::cuda_particles::Stage::new(self, time, interaction, dt);
+                let motion = self.dynamics(time, move |sum| interaction.apply(sum));
+                let step = (motion.0)(dt)?;
+                #[cfg(feature = "cuda")]
+                let step = step.with_device_stage(stage)?;
+                Ok(step)
+            },
+            PhantomData,
+        )
+    }
+
     /// Declare a force law that needs no additional fields or private buffers.
     pub fn dynamics<'a>(
         &'a mut self,

@@ -1,0 +1,323 @@
+//! Native and deferred laws agree at inclusive cutoffs and during motion.
+use staged_physics::{
+    Force, LinearSpring, Mass, ParticleForces, Particles, RadialInteraction,
+    math::{CartesianSpace, law::Law},
+};
+
+#[test]
+fn coefficient_uses_distance_and_pair_direction() {
+    let r = Law::<f64>::input();
+    let space = CartesianSpace::open().unwrap();
+    let factor = r.scalar_subtraction(6.0).finish().unwrap();
+    let points = [[0., 0.], [3., 4.]];
+    let state = Particles::new(&points, &[[0.; 2]; 2], &[Mass(1.); 2]).unwrap();
+    let mut work = ParticleForces::new(2).unwrap();
+    for (radius, expected) in [
+        (5.0, [[Force(3.), Force(4.)], [Force(-3.), Force(-4.)]]),
+        (5.0_f64.next_down(), [[Force(0.); 2]; 2]),
+    ] {
+        let law = RadialInteraction::new(space, radius, factor).unwrap();
+        assert_eq!(
+            work.evaluate(state, 0., |sum| law.apply(sum)).unwrap(),
+            expected
+        );
+    }
+    assert!(RadialInteraction::new(space, -1., factor).is_err());
+    assert!(
+        LinearSpring::new(1.)
+            .unwrap()
+            .within(space, f64::NAN)
+            .is_err()
+    );
+}
+
+#[cfg(feature = "particles")]
+mod staged {
+    use super::*;
+    use staged_physics::{
+        Axis, Dimensionless, Masses, Model, ParticleFields, Positions, RungeKutta4, SimulationTime,
+        Velocities,
+        compute::{Error, ExecutionContext, Gpu, Inputs, Program, Required, Result},
+    };
+
+    #[test]
+    fn enter_range_inside_the_step() -> Result<()> {
+        let model = Model::declare(Dimensionless);
+        let n = Axis::with_length(2)?;
+        let d = Axis::with_length(1)?;
+        let mut x = Positions::declare(&model, &n, &d)?;
+        let mut v = Velocities::declare(&model, &n, &d)?;
+        let m = Masses::declare(&model, &n)?;
+        let mut time = SimulationTime::declare(&model)?;
+        let mut particles = ParticleFields::<_, 1>::new(&mut x, &mut v, &m)?;
+        let law = LinearSpring::new(3.)
+            .unwrap()
+            .within(CartesianSpace::open().unwrap(), 1.)
+            .unwrap();
+        let kinetic = particles.kinetic_energy();
+        let step = particles
+            .radial_dynamics(&mut time, law)
+            .integrate(RungeKutta4, 1.)?;
+        let program = Program::declare().transition(step).retain(&kinetic);
+        assert!(matches!(
+            program.prepare(&ExecutionContext::declare().select_device(Required(Gpu))),
+            Err(Error::DeviceUnavailable { .. })
+        ));
+        let mut inputs = Inputs::new();
+        x.bind(&mut inputs, [1., -1.])?;
+        v.bind(&mut inputs, [-1., 1.])?;
+        m.bind(&mut inputs, [2., 2.])?;
+        time.bind(&mut inputs, 0.)?;
+        let mut run = program
+            .prepare(&ExecutionContext::declare())?
+            .instantiate(inputs)?;
+        run.execute()?;
+        assert_eq!(run.observe(x.field())?, [-0.5, 0.5]);
+        assert_eq!(run.observe(v.field())?, [-2., 2.]);
+        assert_eq!(run.observe(&kinetic)?, 8.);
+        assert_eq!(run.observe(time.field())?, [1.]);
+        Ok(())
+    }
+
+    #[cfg(feature = "cuda")]
+    mod device {
+        use super::*;
+        use staged_physics::compute::{Automatic, Cpu, Projection, Run};
+        use staged_physics::math::DISTANCE_VERSION;
+
+        fn grant() -> ExecutionContext {
+            // Explicit synthetic projection to check routing only.
+            ExecutionContext::declare().grant_gpu(Projection {
+                cpu_ps: 2000,
+                gpu_ps: 200,
+                cpu_fixed_ns: 0,
+                gpu_fixed_ns: 10,
+            })
+        }
+
+        fn compare(space: CartesianSpace<2>, count: usize) -> Result<()> {
+            let model = Model::declare(Dimensionless);
+            let n = Axis::with_length(count)?;
+            let d = Axis::with_length(2)?;
+            let mut x = Positions::declare(&model, &n, &d)?;
+            let mut v = Velocities::declare(&model, &n, &d)?;
+            let m = Masses::declare(&model, &n)?;
+            let mut time = SimulationTime::declare(&model)?;
+            let mut particles = ParticleFields::<_, 2>::new(&mut x, &mut v, &m)?;
+            let r = Law::<f64>::input();
+            let factor = r
+                .scalar_multiplication(0.03125)
+                .scalar_subtraction(0.25)
+                .finish()
+                .unwrap();
+            let law = RadialInteraction::new(space, f64::from_bits(0x4014_6565_5f12_2ff6), factor)
+                .unwrap();
+            let energy = particles.kinetic_energy();
+            let start = energy.at_initialization();
+            let step = particles
+                .radial_dynamics(&mut time, law)
+                .integrate(RungeKutta4, 0.03125)?;
+            let program = Program::declare()
+                .transition(step)
+                .retain(&energy)
+                .retain(&start);
+            let ctx = grant().select_device(Required(Gpu));
+            // Inputs and retained energy, then the device fields, work and flag.
+            let bytes = 8 * (5 * count + 2) + 8 * (15 * count + 1) + 4;
+            assert!(
+                matches!(program.prepare(&ctx.clone().memory_limit(bytes-1)),Err(Error::MemoryLimit{required,..}) if required==bytes)
+            );
+            let gpu = program.prepare(&ctx.memory_limit(bytes))?;
+            assert_eq!(gpu.provider(), "cuda-particle-rk4");
+            assert_eq!(gpu.storage_bytes(), bytes);
+            let cpu = program.prepare(&grant().select_device(Required(Cpu)))?;
+            let selected = program.prepare(&grant().select_device(Automatic))?;
+            let slots = u128::try_from(count).unwrap().pow(2);
+            assert_eq!(
+                selected.projected_costs(),
+                Some([2000 * slots, 200 * slots + 10_000])
+            );
+            assert_eq!(
+                selected.provider(),
+                if count == 2 {
+                    cpu.provider()
+                } else {
+                    gpu.provider()
+                }
+            );
+            let mut positions = Vec::new();
+            let mut velocities = Vec::new();
+            let mut masses = Vec::new();
+            for i in 0..count {
+                let k = u32::try_from(i).unwrap();
+                positions.extend([f64::from(k % 17), f64::from((5 * k) % 29)]);
+                velocities.extend([0.0625 * f64::from(k % 5), -0.125 * f64::from(k % 7)]);
+                masses.push(1. + 0.5 * f64::from(k % 3));
+            }
+            let mut inputs = Inputs::new();
+            x.bind(&mut inputs, positions)?;
+            v.bind(&mut inputs, velocities)?;
+            m.bind(&mut inputs, masses)?;
+            time.bind(&mut inputs, 0.5)?;
+            let mut host = cpu.instantiate(&inputs)?;
+            let mut device = gpu.instantiate(&inputs)?;
+            let mut batch = gpu.instantiate(&inputs)?;
+            let mut automatic = selected.instantiate(inputs)?;
+            let model_name = format!("radial-rk4-{space:?}-{DISTANCE_VERSION}");
+            let mut schema = gpu.checkpoint_schema(&model_name, 1)?;
+            schema.field("x", x.field())?;
+            schema.field("v", v.field())?;
+            schema.field("mass", m.field())?;
+            schema.field("clock", time.field())?;
+            schema.initial("initial kinetic", &start)?;
+            let same = |a: &Run, b: &Run| -> Result<()> {
+                for field in [x.field(), v.field(), m.field(), time.field()] {
+                    let bits =
+                        |data: Vec<f64>| data.into_iter().map(f64::to_bits).collect::<Vec<_>>();
+                    assert_eq!(bits(a.observe(field)?), bits(b.observe(field)?));
+                }
+                for value in [&energy, &start] {
+                    assert_eq!(a.observe(value)?.to_bits(), b.observe(value)?.to_bits());
+                }
+                Ok(())
+            };
+            same(&host, &device)?;
+            for i in 1..=4 {
+                host.execute()?;
+                device.execute()?;
+                same(&host, &device)?;
+                if i == 2 {
+                    let save = schema.export(&device.checkpoint()?)?;
+                    device = schema.import(&save)?.into_run()?;
+                    same(&host, &device)?;
+                }
+            }
+            batch.execute_steps(4)?;
+            automatic.execute_steps(4)?;
+            same(&automatic, &host)?;
+            same(&batch, &host)?;
+            Ok(())
+        }
+
+        #[test]
+        #[ignore = "requires CUDA and NVRTC"]
+        fn radial_replay() -> Result<()> {
+            compare(CartesianSpace::open().unwrap(), 2)?;
+            compare(CartesianSpace::periodic([14., 12.]).unwrap(), 257)
+        }
+
+        #[test]
+        #[ignore = "requires CUDA and NVRTC"]
+        fn a_nonfinite_coefficient_invalidates_the_device_batch() -> Result<()> {
+            let model = Model::declare(Dimensionless);
+            let n = Axis::with_length(2)?;
+            let d = Axis::with_length(3)?;
+            let mut x = Positions::declare(&model, &n, &d)?;
+            let mut v = Velocities::declare(&model, &n, &d)?;
+            let m = Masses::declare(&model, &n)?;
+            let mut time = SimulationTime::declare(&model)?;
+            let mut fields = ParticleFields::<_, 3>::new(&mut x, &mut v, &m)?;
+            let factor = Law::<f64>::input()
+                .scalar_multiplication(f64::MAX)
+                .finish()
+                .unwrap();
+            let law = RadialInteraction::new(CartesianSpace::open().unwrap(), 2.0, factor).unwrap();
+            let step = fields
+                .radial_dynamics(&mut time, law)
+                .integrate(RungeKutta4, 0.5)?;
+            let program = Program::declare().transition(step);
+            let mut inputs = Inputs::new();
+            x.bind(&mut inputs, [0., 0., 0., 0., 0., 2.])?;
+            v.bind(&mut inputs, [0.; 6])?;
+            m.bind(&mut inputs, [1., 1.])?;
+            time.bind(&mut inputs, 0.)?;
+            for provider in [Cpu, Gpu] {
+                let mut run = program
+                    .prepare(&grant().select_device(Required(provider)))?
+                    .instantiate(&inputs)?;
+                assert!(matches!(
+                    run.execute_steps(2),
+                    Err(Error::Execution {
+                        completed_steps: 0,
+                        ..
+                    })
+                ));
+                assert_eq!(run.is_valid(), provider == Cpu);
+            }
+            Ok(())
+        }
+
+        #[test]
+        #[ignore = "requires CUDA and NVRTC"]
+        fn invalid_step_needs_restore_and_a_host_callback_cannot_be_skipped() -> Result<()> {
+            let model = Model::declare(Dimensionless);
+            let n = Axis::with_length(2)?;
+            let d = Axis::with_length(1)?;
+            let mut x = Positions::declare(&model, &n, &d)?;
+            let mut v = Velocities::declare(&model, &n, &d)?;
+            let m = Masses::declare(&model, &n)?;
+            let mut time = SimulationTime::declare(&model)?;
+            let mut fields = ParticleFields::<_, 1>::new(&mut x, &mut v, &m)?;
+            let law = LinearSpring::new(3.)
+                .unwrap()
+                .within(CartesianSpace::open().unwrap(), 1.)
+                .unwrap();
+            let motion = fields
+                .radial_dynamics(&mut time, law)
+                .integrate(RungeKutta4, 1.)?;
+            let program = Program::declare().transition(motion);
+            let ctx = grant().select_device(Required(Gpu));
+            let plan = program.prepare(&ctx)?;
+            let custom = fields
+                .dynamics(&mut time, |_| Ok(()))
+                .integrate(RungeKutta4, 1.)?;
+            assert!(matches!(
+                program.transition(custom).prepare(&ctx),
+                Err(Error::DeviceUnavailable { .. })
+            ));
+            let mut inputs = Inputs::new();
+            x.bind(&mut inputs, [1., -1.])?;
+            v.bind(&mut inputs, [-1., 1.])?;
+            m.bind(&mut inputs, [2., 2.])?;
+            time.bind(&mut inputs, 0.)?;
+            let mut valid = plan.instantiate(inputs)?;
+            valid.execute()?;
+            assert_eq!(valid.observe(x.field())?, [-0.5, 0.5]);
+            assert_eq!(valid.observe(v.field())?, [-2., 2.]);
+            let saved = valid.checkpoint()?;
+            let mut invalid_mass = Inputs::new();
+            x.bind(&mut invalid_mass, [1., -1.])?;
+            v.bind(&mut invalid_mass, [-1., 1.])?;
+            invalid_mass.bind(m.field(), [0., 1.])?;
+            time.bind(&mut invalid_mass, 0.)?;
+            let mut invalid = plan.instantiate(invalid_mass)?;
+            assert!(matches!(
+                invalid.execute(),
+                Err(Error::Execution {
+                    completed_steps: 0,
+                    ..
+                })
+            ));
+            assert!(!invalid.is_valid());
+            let mut bad = Inputs::new();
+            x.bind(&mut bad, [1., -1.])?;
+            v.bind(&mut bad, [-1., 1.])?;
+            m.bind(&mut bad, [2., 2.])?;
+            time.bind(&mut bad, 1e30)?;
+            let mut failed = plan.instantiate(bad)?;
+            assert!(matches!(
+                failed.execute(),
+                Err(Error::Execution {
+                    completed_steps: 0,
+                    ..
+                })
+            ));
+            assert_eq!(failed.observe(x.field()), Err(Error::InvalidRun));
+            failed.restore(&saved)?;
+            failed.execute()?;
+            valid.execute()?;
+            assert_eq!(failed.observe(x.field())?, valid.observe(x.field())?);
+            Ok(())
+        }
+    }
+}

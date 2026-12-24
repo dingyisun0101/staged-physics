@@ -29,6 +29,8 @@ mod particles;
 pub use particles::{MassValues, ParticleError, Particles};
 mod particle_forces;
 pub use particle_forces::{ForceSum, PairForce, ParticleForces};
+mod radial;
+pub use radial::RadialInteraction;
 mod particle_rk4;
 pub use particle_rk4::{ParticleMotion, ParticleRk4};
 
@@ -68,3 +70,6 @@ mod cuda;
 mod cuda_local;
 #[cfg(feature = "cuda")]
 mod cuda_stage;
+
+#[cfg(all(feature = "cuda", feature = "particles"))]
+mod cuda_particles;

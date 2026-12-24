@@ -35,7 +35,7 @@ source = "git+https://github.com/dingyisun0101/staged-compute?rev=2485f6c2bb84c5
 [[package]]
 name = "staged-math"
 version = "0.2.1"
-source = "git+https://github.com/dingyisun0101/staged-math?rev=1569f7ce3d0af0aac2dd67a02a847c8c76ec1c8f#1569f7ce3d0af0aac2dd67a02a847c8c76ec1c8f"
+source = "git+https://github.com/dingyisun0101/staged-math?rev=c9111fd5914235939996c6c072002880093d0ec3#c9111fd5914235939996c6c072002880093d0ec3"
 dependencies = [
  "staged-compute",
 ]

@@ -5,7 +5,7 @@ use staged_physics::{
     Axis, Dimensionless, LinearSpring, Masses, Model, ParticleFields, Positions, RungeKutta4,
     SimulationTime, Velocities,
     compute::{ExecutionContext, Inputs, Program},
-    math::{CartesianSpace, PairMode},
+    math::CartesianSpace,
 };
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -18,15 +18,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut time = SimulationTime::declare(&model)?;
 
     let space = CartesianSpace::open()?;
-    let spring = LinearSpring::new(3.0)?;
+    let spring = LinearSpring::new(3.0)?.within(space, 1.0)?;
     let mut particles = ParticleFields::<_, 1>::new(&mut x, &mut v, &m)?;
     let kinetic = particles.kinetic_energy();
     let motion = particles
-        .dynamics(&mut time, move |sum| {
-            sum.neighbors(&space, 1.0, PairMode::Unordered, |hit| {
-                Ok(spring.pair_force(hit.displacement))
-            })
-        })
+        .radial_dynamics(&mut time, spring)
         .integrate(RungeKutta4, 1.0)?;
     let plan = Program::declare()
         .transition(motion)
