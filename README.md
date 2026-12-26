@@ -1,21 +1,25 @@
 # staged-physics
 
-Give `periodic::Step::manifest` named position and velocity planes to run a periodic spring batch on the host or CUDA. A single snapshot exposes both planes by name. To supply your own local equation, use [`site_model!`](https://github.com/dingyisun0101/staged-math/blob/v0.6.2/examples/transport.rs) with the same execution path. `BathStep::apply_indexed` preserves global draw coordinates across partitions. `radial_sum` computes equal and opposite forces, potential and virial together from one interaction law. This release uses staged-math 0.6.2. See the [periodic batch example](examples/periodic.rs) and [numerical conventions](docs/CONTRACT.md#periodic-and-ensemble-updates).
+Use `LinearSpring` for checked coefficients and `spring_force` for symbolic
+displacements. Combine laws in the application's own
+[`stencil!`](https://github.com/dingyisun0101/staged-math/blob/v0.7.0/examples/transport.rs)
+rule. The application selects boundary conditions and integrator order.
+See the [coupled chain](https://github.com/dingyisun0101/numerical-methods-for-physics/tree/main/cases/advanced/02-coupled-chain)
+for a complete periodic investigation.
 
-Start at the simulation boundary with `let manifest = executor.manifest();`.
-Pass that manifest through every declaration and use `specialize!` once for
-precision-generic kernels. The [periodic example](examples/periodic.rs)
-accepts `--single` and `--gpu` independently. The periodic Euler solver,
-Langevin bath, kick and drift, and shifted radial force accumulation support
-both precisions. The existing open-chain RK4 and particle field families
-require binary64. `Model::resolve(manifest, convention)?` rejects an incompatible
-request before creating those roles.
+Resolve the executor's manifest once. The Langevin bath, single and batched
+kick and drift, spring forces, and shifted radial sums accept either precision.
+`BathStep::apply_indexed` preserves global draw coordinates across partitions.
+`radial_sum` computes opposite forces, potential and virial from one law.
+The specialized open-chain RK4, BAOAB and particle field implementations
+require binary64. `Model::resolve` rejects an incompatible manifest before
+allocating those roles. Generic operations use staged-math 0.7.0.
 
 Declare physical state, choose the law and integrator, then prepare once. In an open spring chain, displacement and velocity share a site axis. Each run binds its own initial values and coupling strength.
 
 ```toml
 [dependencies]
-staged-physics = "0.4.2"
+staged-physics = "0.5.0"
 ```
 
 Upgrading from 0.1.0 requires changes to the API and feature selection. See the [release notes](CHANGELOG.md).

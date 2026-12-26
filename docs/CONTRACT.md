@@ -147,9 +147,16 @@ The [paired timing protocol](../verification/w01/QUALIFICATION.md) defines the C
 
 ## Periodic and ensemble updates
 
-Use a field shaped [2, sites, columns]. The first plane contains displacements and the second velocities. A column is one independent periodic chain. For each site the acceleration is stiffness divided by mass times the sum of neighboring displacements minus twice the central displacement. Compute the new velocity with this acceleration and step h. Forward Euler advances position using the old velocity. Velocity-first symplectic Euler uses the new velocity. The first and last sites are neighbors. The user chooses a stable step or deliberately investigates instability.
+Specify a periodic lattice with `math::stencil!`, using the same rule for the
+host and CUDA. Choose the grid, physical coefficients, boundaries and temporal
+order in the application. `spring_force(k, displacement)` returns −k times
+the displacement and supports symbolic components. Check stiffness at setup.
+Use `splitting::kick_one` and `drift_one` for a single vector, or `kick`
+and `drift` on aligned slices. Both paths reject nonfinite updates.
 
-The spring interface checks for at least three sites, positive mass and step size, and nonnegative stiffness. The ratio of stiffness to mass must be finite. Both Euler orders use the nearest-neighbor rule in staged-math. The `cuda-site-stencil` provider generates its device operations from the same rule used by the host. Custom local equations can use `staged_math::site_model!` directly.
+The specialized open-chain RK4 tiles and BAOAB steps live in this crate.
+RK4 reconstructs the endpoint at every stage. BAOAB joins all positions
+before the final kick. Both share `math::REDUCE_CUDA` with other providers.
 
 For a prepared Langevin step, velocity i receives the standard normal from the supplied random step at (first + i, component). The caller supplies distinct logical coordinates for independent ensembles and retains control of the spatial integration rule. The batch writes a distinct next buffer.
 

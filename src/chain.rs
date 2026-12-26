@@ -6,7 +6,7 @@ use crate::{
     compute::{CheckpointSchema, Inputs, Measurement, Transition},
     math::law::{self, SampleValue, Term},
     math::random::{IndexedEvents, RandomEvent},
-    math::{NewObject, Real, ResultIn, Scalar, ThisObject},
+    math::{NewObject, Real, ResultIn, Scalar},
 };
 use std::marker::PhantomData;
 
@@ -250,17 +250,21 @@ impl<M: Convention> Dynamics<'_, M> {
         let transition = self.x.0.simultaneous_with(&mut self.v.0, |pair| {
             if law.mass == 1.0 && law.tether.0 == 1.0 {
                 // The unit law has no division. Specialize at declaration, never per site.
-                pair.result_in(ThisObject)
-                    .integrate(method, dt, &self.chain.coupling, |[l, x, r], c| {
-                        -x + c * (l - x) + c * (r - x)
-                    })
-                    .finish()
+                crate::chain_rk4::integrate(
+                    pair,
+                    method,
+                    dt,
+                    &self.chain.coupling,
+                    |[l, x, r], c| -x + c * (l - x) + c * (r - x),
+                )
             } else {
-                pair.result_in(ThisObject)
-                    .integrate(method, dt, &self.chain.coupling, move |window, c| {
-                        law.acceleration(window, c)
-                    })
-                    .finish()
+                crate::chain_rk4::integrate(
+                    pair,
+                    method,
+                    dt,
+                    &self.chain.coupling,
+                    move |window, c| law.acceleration(window, c),
+                )
             }
         })?;
         #[cfg(feature = "cuda")]

@@ -1,10 +1,12 @@
 //! Standalone laws, connection geometry and typed chain and particle state.
 //! Spring, impulse, bath, image and connection rules need no execution context.
 
+mod baoab;
 #[cfg(feature = "discrete")]
 pub mod discrete;
+pub use baoab::{Baoab, BaoabError, BaoabStep};
 #[cfg(feature = "chain")]
-pub mod periodic;
+mod chain_rk4;
 mod radial_sum;
 pub mod splitting;
 pub use radial_sum::{RadialTotals, radial_sum};
@@ -48,7 +50,7 @@ mod forcing;
 pub use forcing::{BathStep, InvalidForcing, LangevinBath};
 
 mod spring;
-pub use spring::{InvalidStiffness, LinearSpring};
+pub use spring::{InvalidStiffness, LinearSpring, spring_force};
 /// Shared mathematical types, including the selected runtime when enabled.
 pub use staged_math as math;
 
@@ -59,7 +61,7 @@ mod state;
 #[cfg(feature = "chain")]
 pub use chain::{Dynamics, LangevinDynamics, SpringChain};
 #[cfg(feature = "state")]
-pub use math::{Axis, Baoab, Error, Result, RungeKutta4, compute};
+pub use math::{Axis, Error, Result, RungeKutta4, compute};
 #[cfg(feature = "state")]
 pub use state::{Convention, Dimensional, Dimensionless, Displacement, Model, Velocity};
 

@@ -10,6 +10,16 @@ impl fmt::Display for InvalidStiffness {
 }
 impl error::Error for InvalidStiffness {}
 
+/// Signed Hooke force for a displacement from equilibrium. Use this expression
+/// for symbolic stencil components after validating physical inputs at setup.
+#[inline]
+pub fn spring_force<T: std::ops::Neg<Output = T> + std::ops::Mul<Output = T>>(
+    stiffness: T,
+    displacement: T,
+) -> T {
+    -stiffness * displacement
+}
+
 /// Hooke's law in consistent units supplied by the caller. A zero coefficient
 /// disables this interaction.
 ///
@@ -32,7 +42,7 @@ impl<R: num_traits::Float> LinearSpring<R> {
     /// Restoring force on an endpoint displaced relative to its partner.
     #[inline]
     pub fn force(self, displacement: R) -> R {
-        -self.0 * displacement
+        spring_force(self.0, displacement)
     }
     /// Twice the elastic potential. The chain applies the common one-half after summing terms.
     #[inline]

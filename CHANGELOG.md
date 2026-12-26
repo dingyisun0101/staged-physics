@@ -1,5 +1,13 @@
 # Release notes
 
+## 0.5.0 · 2026-12-26
+
+Compose periodic updates in the application with `math::stencil!` instead of
+`periodic::Step`. Physics provides `spring_force` and single-vector kick and
+drift maps. Open-chain RK4 and BAOAB now own their specialized native and
+CUDA kernels here. Import `Baoab`, `BaoabStep` and `BaoabError` from this crate.
+Resolve configuration records with `compute::parameters!`.
+
 ## 0.4.2 · 2026-12-26
 
 Periodic chains now use the shared site rule and batch storage in staged-math 0.6.2. Both Euler orders keep the same public spring interface. CUDA runs report `cuda-site-stencil`. Initial planes must contain finite values.

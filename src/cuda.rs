@@ -77,7 +77,7 @@ pub(super) fn offer(
     let (bath, clock) = if let Some((events, rule)) = thermal {
         let clock = events.register(&mut fields, Gpu::clock)?;
         (
-            Some(bath_source(events, *rule, crate::math::BAOAB_CUDA)),
+            Some(bath_source(events, *rule, include_str!("baoab.cu"))),
             Some(clock),
         )
     } else {
@@ -163,8 +163,12 @@ fn compile(
     let mut source = format!(
         "#define MASS {mass:.17e}\n#define TETHER {tether:.17e}\n{}\n{}",
         include_str!("law.cu"),
-        bath.unwrap_or(crate::math::RK4_CUDA)
+        bath.unwrap_or(include_str!("rk4.cu"))
     );
+    source.push('\n');
+    source.push_str(crate::math::REDUCE_CUDA);
+    source.push('\n');
+    source.push_str(include_str!("sums.cu"));
     if let Some(law) = post {
         source.push('\n');
         if bath.is_none() {

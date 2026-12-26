@@ -40,11 +40,34 @@ pub fn drift<const D: usize, R: num_traits::Float + std::ops::AddAssign>(
     add(positions, velocities, dt)
 }
 
+/// Kick a single velocity, leaving the input unchanged on failure.
+pub fn kick_one<const D: usize, R: num_traits::Float + std::ops::AddAssign>(
+    mut velocity: [R; D],
+    acceleration: [R; D],
+    dt: R,
+) -> Result<[R; D]> {
+    kick(std::slice::from_mut(&mut velocity), &[acceleration], dt)?;
+    Ok(velocity)
+}
+
+/// Drift a single position without applying a boundary condition.
+pub fn drift_one<const D: usize, R: num_traits::Float + std::ops::AddAssign>(
+    mut position: [R; D],
+    velocity: [R; D],
+    dt: R,
+) -> Result<[R; D]> {
+    drift(std::slice::from_mut(&mut position), &[velocity], dt)?;
+    Ok(position)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
     fn constant_acceleration_and_invalid_update() -> Result<()> {
+        let u = kick_one([1f32, 0.], [0., -2.], 0.25)?;
+        assert_eq!(drift_one([0., 1.], u, 0.5)?, [0.5, 0.75]);
+        assert!(kick_one(u, [f32::INFINITY, 0.], 1.).is_err());
         let mut x = [[0., 1.]];
         let mut v = [[1., 0.]];
         let a = [[0., -2.]];
