@@ -1,6 +1,6 @@
 # staged-physics
 
-Declare a periodic spring batch with `periodic::program` on the host or CUDA. `BathStep::apply_indexed` preserves global draw coordinates across partitions. `radial_sum` computes equal and opposite forces, potential and virial together from one interaction law. This release uses staged-math 0.6.0. See the [periodic batch example](examples/periodic.rs) and [numerical conventions](docs/CONTRACT.md#periodic-and-ensemble-updates).
+Give `periodic::Step::manifest` named position and velocity planes to run a periodic spring batch on the host or CUDA. A single snapshot exposes both planes by name. `BathStep::apply_indexed` preserves global draw coordinates across partitions. `radial_sum` computes equal and opposite forces, potential and virial together from one interaction law. This release uses staged-math 0.6.1. See the [periodic batch example](examples/periodic.rs) and [numerical conventions](docs/CONTRACT.md#periodic-and-ensemble-updates).
 
 Start at the simulation boundary with `let manifest = executor.manifest();`.
 Pass that manifest through every declaration and use `specialize!` once for
@@ -15,7 +15,7 @@ Declare physical state, choose the law and integrator, then prepare once. In an 
 
 ```toml
 [dependencies]
-staged-physics = "0.4.0"
+staged-physics = "0.4.1"
 ```
 
 Upgrading from 0.1.0 requires changes to the API and feature selection. See the [release notes](CHANGELOG.md).

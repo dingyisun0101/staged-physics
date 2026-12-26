@@ -3,8 +3,10 @@ use crate::{
     Mass, Stiffness, TimeStep,
     compute::{Error, Field, Program, Result},
 };
+mod batch;
 #[cfg(feature = "cuda")]
 mod resident;
+pub use batch::{Batch, Planes, Snapshot, Step};
 
 /// Euler updates differ in the velocity used for the position drift.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

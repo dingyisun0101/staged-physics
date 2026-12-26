@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.4.1 · 2026-12-26
+
+Prepare periodic batches from named position and velocity planes. The adapter checks each plane, binds one resident field and reads both from one observation. Use staged-math 0.6.1 for deferred configuration records.
+
 ## 0.4.0 · 2026-12-26
 
 Resolve all staged roles through a precision manifest. Use `Model::resolve` for dimensional roles, `CategoricalState::resolve` for exact labels and `ThresholdDynamics::resolve` with the chosen binding. Programs, measurements and providers derive their layout from manifested fields. The periodic batch supports binary32 and binary64 on CPU and CUDA.
