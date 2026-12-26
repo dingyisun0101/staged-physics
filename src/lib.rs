@@ -3,7 +3,11 @@
 
 #[cfg(feature = "discrete")]
 pub mod discrete;
+#[cfg(feature = "chain")]
+pub mod periodic;
+mod radial_sum;
 pub mod splitting;
+pub use radial_sum::{RadialTotals, radial_sum};
 
 mod boundary;
 pub use boundary::{

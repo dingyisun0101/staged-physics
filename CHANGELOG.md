@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.3.0 · 2026-12-26
+
+Declare a periodic spring batch with `periodic::program` on the host or CUDA. `BathStep::apply_indexed` preserves global draw coordinates across partitions. `radial_sum` computes equal and opposite forces, potential and virial together from one interaction law. This release uses staged-math 0.5.0.
+
 ## 0.2.2 · 2026-12-24
 
 Adds native kick and drift maps for separable evolution. Enable `discrete`

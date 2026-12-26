@@ -1,10 +1,12 @@
 # staged-physics
 
+Declare a periodic spring batch with `periodic::program` on the host or CUDA. `BathStep::apply_indexed` preserves global draw coordinates across partitions. `radial_sum` computes equal and opposite forces, potential and virial together from one interaction law. This release uses staged-math 0.5.0. See the [periodic batch example](examples/periodic.rs) and [numerical conventions](docs/CONTRACT.md#periodic-and-ensemble-updates).
+
 Declare physical state, choose the law and integrator, then prepare once. In an open spring chain, displacement and velocity share a site axis. Each run binds its own initial values and coupling strength.
 
 ```toml
 [dependencies]
-staged-physics = "0.2.2"
+staged-physics = "0.3.0"
 ```
 
 Upgrading from 0.1.0 requires changes to the API and feature selection. See the [release notes](CHANGELOG.md).

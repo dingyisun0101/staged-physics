@@ -138,3 +138,33 @@ impl BathStep {
         finite(mean + self.scale * standard_normal)
     }
 }
+
+impl BathStep {
+    /// Apply independent kicks using global item indices, preserving the same
+    /// stream for any partition of a velocity array. Inputs remain unchanged.
+    /// Discard the destination on an invalid velocity or failed update.
+    pub fn apply_indexed(
+        self,
+        velocities: &[f64],
+        next: &mut [f64],
+        draws: crate::math::random::RandomStep,
+        first: u64,
+        component: u64,
+    ) -> Result<(), InvalidForcing> {
+        if velocities.len() != next.len() {
+            return Err(InvalidForcing("incompatible velocity buffers"));
+        }
+        if !velocities.is_empty() && first.checked_add((velocities.len() - 1) as u64).is_none() {
+            return Err(InvalidForcing("global velocity index overflow"));
+        }
+        for (i, (old, new)) in velocities.iter().zip(next).enumerate() {
+            *new = self.apply(
+                *old,
+                draws
+                    .event(first + i as u64, component)
+                    .standard_normal_f64(),
+            )?;
+        }
+        Ok(())
+    }
+}
