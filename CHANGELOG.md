@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.4.2 · 2026-12-26
+
+Periodic chains now use the shared site rule and batch storage in staged-math 0.6.2. Both Euler orders keep the same public spring interface. CUDA runs report `cuda-site-stencil`. Initial planes must contain finite values.
+
 ## 0.4.1 · 2026-12-26
 
 Prepare periodic batches from named position and velocity planes. The adapter checks each plane, binds one resident field and reads both from one observation. Use staged-math 0.6.1 for deferred configuration records.

@@ -104,9 +104,9 @@ dependencies = [
 
 [[package]]
 name = "staged-math"
-version = "0.6.1"
+version = "0.6.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ddda5d8d01d2c7a76a164a1a3668adc9884c996522b4ee6e90a48b6a8eb1158e"
+checksum = "595fc5f2a169489c70f7f1299c6567cbe7f0a03d4727738aa828b8cff05410fd"
 dependencies = [
  "cudarc",
  "num-traits",
@@ -115,7 +115,7 @@ dependencies = [
 
 [[package]]
 name = "staged-physics"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "cudarc",
  "num-traits",

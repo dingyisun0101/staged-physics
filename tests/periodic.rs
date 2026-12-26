@@ -39,3 +39,46 @@ fn planes_are_checked_independently_and_sampled_together() -> ExecutionResult<()
     }
     Ok(())
 }
+
+#[test]
+fn periodic_program_preserves_spring_constraints_and_drift_order() -> ExecutionResult<()> {
+    use staged_physics::periodic::program;
+    for precision in [Precision::Single, Precision::Double] {
+        let ctx = ExecutionContext::declare().with_precision(precision);
+        specialize!(ctx.manifest(), |fields, Real| {
+            let prepare = |field: &mut Field<Real>, mass, k, dt, order| {
+                program(field, Mass(mass), Stiffness(k), TimeStep(dt), order)
+            };
+            for shape in [[1, 3, 1], [2, 2, 1]] {
+                let mut field = fields.real(shape)?;
+                assert!(matches!(
+                    prepare(&mut field, 1., 1., 0.5, Euler::Forward),
+                    Err(Error::ShapeMismatch)
+                ));
+            }
+            for (mass, k, dt) in [
+                (0., 1., 0.5),
+                (1., -1., 0.5),
+                (1., 1., 0.),
+                (1., Real::NAN, 0.5),
+            ] {
+                let mut field = fields.real([2, 3, 1])?;
+                assert!(prepare(&mut field, mass, k, dt, Euler::Forward).is_err());
+            }
+            for (order, expected) in [
+                (Euler::Forward, [2., 0., 0., 1., 0.5, 0.5]),
+                (Euler::Symplectic, [1.5, 0.25, 0.25, 1., 0.5, 0.5]),
+            ] {
+                let shape = [2, 3, 1];
+                let mut field = fields.real(shape)?;
+                let program = prepare(&mut field, 2., 2., 0.5, order)?;
+                let mut inputs = Inputs::new();
+                inputs.bind_shaped(&field, shape, vec![1., 0., 0., 2., 0., 0.])?;
+                let mut run = ctx.start(&program, &inputs)?;
+                run.advance(1)?;
+                assert_eq!(run.state().observe(&field)?, expected);
+            }
+        });
+    }
+    Ok(())
+}

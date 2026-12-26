@@ -1,8 +1,6 @@
 //! Batched ring layout shared by host and device providers.
-use super::{Euler, Mass, RingReal, Stiffness, TimeStep, program};
-use crate::compute::{
-    Binding, Error, Evolution, ExecutionResult, Executor, Field, Inputs, Program, Result, Run,
-};
+use super::{Boundary, Euler, Mass, RingReal, Stiffness, TimeStep, stencil};
+use crate::compute::{Binding, Evolution, ExecutionResult, Executor, Result, Run};
 
 /// Initial conditions in site-major order. Each column evolves independently.
 pub struct Planes<R> {
@@ -25,11 +23,7 @@ pub struct Step<R> {
 }
 
 /// A prepared declaration with the same device eligibility as [super::program].
-pub struct Batch<R: RingReal> {
-    field: Field<R>,
-    inputs: Inputs,
-    program: Program,
-}
+pub struct Batch<R: RingReal>(stencil::Batch<R, 2>);
 
 impl<R: RingReal> Step<R> {
     /// Check both plane lengths before packing them into a single resident field.
@@ -39,49 +33,37 @@ impl<R: RingReal> Step<R> {
         [sites, columns]: [usize; 2],
         initial: Planes<R>,
     ) -> Result<Batch<R>> {
-        let size = sites.checked_mul(columns).ok_or(Error::SizeOverflow)?;
-        let Planes {
-            mut position,
-            velocity,
-        } = initial;
-        if position.len() != size || velocity.len() != size {
-            return Err(Error::LengthMismatch);
-        }
-        let shape = [2, sites, columns];
-        let mut field = fields.real(shape)?;
-        let program = program(&mut field, self.mass, self.stiffness, self.dt, self.method)?;
-        position.extend(velocity);
-        let mut inputs = Inputs::new();
-        inputs.bind_shaped(&field, shape, position)?;
-        Ok(Batch {
-            field,
-            inputs,
-            program,
-        })
+        let spring = self.spring(sites)?;
+        let initial = stencil::Initial::new(spring, [initial.position, initial.velocity]);
+        Ok(Batch(initial.manifest(
+            fields,
+            [sites, columns],
+            Boundary::Periodic,
+        )?))
     }
 }
 
 impl<R: RingReal> Batch<R> {
     /// Start under the caller's admission and reporting policy.
     pub fn start(&self, executor: &dyn Executor) -> ExecutionResult<Box<dyn Evolution>> {
-        executor.start(&self.program, &self.inputs)
+        self.0.launch(executor)
     }
 
     /// Read both planes with one observation.
     pub fn sample(&self, run: &Run) -> Result<Snapshot<R>> {
-        Ok(Snapshot(run.observe(&self.field)?))
+        Ok(Snapshot(self.0.sample(run)?))
     }
 }
 
 /// An owned observation with borrowed views of its two planes.
-pub struct Snapshot<R>(Vec<R>);
+pub struct Snapshot<R>(stencil::Snapshot<R, 2>);
 impl<R> Snapshot<R> {
     /// Site-major displacements.
     pub fn position(&self) -> &[R] {
-        &self.0[..self.0.len() / 2]
+        self.0.planes()[0]
     }
     /// Site-major velocities.
     pub fn velocity(&self) -> &[R] {
-        &self.0[self.0.len() / 2..]
+        self.0.planes()[1]
     }
 }
