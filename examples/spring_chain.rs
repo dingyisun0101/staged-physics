@@ -2,7 +2,7 @@
 
 use staged_physics::{
     Axis, Dimensionless, Displacement, Model, RungeKutta4, Velocity,
-    compute::{Cpu, ExecutionContext, Inputs, Program, Required},
+    compute::{Cpu, ExecutionContext, Inputs, Required},
 };
 use std::{
     env,
@@ -38,7 +38,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         _ => return Err("expected no arguments or compact|large NEW_FILE".into()),
     };
     let begin = Instant::now();
-    let model = Model::declare(Dimensionless);
+    let manifest = staged_physics::compute::Executor::manifest(
+        &staged_physics::compute::ExecutionContext::declare(),
+    );
+    let model = Model::resolve(manifest, Dimensionless)?;
     let axis = Axis::with_length(sites)?;
     let mut q = Displacement::declare(&model, &axis)?;
     let mut v = Velocity::declare(&model, &axis)?;
@@ -48,7 +51,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let evolution = chain
         .dynamics(&mut q, &mut v)?
         .integrate(RungeKutta4, 1.0 / 64.0)?;
-    let program = Program::declare()
+    let program = manifest
+        .program()
         .transition(evolution)
         .retain(&initial)
         .retain(&energy);

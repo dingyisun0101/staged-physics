@@ -51,7 +51,7 @@ fn bits(values: &[f64]) -> Vec<u64> {
 #[test]
 fn coupled_and_decoupled_trajectories_share_the_same_plan() -> Result<()> {
     for n in [1, 2, 3, 4, 5, 17, 257] {
-        let model = Model::declare(Dimensionless);
+        let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
         let axis = Axis::with_length(n)?;
         let mut q = Displacement::declare(&model, &axis)?;
         let mut v = Velocity::declare(&model, &axis)?;
@@ -61,7 +61,8 @@ fn coupled_and_decoupled_trajectories_share_the_same_plan() -> Result<()> {
         let evolution = chain
             .dynamics(&mut q, &mut v)?
             .integrate(RungeKutta4, 1.0 / 64.0)?;
-        let program = Program::declare()
+        let program = crate::resolved::manifest()
+            .program()
             .transition(evolution)
             .retain(&initial)
             .retain(&e);
@@ -134,7 +135,7 @@ fn coupled_and_decoupled_trajectories_share_the_same_plan() -> Result<()> {
 
 #[test]
 fn dimensional_parameters_and_energy_count_each_link_once() -> Result<()> {
-    let model = Model::declare(Dimensional);
+    let model = Model::resolve(crate::resolved::manifest(), Dimensional).unwrap();
     let axis = Axis::with_length(2)?;
     let mut x = Displacement::declare(&model, &axis)?;
     let mut v = Velocity::declare(&model, &axis)?;
@@ -143,7 +144,8 @@ fn dimensional_parameters_and_energy_count_each_link_once() -> Result<()> {
     let step = chain
         .dynamics(&mut x, &mut v)?
         .integrate(RungeKutta4, TimeStep(0.125))?;
-    let plan = Program::declare()
+    let plan = crate::resolved::manifest()
+        .program()
         .transition(step)
         .retain(&energy)
         .prepare(&ExecutionContext::declare())?;
@@ -161,7 +163,7 @@ fn dimensional_parameters_and_energy_count_each_link_once() -> Result<()> {
 
 #[test]
 fn invalid_parameters_and_unaligned_fields_fail_early() -> Result<()> {
-    let model = Model::declare(Dimensionless);
+    let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
     let axis = Axis::with_length(3)?;
     let mut x = Displacement::declare(&model, &axis)?;
     let mut v = Velocity::declare(&model, &Axis::with_length(3)?)?;
@@ -181,7 +183,7 @@ fn invalid_parameters_and_unaligned_fields_fail_early() -> Result<()> {
 
 #[test]
 fn non_finite_trial_cannot_publish_either_field() -> Result<()> {
-    let model = Model::declare(Dimensionless);
+    let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
     let axis = Axis::with_length(2)?;
     let mut x = Displacement::declare(&model, &axis)?;
     let mut v = Velocity::declare(&model, &axis)?;
@@ -189,7 +191,8 @@ fn non_finite_trial_cannot_publish_either_field() -> Result<()> {
     let step = chain
         .dynamics(&mut x, &mut v)?
         .integrate(RungeKutta4, 1.0)?;
-    let plan = Program::declare()
+    let plan = crate::resolved::manifest()
+        .program()
         .transition(step)
         .prepare(&ExecutionContext::declare())?;
     let mut data = Inputs::new();
@@ -212,7 +215,7 @@ fn non_finite_trial_cannot_publish_either_field() -> Result<()> {
 #[test]
 fn three_mass_solution_matches_each_resolution_of_the_modal_check() -> Result<()> {
     // reference::continuous_limit checks the errors and rates at these resolutions.
-    let model = Model::declare(Dimensionless);
+    let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
     let axis = Axis::with_length(3)?;
     let mut q = Displacement::declare(&model, &axis)?;
     let mut v = Velocity::declare(&model, &axis)?;
@@ -221,7 +224,8 @@ fn three_mass_solution_matches_each_resolution_of_the_modal_check() -> Result<()
     for steps in [16_u32, 32, 64] {
         let dt = 1.0 / f64::from(steps);
         let transition = chain.dynamics(&mut q, &mut v)?.integrate(RungeKutta4, dt)?;
-        let plan = Program::declare()
+        let plan = crate::resolved::manifest()
+            .program()
             .transition(transition)
             .retain(&energy)
             .prepare(&ExecutionContext::declare())?;
@@ -247,7 +251,7 @@ fn three_mass_solution_matches_each_resolution_of_the_modal_check() -> Result<()
 #[cfg(any(feature = "parallel", feature = "cuda"))]
 fn check_provider(context: ExecutionContext, expected_provider: &str) -> Result<()> {
     for n in [1, 2, 3, 257, 16_389] {
-        let model = Model::declare(Dimensionless);
+        let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
         let axis = Axis::with_length(n)?;
         let mut x = Displacement::declare(&model, &axis)?;
         let mut v = Velocity::declare(&model, &axis)?;
@@ -257,7 +261,11 @@ fn check_provider(context: ExecutionContext, expected_provider: &str) -> Result<
         let step = chain
             .dynamics(&mut x, &mut v)?
             .integrate(RungeKutta4, 1.0 / 64.0)?;
-        let program = Program::declare().transition(step).retain(&init).retain(&e);
+        let program = crate::resolved::manifest()
+            .program()
+            .transition(step)
+            .retain(&init)
+            .retain(&e);
         // Common state is the two host bindings, coupling and initial energy.
         // Host private outputs are unnecessary for the resident implementation.
         let common = (2 * n + 2) * size_of::<f64>();
@@ -339,7 +347,7 @@ fn cuda_graph_and_replay() -> Result<()> {
         })
         .select_device(Required(Gpu));
     check_provider(context.clone(), "cuda-rk4")?;
-    let model = Model::declare(Dimensionless);
+    let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
     let axis = Axis::with_length(2)?;
     let mut x = Displacement::declare(&model, &axis)?;
     let mut v = Velocity::declare(&model, &axis)?;
@@ -347,7 +355,10 @@ fn cuda_graph_and_replay() -> Result<()> {
     let step = chain
         .dynamics(&mut x, &mut v)?
         .integrate(RungeKutta4, 1.0)?;
-    let plan = Program::declare().transition(step).prepare(&context)?;
+    let plan = crate::resolved::manifest()
+        .program()
+        .transition(step)
+        .prepare(&context)?;
     let mut data = Inputs::new();
     x.bind(&mut data, [f64::MAX, -f64::MAX])?;
     v.bind(&mut data, [1.0, 0.0])?;
@@ -416,7 +427,7 @@ fn dimensional_gpu_matches_serial_and_respects_preferences()
 -> std::result::Result<(), Box<dyn std::error::Error>> {
     use staged_physics::compute::{Automatic, Preferred, Projection, SweepCase, prepare_sweep};
     use staged_physics::math::F64;
-    let model = Model::declare(Dimensional);
+    let model = Model::resolve(crate::resolved::manifest(), Dimensional).unwrap();
     let axis = Axis::with_length(513)?;
     let mut x = Displacement::declare(&model, &axis)?;
     let mut v = Velocity::declare(&model, &axis)?;
@@ -425,7 +436,10 @@ fn dimensional_gpu_matches_serial_and_respects_preferences()
     let step = chain
         .dynamics(&mut x, &mut v)?
         .integrate(RungeKutta4, TimeStep(0.025))?;
-    let program = Program::declare().transition(step).retain(&energy);
+    let program = crate::resolved::manifest()
+        .program()
+        .transition(step)
+        .retain(&energy);
     let context = ExecutionContext::declare().grant_gpu(Projection {
         cpu_ps: 1000,
         gpu_ps: 100,
@@ -490,7 +504,7 @@ fn setup_calibration_is_isolated_across_real_cpu_and_cuda_plans() -> Result<()> 
     use staged_physics::compute::{Automatic, Calibration, CostSource, Fixture, Projection};
     use std::{sync::Arc, time::Duration};
 
-    let model = Model::declare(Dimensionless);
+    let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
     let sites = Axis::with_length(257)?;
     let mut q = Displacement::declare(&model, &sites)?;
     let mut v = Velocity::declare(&model, &sites)?;
@@ -506,7 +520,8 @@ fn setup_calibration_is_isolated_across_real_cpu_and_cuda_plans() -> Result<()> 
             .input(v.field(), || Ok(State::initial(257).v))
             .bind(move |data| law.bind_coupling(data, 1.0))
             .observe(&energy);
-        Ok(Program::declare()
+        Ok(crate::resolved::manifest()
+            .program()
             .transition(step)
             .retain(&initial)
             .retain(&energy)
@@ -595,7 +610,7 @@ struct RestartChain {
 
 impl RestartChain {
     fn new(context: &ExecutionContext, provider: &str) -> Result<Self> {
-        let model = Model::declare(Dimensionless);
+        let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
         let axis = Axis::with_length(257)?;
         let mut q = Displacement::declare(&model, &axis)?;
         let mut v = Velocity::declare(&model, &axis)?;
@@ -605,7 +620,8 @@ impl RestartChain {
         let step = chain
             .dynamics(&mut q, &mut v)?
             .integrate(RungeKutta4, 1.0 / 64.0)?;
-        let plan = Program::declare()
+        let plan = crate::resolved::manifest()
+            .program()
             .transition(step)
             .retain(&energy)
             .retain(&initial)
@@ -796,3 +812,7 @@ fn cross_provider_migration() -> Result<()> {
     }
     Ok(())
 }
+
+#[cfg(feature = "state")]
+#[path = "support/manifest.rs"]
+mod resolved;

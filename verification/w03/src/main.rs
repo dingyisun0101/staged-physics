@@ -2,7 +2,7 @@
 //! the fields. The independent reference and reductions live in moments.py.
 use staged_physics::{
     Axis, Baoab, Dimensionless, Displacement, Model, RungeKutta4, Velocity,
-    compute::{Cpu, ExecutionContext, Gpu, Inputs, Program, Projection, Reader, Required, Run},
+    compute::{Cpu, ExecutionContext, Gpu, Inputs, Projection, Reader, Required, Run},
     math::random::{ExperimentRng, NormalTransform, Purpose, Stream},
 };
 use std::{
@@ -140,16 +140,19 @@ fn evaluate(case: Case, cuda: bool, out: &mut impl Write) -> Result<()> {
     }
     let streams = (0..case.streams()).map(|r| Stream::independent(case.name, r));
     let experiment = ExperimentRng::splitmix64_v1(7303, streams, purposes)?;
-    let model = Model::declare(Dimensionless);
+    let manifest = staged_physics::compute::Executor::manifest(
+        &staged_physics::compute::ExecutionContext::declare(),
+    );
+    let model = Model::resolve(manifest, Dimensionless)?;
     let axis = Axis::with_length(N)?;
     let mut q = Displacement::declare(&model, &axis)?;
     let mut v = Velocity::declare(&model, &axis)?;
     let chain = model.spring_chain(1., 1.)?;
     let h = 1. / f64::from(u32::try_from(case.frequency)?);
-    let mut program = Program::declare();
+    let mut program = manifest.program();
     let mut heat = None;
     if case.bath {
-        let mut events = normal.events_for(&experiment, case.name, 0)?;
+        let mut events = normal.events_for(manifest, &experiment, case.name, 0)?;
         let step = if case.chain {
             chain
                 .dynamics(&mut q, &mut v)?
@@ -168,14 +171,14 @@ fn evaluate(case: Case, cuda: bool, out: &mut impl Write) -> Result<()> {
     match case.jump {
         Law::None => (),
         Law::Signed => {
-            let mut events = word.events_for(&experiment, case.name, 0)?;
+            let mut events = word.events_for(manifest, &experiment, case.name, 0)?;
             program = program.transition(chain.impulses(&mut v, &mut events, 1. / 32., |w| {
                 w.bit::<63>().select(1., -1.)
             })?);
             signs = Some(events);
         }
         Law::Real => {
-            let mut events = real.events_for(&experiment, case.name, 0)?;
+            let mut events = real.events_for(manifest, &experiment, case.name, 0)?;
             program = program.transition(chain.impulses(&mut v, &mut events, 1. / 32., |u| {
                 u.scalar_multiplication(2.).scalar_subtraction(1.)
             })?);

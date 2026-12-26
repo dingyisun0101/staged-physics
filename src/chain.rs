@@ -59,7 +59,7 @@ impl<M: Convention> Model<M> {
                 mass,
                 tether: LinearSpring(tether),
             },
-            coupling: Scalar::declare()?,
+            coupling: self.0.scalar()?,
             key: Default::default(),
             mode: PhantomData,
         })
@@ -87,10 +87,10 @@ impl<M: Convention> SpringChain<M> {
     ///
     /// ```compile_fail
     /// use staged_physics::{Axis,Model,Mass,Dimensional,Stiffness,Velocity,math::random::Purpose};
-    /// let model = Model::declare(Dimensional);
+    /// let model = Model::resolve(staged_physics::compute::Precision::Double.prepare(|m|m),Dimensional).unwrap();
     /// let mut v = Velocity::declare(&model, &Axis::with_length(1).unwrap()).unwrap();
     /// let chain = model.spring_chain(Mass(1.0), Stiffness(1.0)).unwrap();
-    /// let mut events = Purpose::named("sign").word(0).events().unwrap();
+    /// let mut events = Purpose::named("sign").word(0).events(staged_physics::compute::Precision::Double.prepare(|m|m)).unwrap();
     /// chain.impulses(&mut v, &mut events, 0.25, |w| w.bit::<63>().select(1.,-1.)).unwrap();
     /// ```
     pub fn impulses<F, S, N>(
@@ -219,7 +219,7 @@ impl<M: Convention> SpringChain<M> {
     ///
     /// ```compile_fail
     /// use staged_physics::{Axis,Displacement,Velocity,Dimensionless,Model};
-    /// let model=Model::declare(Dimensionless);
+    /// let model=Model::resolve(staged_physics::compute::Precision::Double.prepare(|m|m),Dimensionless).unwrap();
     /// let chain=model.spring_chain(1.0,1.0).unwrap();
     /// let axis=Axis::with_length(3).unwrap();
     /// let mut q=Displacement::declare(&model,&axis).unwrap();
@@ -289,7 +289,7 @@ impl<'a, M: Convention> Dynamics<'a, M> {
     /// ```compile_fail
     /// use staged_physics::{Axis, Dimensional, Displacement, Mass, Model, Stiffness,
     ///     ThermalEnergy, FrictionRate, Velocity};
-    /// let m = Model::declare(Dimensional);
+    /// let m = Model::resolve(staged_physics::compute::Precision::Double.prepare(|m|m),Dimensional).unwrap();
     /// let chain = m.spring_chain(Mass(1.0), Stiffness(1.0)).unwrap();
     /// let axis = Axis::with_length(1).unwrap();
     /// let mut q = Displacement::declare(&m, &axis).unwrap();

@@ -8,8 +8,8 @@ use staged_physics::{
     FormationRule, Impulse, LinearSpring, Masses, Model, PairImpulse, ParticleFields, ParticleRk4,
     Positions, RungeKutta4, SimulationTime, Velocities,
     compute::{
-        CheckpointSchema, Error, ExecutionContext, Field, Inputs, Program, Result, Run,
-        ScratchPool, Workspace,
+        CheckpointSchema, Error, ExecutionContext, Field, Inputs, Result, Run, ScratchPool,
+        Workspace,
     },
     math::{CartesianSpace, DISTANCE_VERSION, Pair, PairMode, PairWorkspace},
 };
@@ -112,14 +112,14 @@ impl Fixture {
         let space = CartesianSpace::<1>::open().unwrap();
         let pairs = [(0, 1), (1, 2), (0, 2)].map(|(a, b)| PairMode::Unordered.pair(a, b).unwrap());
         let spring = LinearSpring::new(3.0).unwrap();
-        let model = Model::declare(Dimensionless);
+        let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
         let n = Axis::with_length(3)?;
         let d = Axis::with_length(1)?;
         let mut x = Positions::declare(&model, &n, &d)?;
         let mut v = Velocities::declare(&model, &n, &d)?;
         let m = Masses::declare(&model, &n)?;
         let mut time = SimulationTime::declare(&model)?;
-        let mut ids = Field::<u64>::new([4])?;
+        let mut ids = crate::resolved::manifest().field(staged_physics::compute::Counter, [4])?;
         let mut particles = ParticleFields::<_, 1>::new(&mut x, &mut v, &m)?;
         let motion = particles
             .dynamics_with(
@@ -225,7 +225,10 @@ impl Fixture {
                 Ok(())
             },
         )?;
-        let program = Program::declare().transition(motion).transition(boundary);
+        let program = crate::resolved::manifest()
+            .program()
+            .transition(motion)
+            .transition(boundary);
         // 112 input bytes plus 56 each for motion with time and the boundary.
         let fixed = 224
             + ParticleRk4::<1>::storage_bytes(3).unwrap()
@@ -373,3 +376,7 @@ fn a_short_table_cannot_change_membership_or_publish_motion() -> Result<()> {
     }
     Ok(())
 }
+
+#[cfg(feature = "state")]
+#[path = "support/manifest.rs"]
+mod resolved;

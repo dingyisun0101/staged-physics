@@ -6,7 +6,7 @@ use super::{
 use staged_physics::{
     Axis, Dimensionless, Masses, Model, ParticleFields, Positions, RungeKutta4, SimulationTime,
     Velocities,
-    compute::{Automatic, Cpu, Gpu, Inputs, Measurement, Program, Required, Run},
+    compute::{Automatic, Cpu, Gpu, Inputs, Measurement, Required, Run},
 };
 
 pub(super) struct Prepared {
@@ -23,7 +23,10 @@ pub(super) struct Prepared {
 
 impl Prepared {
     pub(super) fn new(input: Input, mode: &str, cost: Grant) -> Result<Self> {
-        let model = Model::declare(Dimensionless);
+        let manifest = staged_physics::compute::Executor::manifest(
+            &staged_physics::compute::ExecutionContext::declare(),
+        );
+        let model = Model::resolve(manifest, Dimensionless)?;
         let sites = Axis::with_length(input.x.len())?;
         let components = Axis::with_length(2)?;
         let mut x = Positions::declare(&model, &sites, &components)?;
@@ -46,7 +49,8 @@ impl Prepared {
         let context = cost
             .context(mode, Gpu, "cuda-particle-rk4")?
             .select_device(selection);
-        let plan = Program::declare()
+        let plan = manifest
+            .program()
             .transition(step)
             .retain(&kinetic)
             .prepare(&context)?;

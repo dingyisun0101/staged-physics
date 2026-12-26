@@ -23,7 +23,7 @@ struct Case {
 
 impl Case {
     fn new(rule: FormationRule) -> Result<Self> {
-        let model = Model::declare(Dimensionless);
+        let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
         let n = Axis::with_length(3)?;
         let d = Axis::with_length(1)?;
         let mut x = Positions::declare(&model, &n, &d)?;
@@ -43,11 +43,15 @@ impl Case {
                 PairImpulse::balanced([Impulse(-0.5)]),
                 PairImpulse::balanced([Impulse(0.5)]),
             )?;
-        let mut links = Field::<u64>::new([net.state_len()])?;
+        let mut links = crate::resolved::manifest()
+            .field(staged_physics::compute::Counter, [net.state_len()])?;
         let step = fields
             .connected_dynamics(&mut t, &mut links, net)
             .integrate(RungeKutta4, 0.5)?;
-        let program = Program::declare().transition(step).retain(&energy);
+        let program = crate::resolved::manifest()
+            .program()
+            .transition(step)
+            .retain(&energy);
         Ok(Self {
             x,
             v,
@@ -353,7 +357,7 @@ fn profiled_network_replays_uneven_rows_and_rolls_back() -> Result<()> {
 #[cfg(any(feature = "cuda", feature = "parallel"))]
 fn compare_multiblock(ctx: ExecutionContext, expected: &str, workers: Option<usize>) -> Result<()> {
     use staged_physics::{RadialInteraction, math::law::Law};
-    let model = Model::declare(Dimensionless);
+    let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
     let n = Axis::with_length(257)?;
     let d = Axis::with_length(2)?;
     let mut x = Positions::declare(&model, &n, &d)?;
@@ -380,11 +384,15 @@ fn compare_multiblock(ctx: ExecutionContext, expected: &str, workers: Option<usi
         slots,
         vec![4; 257],
     )?;
-    let mut ids = Field::<u64>::new([net.state_len()])?;
+    let mut ids =
+        crate::resolved::manifest().field(staged_physics::compute::Counter, [net.state_len()])?;
     let step = fields
         .connected_dynamics(&mut t, &mut ids, net)
         .integrate(RungeKutta4, 1. / 128.)?;
-    let program = Program::declare().transition(step).retain(&energy);
+    let program = crate::resolved::manifest()
+        .program()
+        .transition(step)
+        .retain(&energy);
     let host = program.prepare(&context().select_device(Required(Cpu)))?;
     let selected = program.prepare(&ctx)?;
     assert_eq!(selected.provider(), expected);
@@ -465,3 +473,7 @@ fn automatic_respects_the_ceiling_when_mixed_is_eligible() -> Result<()> {
     }
     Ok(())
 }
+
+#[cfg(feature = "state")]
+#[path = "support/manifest.rs"]
+mod resolved;

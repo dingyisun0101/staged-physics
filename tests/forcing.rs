@@ -46,7 +46,7 @@ fn limits_and_weak_bath() {
             .unwrap()
     };
     assert_eq!(
-        prepare(0.0, 2.0).apply(-0.0, 7.0).unwrap().to_bits(),
+        prepare(0.0, 2.0).apply(-0.0_f64, 7.0).unwrap().to_bits(),
         (-0.0f64).to_bits()
     );
     assert_eq!(
@@ -63,7 +63,7 @@ fn limits_and_weak_bath() {
         .unwrap()
         .velocity_step(Mass(1e-300), TimeStep(1.0))
         .unwrap();
-    assert!((large.apply(1.0, 1.0).unwrap() / 1e300 - 1.0).abs() <= 4.0 * f64::EPSILON);
+    assert!((large.apply(1.0_f64, 1.0).unwrap() / 1e300 - 1.0).abs() <= 4.0 * f64::EPSILON);
 }
 
 #[test]

@@ -2,7 +2,11 @@
 //! Adapted from staged-physics v0.1.0. Copyright (c) 2026 dingyisun0101, MIT.
 use crate::math::SolveError;
 type Result<T> = std::result::Result<T, SolveError>;
-fn add<const D: usize>(to: &mut [[f64; D]], from: &[[f64; D]], dt: f64) -> Result<()> {
+fn add<const D: usize, R: num_traits::Float + std::ops::AddAssign>(
+    to: &mut [[R; D]],
+    from: &[[R; D]],
+    dt: R,
+) -> Result<()> {
     if D == 0 || to.len() != from.len() || !dt.is_finite() {
         return Err(SolveError("invalid step or incompatible state dimensions"));
     }
@@ -10,28 +14,28 @@ fn add<const D: usize>(to: &mut [[f64; D]], from: &[[f64; D]], dt: f64) -> Resul
         .iter()
         .flatten()
         .zip(from.iter().flatten())
-        .any(|(a, b)| !(a + dt * b).is_finite())
+        .any(|(a, b)| !(*a + dt * *b).is_finite())
     {
         return Err(SolveError("non-finite particle update"));
     }
     for (a, b) in to.iter_mut().flatten().zip(from.iter().flatten()) {
-        *a += dt * b;
+        *a += dt * *b;
     }
     Ok(())
 }
 /// Hold positions fixed and change velocity by acceleration times the signed duration.
-pub fn kick<const D: usize>(
-    velocities: &mut [[f64; D]],
-    accelerations: &[[f64; D]],
-    dt: f64,
+pub fn kick<const D: usize, R: num_traits::Float + std::ops::AddAssign>(
+    velocities: &mut [[R; D]],
+    accelerations: &[[R; D]],
+    dt: R,
 ) -> Result<()> {
     add(velocities, accelerations, dt)
 }
 /// Translate positions by velocity times the signed duration without wrapping.
-pub fn drift<const D: usize>(
-    positions: &mut [[f64; D]],
-    velocities: &[[f64; D]],
-    dt: f64,
+pub fn drift<const D: usize, R: num_traits::Float + std::ops::AddAssign>(
+    positions: &mut [[R; D]],
+    velocities: &[[R; D]],
+    dt: R,
 ) -> Result<()> {
     add(positions, velocities, dt)
 }

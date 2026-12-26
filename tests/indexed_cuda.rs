@@ -319,3 +319,7 @@ fn paired_cases_preserve_all_final_sample_bits() -> Result<(), Box<dyn std::erro
     println!("Identical paired sample bits for {ITEMS} events across both launches");
     Ok(())
 }
+
+#[cfg(feature = "state")]
+#[path = "support/manifest.rs"]
+mod resolved;

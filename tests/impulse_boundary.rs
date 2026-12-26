@@ -6,9 +6,7 @@ use staged_physics::{
     Connection, ConnectionBoundary, ConnectionCapacity, ConnectionEvent, ConnectionId,
     ConnectionImage, ConnectionImpulses, FormationCandidate, FormationRule, Impulse, Mass,
     PairImpulse,
-    compute::{
-        CheckpointSchema, Error, ExecutionContext, Field, Inputs, Program, Result, Run, Transition,
-    },
+    compute::{CheckpointSchema, Error, ExecutionContext, Field, Inputs, Result, Run},
     math::{CartesianSpace, PairMode},
 };
 
@@ -24,10 +22,10 @@ impl Fixture {
     // A one-unit free drift precedes each boundary. Fixed logical rows AB,
     // BC and the last issued ID are sufficient for this path.
     fn new(reverse: bool, issued: u64) -> Result<Self> {
-        let mut x = Field::<f64>::new([3, 1])?;
-        let mut v = Field::<f64>::new([3, 1])?;
-        let mut links = Field::<u64>::new([3])?;
-        let drift = Transition::ordered(&mut x, |mut x| {
+        let mut x = crate::resolved::double().real([3, 1])?;
+        let mut v = crate::resolved::double().real([3, 1])?;
+        let mut links = crate::resolved::manifest().field(staged_physics::compute::Counter, [3])?;
+        let drift = crate::resolved::manifest().ordered(&mut x, |mut x| {
             x.update_with("free flight", &v, |old, v, next| {
                 for ((out, &x), &v) in next.iter_mut().zip(old).zip(v) {
                     *out = x + v;
@@ -37,84 +35,88 @@ impl Fixture {
         })?;
         let space = CartesianSpace::<1>::open().unwrap();
         let pairs = [0, 1].map(|i| PairMode::Unordered.pair(i, i + 1).unwrap());
-        let boundary = Transition::simultaneous((&mut v, &mut links), |(mut v, mut links)| {
-            v.update_pair_with(
-                &mut links,
-                "connection impulses",
-                &x,
-                move |(v, old), x, (after, next)| {
-                    let points = x.as_chunks::<1>().0;
-                    let mut active = Vec::new();
-                    for (pair, &id) in pairs.into_iter().zip(old) {
-                        if id != 0 {
-                            active.push(Connection::<1>::new(
-                                ConnectionId(id),
-                                pair,
-                                ConnectionImage::Nearest,
-                            ));
+        let boundary = crate::resolved::manifest().simultaneous(
+            (&mut v, &mut links),
+            |(mut v, mut links)| {
+                v.update_pair_with(
+                    &mut links,
+                    "connection impulses",
+                    &x,
+                    move |(v, old), x, (after, next)| {
+                        let points = x.as_chunks::<1>().0;
+                        let mut active = Vec::new();
+                        for (pair, &id) in pairs.into_iter().zip(old) {
+                            if id != 0 {
+                                active.push(Connection::<1>::new(
+                                    ConnectionId(id),
+                                    pair,
+                                    ConnectionImage::Nearest,
+                                ));
+                            }
                         }
-                    }
-                    let mut candidates = Vec::new();
-                    let near = space
-                        .neighbors(points, 1.0)
-                        .map_err(|_| Error::Kernel("invalid geometry"))?;
-                    for hit in near.pairs(PairMode::Unordered) {
-                        if let Some(row) = pairs.iter().position(|&p| p == hit.pair)
-                            && old[row] == 0
-                        {
-                            candidates.push(FormationCandidate {
-                                key: [7, 8][row],
-                                pair: hit.pair,
-                                priority: 0,
-                            });
+                        let mut candidates = Vec::new();
+                        let near = space
+                            .neighbors(points, 1.0)
+                            .map_err(|_| Error::Kernel("invalid geometry"))?;
+                        for hit in near.pairs(PairMode::Unordered) {
+                            if let Some(row) = pairs.iter().position(|&p| p == hit.pair)
+                                && old[row] == 0
+                            {
+                                candidates.push(FormationCandidate {
+                                    key: [7, 8][row],
+                                    pair: hit.pair,
+                                    priority: 0,
+                                });
+                            }
                         }
-                    }
-                    if reverse {
-                        active.reverse();
-                        candidates.reverse();
-                    }
-                    // Local scratch in this small host fixture. Each law sees the
-                    // integrated positions and the same pre-impulse velocities.
-                    let mut resolver = ConnectionBoundary::new(3).unwrap();
-                    let changes = resolver
-                        .resolve(
-                            FormationRule::Priority,
-                            &[ConnectionCapacity::Incident(&[1, 2, 1])],
-                            &active,
-                            &candidates,
-                            |link| link.displacement(&space, points).unwrap()[0].abs() >= 2.0,
-                            |_| true,
-                        )
-                        .map_err(|_| Error::Kernel("connection boundary"))?;
-                    let mut jumps = ConnectionImpulses::new(3).unwrap();
-                    let proposed = jumps
-                        .velocities(&changes, &[Mass(1.0); 3], v.as_chunks::<1>().0, |event| {
-                            Ok(PairImpulse::balanced([Impulse(match event {
-                                ConnectionEvent::Formation(_) => 1.0,
-                                ConnectionEvent::Breakage { .. } => -1.0,
-                            })]))
-                        })
-                        .map_err(|_| Error::Kernel("event impulse"))?;
-                    after.copy_from_slice(proposed.as_flattened());
-                    next.copy_from_slice(old);
-                    for id in &mut next[..2] {
-                        if changes.breakages().contains(&ConnectionId(*id)) {
-                            *id = 0;
+                        if reverse {
+                            active.reverse();
+                            candidates.reverse();
                         }
-                    }
-                    // Failure here must also discard drift and the private jump.
-                    for event in changes.formations() {
-                        let row = pairs.iter().position(|&p| p == event.pair).unwrap();
-                        next[2] = next[2]
-                            .checked_add(1)
-                            .ok_or(Error::Kernel("ID exhaustion"))?;
-                        next[row] = next[2];
-                    }
-                    Ok(())
-                },
-            )
-        })?;
-        let plan = Program::declare()
+                        // Local scratch in this small host fixture. Each law sees the
+                        // integrated positions and the same pre-impulse velocities.
+                        let mut resolver = ConnectionBoundary::new(3).unwrap();
+                        let changes = resolver
+                            .resolve(
+                                FormationRule::Priority,
+                                &[ConnectionCapacity::Incident(&[1, 2, 1])],
+                                &active,
+                                &candidates,
+                                |link| link.displacement(&space, points).unwrap()[0].abs() >= 2.0,
+                                |_| true,
+                            )
+                            .map_err(|_| Error::Kernel("connection boundary"))?;
+                        let mut jumps = ConnectionImpulses::new(3).unwrap();
+                        let proposed = jumps
+                            .velocities(&changes, &[Mass(1.0); 3], v.as_chunks::<1>().0, |event| {
+                                Ok(PairImpulse::balanced([Impulse(match event {
+                                    ConnectionEvent::Formation(_) => 1.0,
+                                    ConnectionEvent::Breakage { .. } => -1.0,
+                                })]))
+                            })
+                            .map_err(|_| Error::Kernel("event impulse"))?;
+                        after.copy_from_slice(proposed.as_flattened());
+                        next.copy_from_slice(old);
+                        for id in &mut next[..2] {
+                            if changes.breakages().contains(&ConnectionId(*id)) {
+                                *id = 0;
+                            }
+                        }
+                        // Failure here must also discard drift and the private jump.
+                        for event in changes.formations() {
+                            let row = pairs.iter().position(|&p| p == event.pair).unwrap();
+                            next[2] = next[2]
+                                .checked_add(1)
+                                .ok_or(Error::Kernel("ID exhaustion"))?;
+                            next[row] = next[2];
+                        }
+                        Ok(())
+                    },
+                )
+            },
+        )?;
+        let plan = crate::resolved::manifest()
+            .program()
             .transition(drift)
             .transition(boundary)
             .prepare(&ExecutionContext::declare())?;
@@ -190,3 +192,7 @@ fn failed_second_formation_rolls_back_positions_velocities_and_ids() -> Result<(
     }
     Ok(())
 }
+
+#[cfg(feature = "state")]
+#[path = "support/manifest.rs"]
+mod resolved;

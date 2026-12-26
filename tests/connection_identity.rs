@@ -4,8 +4,7 @@
 
 use staged_physics::{
     compute::{
-        CheckpointSchema, Error, ExecutionContext, Field, Inputs, Measurement, Plan, Program,
-        Result, Run, Transition,
+        CheckpointSchema, Error, ExecutionContext, Field, Inputs, Measurement, Plan, Result, Run,
     },
     math::random::{IndexedRng, domain},
 };
@@ -74,10 +73,10 @@ struct Fixture {
 impl Fixture {
     /// Visit the output rows in either order while preserving logical event keys.
     fn new(order: [usize; 2]) -> Result<Self> {
-        let mut step = Field::<u64>::new([])?;
-        let mut ids = Field::<u64>::new([2])?;
-        let mut issued = Field::<u64>::new([])?;
-        let marks = Measurement::array("marks", &ids, 2, |ids, out| {
+        let mut step = crate::resolved::manifest().field(staged_physics::compute::Counter, [])?;
+        let mut ids = crate::resolved::manifest().field(staged_physics::compute::Counter, [2])?;
+        let mut issued = crate::resolved::manifest().field(staged_physics::compute::Counter, [])?;
+        let marks = crate::resolved::manifest().array("marks", &ids, 2, |ids, out| {
             let draws = IndexedRng::splitmix64_v1(SEED).at(0, MARK);
             for (&id, mark) in ids.iter().zip(out) {
                 *mark = if id == 0 {
@@ -88,7 +87,7 @@ impl Fixture {
             }
             Ok(())
         })?;
-        let advance = Transition::simultaneous(
+        let advance = crate::resolved::manifest().simultaneous(
             (&mut step, &mut ids, &mut issued),
             |(mut step, mut ids, mut issued)| {
                 step.update("advance script", |old, next| {
@@ -108,7 +107,8 @@ impl Fixture {
                 )
             },
         )?;
-        let plan = Program::declare()
+        let plan = crate::resolved::manifest()
+            .program()
             .transition(advance)
             .retain(&marks)
             .prepare(&ExecutionContext::declare())?;
@@ -203,3 +203,7 @@ fn a_partially_numbered_batch_never_publishes() -> Result<()> {
     assert_eq!(model.archive(&run)?, before);
     Ok(())
 }
+
+#[cfg(feature = "state")]
+#[path = "support/manifest.rs"]
+mod resolved;

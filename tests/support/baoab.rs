@@ -4,7 +4,7 @@ use super::{State, bits, reference};
 use staged_physics::{
     Axis, Baoab, Dimensional, Dimensionless, Displacement, FrictionRate, Mass, Model, Stiffness,
     ThermalEnergy, TimeStep, Velocity,
-    compute::{Error, ExecutionContext, Gpu, Inputs, Program, Required},
+    compute::{Error, ExecutionContext, Gpu, Inputs, Required},
     math::random::{ExperimentRng, NormalTransform, Purpose, Stream},
 };
 
@@ -64,9 +64,9 @@ fn full_chain_and_post_step_impulses_match_every_boundary() -> Test {
     let normals = experiment.bind("second", 1, normal)?.host()?;
     let signs = experiment.bind("second", 1, coin)?.host()?;
     for (n, with_jumps) in [(1, false), (2, true), (3, false), (257, false), (257, true)] {
-        let mut heat = normal.events()?;
-        let mut jumps = coin.events()?;
-        let model = Model::declare(Dimensionless);
+        let mut heat = normal.events(crate::resolved::manifest())?;
+        let mut jumps = coin.events(crate::resolved::manifest())?;
+        let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
         let axis = Axis::with_length(n)?;
         let mut q = Displacement::declare(&model, &axis)?;
         let mut v = Velocity::declare(&model, &axis)?;
@@ -77,7 +77,8 @@ fn full_chain_and_post_step_impulses_match_every_boundary() -> Test {
             .dynamics(&mut q, &mut v)?
             .langevin(std::f64::consts::LN_2 / DT, 1.0)?
             .integrate(Baoab, DT, &mut heat)?;
-        let mut program = Program::declare()
+        let mut program = crate::resolved::manifest()
+            .program()
             .transition(evolution)
             .retain(&initial)
             .retain(&energy);
@@ -174,8 +175,8 @@ fn dimensional_verlet_and_cold_bath_limits() -> Test {
         (0.0, 6.0, 0.6875, 0.53125),
         (2.0 * std::f64::consts::LN_2, 0.0, 0.578125, 0.1484375),
     ] {
-        let mut heat = normal.events()?;
-        let model = Model::declare(Dimensional);
+        let mut heat = normal.events(crate::resolved::manifest())?;
+        let model = Model::resolve(crate::resolved::manifest(), Dimensional).unwrap();
         let axis = Axis::with_length(1)?;
         let mut q = Displacement::declare(&model, &axis)?;
         let mut v = Velocity::declare(&model, &axis)?;
@@ -184,7 +185,8 @@ fn dimensional_verlet_and_cold_bath_limits() -> Test {
             .dynamics(&mut q, &mut v)?
             .langevin(FrictionRate(rate), ThermalEnergy(theta))?
             .integrate(Baoab, TimeStep(0.5), &mut heat)?;
-        let plan = Program::declare()
+        let plan = crate::resolved::manifest()
+            .program()
             .transition(step)
             .prepare(&ExecutionContext::declare())?;
         let start = |first| -> staged_physics::Result<_> {
@@ -213,15 +215,17 @@ fn dimensional_verlet_and_cold_bath_limits() -> Test {
 
 #[test]
 fn incompatible_samplers_and_parameters_fail_before_preparation() -> Test {
-    let model = Model::declare(Dimensionless);
+    let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
     let axis = Axis::with_length(1)?;
     let mut q = Displacement::declare(&model, &axis)?;
     let mut v = Velocity::declare(&model, &axis)?;
     let chain = model.spring_chain(1.0, 1.0)?;
     let mut heat = Purpose::named("normal")
         .standard_normal_f64(NormalTransform::Host)
-        .events()?;
-    let mut wrong = Purpose::named("uniform").unit_f64(0).events()?;
+        .events(crate::resolved::manifest())?;
+    let mut wrong = Purpose::named("uniform")
+        .unit_f64(0)
+        .events(crate::resolved::manifest())?;
     assert!(chain.dynamics(&mut q, &mut v)?.langevin(-1.0, 1.0).is_err());
     assert!(
         chain
@@ -253,19 +257,20 @@ fn verlet_limit_converges_at_fixed_time() -> Test {
     let normal = Purpose::named("convergence").standard_normal_f64(NormalTransform::Host);
     let e =
         ExperimentRng::splitmix64_v1(21, [Stream::independent("limit", 0)], [normal.purpose()])?;
-    let model = Model::declare(Dimensionless);
+    let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
     let axis = Axis::with_length(1)?;
     let mut q = Displacement::declare(&model, &axis)?;
     let mut v = Velocity::declare(&model, &axis)?;
     let chain = model.spring_chain(1.0, 1.0)?;
     let mut errors = Vec::new();
     for n in [16_u32, 32, 64] {
-        let mut heat = normal.events()?;
+        let mut heat = normal.events(crate::resolved::manifest())?;
         let step = chain
             .dynamics(&mut q, &mut v)?
             .langevin(0.0, 1.0)?
             .integrate(Baoab, 1.0 / f64::from(n), &mut heat)?;
-        let plan = Program::declare()
+        let plan = crate::resolved::manifest()
+            .program()
             .transition(step)
             .prepare(&ExecutionContext::declare())?;
         let mut data = Inputs::new();
@@ -297,8 +302,8 @@ fn verlet_limit_converges_at_fixed_time() -> Test {
 fn thermal_scale_uses_the_declared_mass_and_entire_interval() -> Test {
     let normal = Purpose::named("thermal").standard_normal_f64(NormalTransform::Host);
     let e = ExperimentRng::splitmix64_v1(7, [Stream::independent("mass", 0)], [normal.purpose()])?;
-    let mut events = normal.events()?;
-    let model = Model::declare(Dimensional);
+    let mut events = normal.events(crate::resolved::manifest())?;
+    let model = Model::resolve(crate::resolved::manifest(), Dimensional).unwrap();
     let axis = Axis::with_length(3)?;
     let mut q = Displacement::declare(&model, &axis)?;
     let mut v = Velocity::declare(&model, &axis)?;
@@ -310,7 +315,8 @@ fn thermal_scale_uses_the_declared_mass_and_entire_interval() -> Test {
             ThermalEnergy(6.0),
         )?
         .integrate(Baoab, TimeStep(0.5), &mut events)?;
-    let plan = Program::declare()
+    let plan = crate::resolved::manifest()
+        .program()
         .transition(step)
         .prepare(&ExecutionContext::declare())?;
     let mut data = Inputs::new();

@@ -1,40 +1,40 @@
 //! Consistent mechanical observations from a single symmetric pair traversal.
 use crate::{
     ParticleError,
-    math::{CartesianSpace, PairMode, PairWorkspace},
+    math::{CoordinateSpace, PairBuffer, PairMode},
 };
 
 /// Extensive observables for all unique pairs inside the interaction radius.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct RadialTotals {
+pub struct RadialTotals<R = f64> {
     /// Sum of the pair energies, in the units supplied by the law.
-    pub potential: f64,
+    pub potential: R,
     /// Sum of distance times outward radial force, without volume or dimension factors.
-    pub virial: f64,
+    pub virial: R,
 }
 
 /// Reset forces and add equal and opposite contributions from each unordered
 /// pair. The callback returns (energy, outward force) at positive distance.
 /// The cutoff is inclusive. Discard the output force buffer after any error.
-pub fn radial_sum<const D: usize>(
-    space: &CartesianSpace<D>,
-    positions: &[[f64; D]],
-    cutoff: f64,
-    scratch: &mut PairWorkspace,
-    forces: &mut [[f64; D]],
-    mut law: impl FnMut(f64) -> Result<(f64, f64), ParticleError>,
-) -> Result<RadialTotals, ParticleError> {
+pub fn radial_sum<const D: usize, R: crate::math::Coordinate + Default + num_traits::NumAssign>(
+    space: &CoordinateSpace<D, R>,
+    positions: &[[R; D]],
+    cutoff: R,
+    scratch: &mut PairBuffer<R>,
+    forces: &mut [[R; D]],
+    mut law: impl FnMut(R) -> Result<(R, R), ParticleError>,
+) -> Result<RadialTotals<R>, ParticleError> {
     if D == 0 || positions.len() != forces.len() {
         return Err(ParticleError::Shape);
     }
     let pairs = space.neighbors(positions, cutoff)?;
     let pairs = pairs.indexed_pairs(PairMode::Unordered, scratch)?;
-    forces.fill([0.; D]);
-    let mut sums = RadialTotals::default();
+    forces.fill([R::zero(); D]);
+    let mut sums: RadialTotals<R> = RadialTotals::default();
     for hit in pairs {
         let [i, j] = hit.pair.endpoints();
         let r = hit.distance;
-        if r <= 0. || !r.is_finite() {
+        if r <= R::zero() || !r.is_finite() {
             return Err(ParticleError::Law("invalid radial distance"));
         }
         let (u, f) = law(r)?;

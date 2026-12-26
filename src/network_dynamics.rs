@@ -57,7 +57,7 @@ impl<M: Convention, const D: usize> ParticleFields<'_, M, D> {
             let forces = net.clone();
             let changes = net.clone();
             let masses = self.m.field();
-            let step = Transition::ordered(
+            let step = masses.manifest().ordered(
                 (&mut self.x.0, &mut self.v.0, &mut *ids, &mut time.0),
                 |(x, v, mut links, mut t)| {
                     let mut x = x.into_compute();

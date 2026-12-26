@@ -15,13 +15,13 @@ macro_rules! coordinates {
 
         impl<M: Convention> $name<M> {
             /// Rows are logical particles and columns are spatial components.
-            pub fn declare(_: &Model<M>, particles: &Axis, components: &Axis) -> Result<Self> {
+            pub fn declare(model: &Model<M>, particles: &Axis, components: &Axis) -> Result<Self> {
                 if particles == components {
                     return Err(Error::Kernel(
                         "particle and component axes must be distinct",
                     ));
                 }
-                Ok(Self(Matrix::declare(particles, components)?, PhantomData))
+                Ok(Self(model.0.matrix(particles, components)?, PhantomData))
             }
 
             /// Supply finite binary64 components with the component axis varying fastest.
@@ -61,9 +61,9 @@ pub struct Masses<M: Convention> {
 
 impl<M: Convention> Masses<M> {
     /// Share the particle axis with the motion fields.
-    pub fn declare(_: &Model<M>, particles: &Axis) -> Result<Self> {
+    pub fn declare(model: &Model<M>, particles: &Axis) -> Result<Self> {
         Ok(Self {
-            values: Vector::declare(particles)?,
+            values: model.0.vector(particles)?,
             mode: PhantomData,
             kinetic: Default::default(),
         })
@@ -74,7 +74,7 @@ impl<M: Convention> Masses<M> {
     ///
     /// ```compile_fail
     /// use staged_physics::{Axis,Dimensional,Masses,Model,compute::Inputs};
-    /// let model = Model::declare(Dimensional);
+    /// let model = Model::resolve(staged_physics::compute::Precision::Double.prepare(|m|m),Dimensional).unwrap();
     /// let m = Masses::declare(&model,&Axis::with_length(1).unwrap()).unwrap();
     /// m.bind(&mut Inputs::new(),[1.0_f64]).unwrap();
     /// ```
@@ -116,8 +116,8 @@ pub struct SimulationTime<M: Convention>(pub(super) Field<f64>, PhantomData<M>);
 
 impl<M: Convention> SimulationTime<M> {
     /// Declare a scalar in the model's time convention.
-    pub fn declare(_: &Model<M>) -> Result<Self> {
-        Ok(Self(Field::new([])?, PhantomData))
+    pub fn declare(model: &Model<M>) -> Result<Self> {
+        Ok(Self(model.0.manifest().field(model.0, [])?, PhantomData))
     }
 
     /// Supply the finite time of the initial boundary.
@@ -139,7 +139,7 @@ impl<M: Convention> SimulationTime<M> {
 ///
 /// ```compile_fail
 /// use staged_physics::{Axis, Dimensionless, Masses, Model, ParticleFields, Positions, Velocities};
-/// let model = Model::declare(Dimensionless);
+/// let model = Model::resolve(staged_physics::compute::Precision::Double.prepare(|m|m),Dimensionless).unwrap();
 /// let n = Axis::with_length(4).unwrap();
 /// let d = Axis::with_length(2).unwrap();
 /// let mut x = Positions::declare(&model,&n,&d).unwrap();
@@ -150,12 +150,12 @@ impl<M: Convention> SimulationTime<M> {
 ///
 /// ```compile_fail
 /// use staged_physics::{Axis, Dimensional, Dimensionless, Masses, Model, ParticleFields, Positions, Velocities};
-/// let model = Model::declare(Dimensionless);
+/// let model = Model::resolve(staged_physics::compute::Precision::Double.prepare(|m|m),Dimensionless).unwrap();
 /// let n = Axis::with_length(4).unwrap();
 /// let d = Axis::with_length(2).unwrap();
 /// let mut x = Positions::declare(&model,&n,&d).unwrap();
 /// let mut v = Velocities::declare(&model,&n,&d).unwrap();
-/// let m = Masses::declare(&Model::declare(Dimensional),&n).unwrap();
+/// let m = Masses::declare(&Model::resolve(staged_physics::compute::Precision::Double.prepare(|m|m),Dimensional).unwrap(),&n).unwrap();
 /// ParticleFields::<_,2>::new(&mut x, &mut v, &m).unwrap();
 /// ```
 pub struct ParticleFields<'a, M: Convention, const D: usize> {
@@ -206,7 +206,7 @@ impl<'a, M: Convention, const D: usize> ParticleFields<'a, M, D> {
         + 'static,
     ) -> Result<Measurement<Vec<f64>>> {
         let n = self.count();
-        Measurement::array(
+        self.x.field().manifest().array(
             "particle forces",
             (self.x.field(), self.v.field(), self.m.field(), time.field()),
             n * D,
@@ -231,27 +231,30 @@ impl<M: Convention> Velocities<M> {
             return Err(Error::Kernel("unrelated particle axis"));
         }
         let d = axes[1].length();
-        Ok(Measurement::new(
-            "particle kinetic energy",
-            (self.field(), masses.field()),
-            move |(v, m)| {
-                let energy = sum_tree(m.len(), |i| {
-                    if m[i] <= 0.0 {
-                        return f64::NAN;
+        Ok(self
+            .field()
+            .manifest()
+            .measure(
+                "particle kinetic energy",
+                (self.field(), masses.field()),
+                move |(v, m)| {
+                    let energy = sum_tree(m.len(), |i| {
+                        if m[i] <= 0.0 {
+                            return f64::NAN;
+                        }
+                        let mut speed2 = 0.0;
+                        for &u in &v[i * d..(i + 1) * d] {
+                            speed2 += u * u;
+                        }
+                        0.5 * m[i] * speed2
+                    });
+                    if !energy.is_finite() {
+                        return Err(Error::Kernel("invalid particle kinetic energy"));
                     }
-                    let mut speed2 = 0.0;
-                    for &u in &v[i * d..(i + 1) * d] {
-                        speed2 += u * u;
-                    }
-                    0.5 * m[i] * speed2
-                });
-                if !energy.is_finite() {
-                    return Err(Error::Kernel("invalid particle kinetic energy"));
-                }
-                Ok(energy)
-            },
-        )
-        .with_device_reduction(&masses.kinetic))
+                    Ok(energy)
+                },
+            )
+            .with_device_reduction(&masses.kinetic))
     }
 }
 

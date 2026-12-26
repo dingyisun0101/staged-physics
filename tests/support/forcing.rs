@@ -3,7 +3,7 @@ use super::{State, bits, reference};
 use staged_physics::{
     Axis, Dimensional, Dimensionless, Displacement, FrictionRate, Impulse, Mass, Model,
     RungeKutta4, Stiffness, ThermalEnergy, TimeStep, Velocity,
-    compute::{Error, ExecutionContext, Gpu, Inputs, Program, Required},
+    compute::{Error, ExecutionContext, Gpu, Inputs, Required},
     math::random::{ExperimentRng, NormalTransform, Purpose, Stream},
 };
 
@@ -16,8 +16,8 @@ fn rk4_then_impulses_matches_the_discrete_solver_including_restart() -> Test {
         ExperimentRng::splitmix64_v1(17, [Stream::independent("chain", 0)], [sign.purpose()])?;
     let stream = experiment.stream("chain", 0)?;
     let domain = experiment.purpose("chain.sign.v1")?;
-    let mut jumps = sign.events()?;
-    let model = Model::declare(Dimensionless);
+    let mut jumps = sign.events(crate::resolved::manifest())?;
+    let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
     let axis = Axis::with_length(3)?;
     let mut q = Displacement::declare(&model, &axis)?;
     let mut v = Velocity::declare(&model, &axis)?;
@@ -30,7 +30,8 @@ fn rk4_then_impulses_matches_the_discrete_solver_including_restart() -> Test {
     let kick = chain.impulses(&mut v, &mut jumps, 1.0 / 32.0, |word| {
         word.bit::<63>().select(1.0, -1.0)
     })?;
-    let program = Program::declare()
+    let program = crate::resolved::manifest()
+        .program()
         .transition(evolve)
         .transition(kick)
         .retain(&initial)
@@ -103,9 +104,9 @@ fn dimensional_bath_and_jump_have_distinct_draws_and_restore_together() -> Test 
         ],
         [normal.purpose(), coin.purpose()],
     )?;
-    let mut heat = normal.events()?;
-    let mut jumps = coin.events()?;
-    let model = Model::declare(Dimensional);
+    let mut heat = normal.events(crate::resolved::manifest())?;
+    let mut jumps = coin.events(crate::resolved::manifest())?;
+    let model = Model::resolve(crate::resolved::manifest(), Dimensional).unwrap();
     let mut v = Velocity::declare(&model, &Axis::with_length(4)?)?;
     let chain = model.spring_chain(Mass(2.0), Stiffness(1.0))?;
     let bath = chain.bath_step(
@@ -118,7 +119,8 @@ fn dimensional_bath_and_jump_have_distinct_draws_and_restore_together() -> Test 
     let kick = chain.impulses(&mut v, &mut jumps, Impulse(0.25), |word| {
         word.bit::<63>().select(1.0, -1.0)
     })?;
-    let plan = Program::declare()
+    let plan = crate::resolved::manifest()
+        .program()
         .transition(bath)
         .transition(kick)
         .prepare(&ExecutionContext::declare())?;
@@ -180,8 +182,8 @@ fn dimensional_bath_and_jump_have_distinct_draws_and_restore_together() -> Test 
 fn failed_impulse_discards_the_spring_step_and_its_observations() -> Test {
     let coin = Purpose::named("broken").word(0);
     let e = ExperimentRng::splitmix64_v1(17, [Stream::independent("a", 0)], [coin.purpose()])?;
-    let mut jumps = coin.events()?;
-    let model = Model::declare(Dimensionless);
+    let mut jumps = coin.events(crate::resolved::manifest())?;
+    let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
     let axis = Axis::with_length(3)?;
     let mut q = Displacement::declare(&model, &axis)?;
     let mut v = Velocity::declare(&model, &axis)?;
@@ -191,7 +193,8 @@ fn failed_impulse_discards_the_spring_step_and_its_observations() -> Test {
         .dynamics(&mut q, &mut v)?
         .integrate(RungeKutta4, 1.0 / 64.0)?;
     let kick = chain.host_impulses(&mut v, &mut jumps, |_| f64::NAN)?;
-    let plan = Program::declare()
+    let plan = crate::resolved::manifest()
+        .program()
         .transition(evolve)
         .transition(kick)
         .retain(&energy)
@@ -221,10 +224,12 @@ fn failed_impulse_discards_the_spring_step_and_its_observations() -> Test {
 
 #[test]
 fn bath_checks_the_sampling_law_and_parameters_at_declaration() -> Test {
-    let model = Model::declare(Dimensionless);
+    let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
     let mut v = Velocity::declare(&model, &Axis::with_length(1)?)?;
     let chain = model.spring_chain(1.0, 1.0)?;
-    let mut uniform = Purpose::named("uniform").unit_f64(0).events()?;
+    let mut uniform = Purpose::named("uniform")
+        .unit_f64(0)
+        .events(crate::resolved::manifest())?;
     assert!(
         chain
             .bath_step(&mut v, &mut uniform, 1.0, 1.0, 1.0)
@@ -232,7 +237,7 @@ fn bath_checks_the_sampling_law_and_parameters_at_declaration() -> Test {
     );
     let mut normal = Purpose::named("bath")
         .standard_normal_f64(NormalTransform::Host)
-        .events()?;
+        .events(crate::resolved::manifest())?;
     assert!(
         chain
             .bath_step(&mut v, &mut normal, -1.0, 1.0, 1.0)
@@ -257,9 +262,9 @@ fn incompatible_stages_cannot_silently_fuse_or_change_the_timeline() -> Test {
         [Stream::independent("test", 0)],
         [word.purpose(), normal.purpose()],
     )?;
-    let mut jumps = word.events_for(&e, "test", 0)?;
-    let mut heat = normal.events_for(&e, "test", 0)?;
-    let model = Model::declare(Dimensionless);
+    let mut jumps = word.events_for(crate::resolved::manifest(), &e, "test", 0)?;
+    let mut heat = normal.events_for(crate::resolved::manifest(), &e, "test", 0)?;
+    let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
     let axis = Axis::with_length(3)?;
     let mut q = Displacement::declare(&model, &axis)?;
     let mut v = Velocity::declare(&model, &axis)?;
@@ -287,10 +292,19 @@ fn incompatible_stages_cannot_silently_fuse_or_change_the_timeline() -> Test {
     let repeated = chain.impulses(&mut v, &mut heat, 0.25, |z| z)?;
     let callback = chain.host_impulses(&mut v, &mut jumps, |_| 0.5)?;
     for p in [
-        Program::declare().transition(evolve).transition(wrong),
-        Program::declare().transition(reversed).transition(later),
-        Program::declare().transition(same).transition(repeated),
-        Program::declare().transition(callback),
+        crate::resolved::manifest()
+            .program()
+            .transition(evolve)
+            .transition(wrong),
+        crate::resolved::manifest()
+            .program()
+            .transition(reversed)
+            .transition(later),
+        crate::resolved::manifest()
+            .program()
+            .transition(same)
+            .transition(repeated),
+        crate::resolved::manifest().program().transition(callback),
     ] {
         assert!(matches!(
             p.prepare(&required),

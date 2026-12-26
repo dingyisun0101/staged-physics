@@ -4,7 +4,7 @@
 
 use crate::{
     BathStep, Error,
-    compute::{DeviceBindings, DeviceBlock, DeviceSchedule},
+    compute::{DeviceBlock, DeviceSchedule},
     cuda_stage::{Chain, Local},
     math::random::CudaEvents,
 };
@@ -69,7 +69,7 @@ pub(super) fn offer(
     let bytes = storage(n)?
         .checked_add(clocks * size_of::<u64>())
         .ok_or(Error::SizeOverflow)?;
-    let mut fields = DeviceBindings::<Gpu>::new(name, n, bytes);
+    let mut fields = x.manifest().device::<Gpu>(name, n, bytes);
     let q = fields.state(x, [n], |g| g.read(&g.q))?;
     let u = fields.state(v, [n], |g| g.read(&g.v))?;
     let coupling = fields.input(c, [])?;

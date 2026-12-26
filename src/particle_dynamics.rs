@@ -152,7 +152,7 @@ impl<M: Convention, const D: usize> ParticleFields<'_, M, D> {
                 })
                 .zip(work)?;
                 let masses = self.m.field();
-                Transition::simultaneous(
+                self.v.field().manifest().simultaneous(
                     (&mut self.x.0, &mut self.v.0, &mut time.0),
                     |(x, v, mut t)| {
                         let mut x = x.into_compute();
@@ -213,27 +213,30 @@ impl<M: Convention, const D: usize> ParticleFields<'_, M, D> {
         + 'static,
     ) -> Result<Transition> {
         let state = (self.x.field(), self.m.field());
-        Transition::simultaneous((&mut self.v.0, links), |(v, mut links)| {
-            v.into_compute().overwrite_pair_with_workspace(
-                &mut links,
-                "particle boundary",
-                (state, reads),
-                work,
-                move |(v, rows), ((x, m), extra), (next, output), _, work| {
-                    let particles = Particles::bound(x, v, m).map_err(kernel_error)?;
-                    law(
-                        particles,
-                        rows,
-                        extra,
-                        (next.as_chunks_mut::<D>().0, output),
-                        work,
-                    )?;
-                    if !next.iter().all(|v| v.is_finite()) {
-                        return Err(Error::Kernel("non-finite boundary velocity"));
-                    }
-                    Ok(())
-                },
-            )
-        })
+        self.v
+            .field()
+            .manifest()
+            .simultaneous((&mut self.v.0, links), |(v, mut links)| {
+                v.into_compute().overwrite_pair_with_workspace(
+                    &mut links,
+                    "particle boundary",
+                    (state, reads),
+                    work,
+                    move |(v, rows), ((x, m), extra), (next, output), _, work| {
+                        let particles = Particles::bound(x, v, m).map_err(kernel_error)?;
+                        law(
+                            particles,
+                            rows,
+                            extra,
+                            (next.as_chunks_mut::<D>().0, output),
+                            work,
+                        )?;
+                        if !next.iter().all(|v| v.is_finite()) {
+                            return Err(Error::Kernel("non-finite boundary velocity"));
+                        }
+                        Ok(())
+                    },
+                )
+            })
     }
 }

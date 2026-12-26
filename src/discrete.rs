@@ -19,14 +19,18 @@ pub struct ThresholdDynamics<F: Element> {
 }
 impl<F: Element + Float> ThresholdDynamics<F> {
     /// Declare the node fields once. The graph is shared by prepared runs.
-    pub fn new(graph: NeighborGraph<F>, mode: Reduction) -> Result<Self> {
+    pub fn resolve(
+        fields: crate::compute::Binding<F>,
+        graph: NeighborGraph<F>,
+        mode: Reduction,
+    ) -> Result<Self> {
         let n = graph.nodes();
         Ok(Self {
             graph: Arc::new(graph),
             mode,
-            active: Field::new([n])?,
-            influence: Field::new([n])?,
-            thresholds: Field::new([n])?,
+            active: fields.field(crate::compute::Flag, [n])?,
+            influence: fields.real([n])?,
+            thresholds: fields.real([n])?,
         })
     }
 
@@ -54,21 +58,24 @@ impl<F: Element + Float> ThresholdDynamics<F> {
     pub fn transition(&mut self) -> Result<Transition> {
         let graph = Arc::clone(&self.graph);
         let mode = self.mode;
-        Transition::simultaneous((&mut self.active, &mut self.influence), |(mut a, mut y)| {
-            a.overwrite_pair_with(
-                &mut y,
-                "threshold dynamics",
-                &self.thresholds,
-                move |(_, previous), threshold, (active, out), _| {
-                    for i in 0..active.len() {
-                        active[i] = previous[i] > threshold[i];
-                    }
-                    graph
-                        .reduce(active, mode, out)
-                        .map_err(|e| Error::Kernel(e.0))
-                },
-            )
-        })
+        self.active.manifest().simultaneous(
+            (&mut self.active, &mut self.influence),
+            |(mut a, mut y)| {
+                a.overwrite_pair_with(
+                    &mut y,
+                    "threshold dynamics",
+                    &self.thresholds,
+                    move |(_, previous), threshold, (active, out), _| {
+                        for i in 0..active.len() {
+                            active[i] = previous[i] > threshold[i];
+                        }
+                        graph
+                            .reduce(active, mode, out)
+                            .map_err(|e| Error::Kernel(e.0))
+                    },
+                )
+            },
+        )
     }
     /// Node state in graph order.
     pub fn active(&self) -> &Field<bool> {
@@ -134,17 +141,24 @@ pub struct CategoricalState<L: Element, C: Element> {
 }
 impl<L: Element + PrimInt, C: Element + PrimInt> CategoricalState<L, C> {
     /// Declare a nonempty lattice. Every category must fit L and the whole population must fit C.
-    pub fn new(shape: impl Into<Box<[usize]>>, categories: usize) -> Result<Self> {
-        let labels = Field::new(shape)?;
+    pub fn resolve(
+        manifest: crate::compute::Manifest,
+        shape: impl Into<Box<[usize]>>,
+        categories: usize,
+    ) -> Result<Self> {
+        let labels = manifest.field(Exact::<L>(std::marker::PhantomData), shape)?;
         let n: usize = labels.shape().iter().product();
         if n == 0 || categories == 0 || L::from(categories - 1).is_none() || C::from(n).is_none() {
             return Err(Error::Kernel("invalid population shape or integer width"));
         }
         Ok(Self {
             labels,
-            totals: Field::new([categories.checked_add(1).ok_or(Error::SizeOverflow)?])?,
+            totals: manifest.field(
+                Exact::<C>(std::marker::PhantomData),
+                [categories.checked_add(1).ok_or(Error::SizeOverflow)?],
+            )?,
             categories,
-            clock: Field::new([])?,
+            clock: manifest.field(crate::compute::Counter, [])?,
         })
     }
 
@@ -172,7 +186,7 @@ impl<L: Element + PrimInt, C: Element + PrimInt> CategoricalState<L, C> {
     }
     /// Exact category counts in ordinal order.
     pub fn counts(&self) -> Result<Measurement<Vec<C>>> {
-        Measurement::array(
+        self.labels.manifest().array(
             "population counts",
             &self.totals,
             self.categories,
@@ -185,7 +199,9 @@ impl<L: Element + PrimInt, C: Element + PrimInt> CategoricalState<L, C> {
     /// Effective replacements in the last committed sweep. Initially zero.
     pub fn changes(&self) -> Measurement<C> {
         let n = self.categories;
-        Measurement::new("replacements", &self.totals, move |totals| Ok(totals[n]))
+        self.labels
+            .manifest()
+            .measure("replacements", &self.totals, move |totals| Ok(totals[n]))
     }
     /// Declare one sweep with no auxiliary reads or scratch.
     pub fn transition(
@@ -216,7 +232,7 @@ impl<L: Element + PrimInt, C: Element + PrimInt> CategoricalState<L, C> {
         + 'static,
     ) -> Result<Transition> {
         let n = self.categories;
-        Transition::simultaneous(
+        self.labels.manifest().simultaneous(
             (&mut self.labels, &mut self.totals, &mut self.clock),
             |(mut a, mut b, mut t)| {
                 t.update("advance sweep", |old, out| {
@@ -246,5 +262,13 @@ impl<L: Element + PrimInt, C: Element + PrimInt> CategoricalState<L, C> {
                 )
             },
         )
+    }
+}
+
+struct Exact<T>(std::marker::PhantomData<T>);
+impl<T: Element + PrimInt> crate::compute::StorageDomain for Exact<T> {
+    type Value = T;
+    fn precision(&self) -> Option<crate::compute::Precision> {
+        None
     }
 }

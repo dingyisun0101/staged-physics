@@ -6,9 +6,7 @@ use staged_physics::{
     Connection, ConnectionBoundary, ConnectionEvents, ConnectionId, ConnectionImage,
     ConnectionPairingKey, ConnectionProbability, FormationCandidate, FormationRule,
     PairedConnection,
-    compute::{
-        CheckpointSchema, Error, ExecutionContext, Field, Inputs, Program, Result, Run, Transition,
-    },
+    compute::{CheckpointSchema, Error, ExecutionContext, Field, Inputs, Result, Run},
     math::{
         PairMode,
         random::{ExperimentRng, Stream},
@@ -44,10 +42,12 @@ impl Fixture {
         let off = ConnectionProbability::new(0.5).unwrap();
         let extra = case == "B";
         let pairs = [(0, 1), (2, 3)].map(|(a, b)| PairMode::Unordered.pair(a, b).unwrap());
-        let mut boundary = Field::<u64>::new([])?;
-        let mut links = Field::<u64>::new([2, 2])?;
-        let mut issued = Field::<u64>::new([])?;
-        let transition = Transition::simultaneous(
+        let mut boundary =
+            crate::resolved::manifest().field(staged_physics::compute::Counter, [])?;
+        let mut links =
+            crate::resolved::manifest().field(staged_physics::compute::Counter, [2, 2])?;
+        let mut issued = crate::resolved::manifest().field(staged_physics::compute::Counter, [])?;
+        let transition = crate::resolved::manifest().simultaneous(
             (&mut boundary, &mut links, &mut issued),
             |(mut boundary, mut links, mut issued)| {
                 boundary.update("advance boundary", |old, next| {
@@ -121,7 +121,8 @@ impl Fixture {
                 )
             },
         )?;
-        let plan = Program::declare()
+        let plan = crate::resolved::manifest()
+            .program()
             .transition(transition)
             .prepare(&ExecutionContext::declare())?;
         // The paired cases share a seed, but have different model inputs.
@@ -212,3 +213,7 @@ fn breakage_tracks_the_shared_lifetime_across_divergence_restart_and_reformation
     }
     Ok(())
 }
+
+#[cfg(feature = "state")]
+#[path = "support/manifest.rs"]
+mod resolved;

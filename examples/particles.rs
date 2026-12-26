@@ -4,12 +4,15 @@
 use staged_physics::{
     Axis, Dimensionless, LinearSpring, Masses, Model, ParticleFields, Positions, RungeKutta4,
     SimulationTime, Velocities,
-    compute::{ExecutionContext, Inputs, Program},
+    compute::{ExecutionContext, Inputs},
     math::CartesianSpace,
 };
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let model = Model::declare(Dimensionless);
+    let manifest = staged_physics::compute::Executor::manifest(
+        &staged_physics::compute::ExecutionContext::declare(),
+    );
+    let model = Model::resolve(manifest, Dimensionless)?;
     let sites = Axis::with_length(2)?;
     let components = Axis::with_length(1)?;
     let mut x = Positions::declare(&model, &sites, &components)?;
@@ -24,7 +27,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let motion = particles
         .radial_dynamics(&mut time, spring)
         .integrate(RungeKutta4, 1.0)?;
-    let plan = Program::declare()
+    let plan = manifest
+        .program()
         .transition(motion)
         .retain(&kinetic)
         .prepare(&ExecutionContext::declare())?;

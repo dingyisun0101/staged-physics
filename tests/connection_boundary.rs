@@ -4,7 +4,7 @@
 
 use staged_physics::{
     LinearSpring, RungeKutta4,
-    compute::{Error, ExecutionContext, Field, Inputs, Plan, Program, Result, Run, Transition},
+    compute::{Error, ExecutionContext, Field, Inputs, Plan, Result, Run},
 };
 
 /// Integrate q' = v and v' = a(q) for one unit of time. The stage positions
@@ -39,39 +39,44 @@ struct Pair {
 
 impl Pair {
     fn new() -> Result<Self> {
-        let mut q = Field::<f64>::new([])?;
-        let mut v = Field::<f64>::new([])?;
-        let mut id = Field::<u64>::new([])?;
-        let mut issued = Field::<u64>::new([])?;
+        let mut q = crate::resolved::double().real([])?;
+        let mut v = crate::resolved::double().real([])?;
+        let mut id = crate::resolved::manifest().field(staged_physics::compute::Counter, [])?;
+        let mut issued = crate::resolved::manifest().field(staged_physics::compute::Counter, [])?;
         let spring = LinearSpring::new(3.0).unwrap();
-        let integrate = Transition::simultaneous((&mut q, &mut v), |(mut q, mut v)| {
-            q.update_pair_with(&mut v, "motion", &id, move |(q, v), id, (x, u)| {
-                (x[0], u[0]) = motion(q[0], v[0], id[0], spring);
-                Ok(())
-            })
-        })?;
-        let boundary = Transition::simultaneous((&mut id, &mut issued), |(mut id, mut issued)| {
-            id.update_pair_with(
-                &mut issued,
-                "boundary",
-                &q,
-                |(id, issued), q, (link, high)| {
-                    high[0] = issued[0];
-                    link[0] = if id[0] == 0 && q[0].abs() <= 1.0 {
-                        high[0] = issued[0]
-                            .checked_add(1)
-                            .ok_or(Error::Kernel("connection IDs exhausted"))?;
-                        high[0]
-                    } else if q[0].abs() > 1.5 {
-                        0
-                    } else {
-                        id[0]
-                    };
+        let integrate =
+            crate::resolved::manifest().simultaneous((&mut q, &mut v), |(mut q, mut v)| {
+                q.update_pair_with(&mut v, "motion", &id, move |(q, v), id, (x, u)| {
+                    (x[0], u[0]) = motion(q[0], v[0], id[0], spring);
                     Ok(())
-                },
-            )
-        })?;
-        let plan = Program::declare()
+                })
+            })?;
+        let boundary = crate::resolved::manifest().simultaneous(
+            (&mut id, &mut issued),
+            |(mut id, mut issued)| {
+                id.update_pair_with(
+                    &mut issued,
+                    "boundary",
+                    &q,
+                    |(id, issued), q, (link, high)| {
+                        high[0] = issued[0];
+                        link[0] = if id[0] == 0 && q[0].abs() <= 1.0 {
+                            high[0] = issued[0]
+                                .checked_add(1)
+                                .ok_or(Error::Kernel("connection IDs exhausted"))?;
+                            high[0]
+                        } else if q[0].abs() > 1.5 {
+                            0
+                        } else {
+                            id[0]
+                        };
+                        Ok(())
+                    },
+                )
+            },
+        )?;
+        let plan = crate::resolved::manifest()
+            .program()
             .transition(integrate)
             .transition(boundary)
             .prepare(&ExecutionContext::declare())?;
@@ -144,3 +149,7 @@ fn failed_formation_discards_the_integrated_motion_too() -> Result<()> {
     );
     pair.check(&run, -2.0, 2.0, 0, u64::MAX)
 }
+
+#[cfg(feature = "state")]
+#[path = "support/manifest.rs"]
+mod resolved;

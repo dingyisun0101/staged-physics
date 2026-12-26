@@ -3,7 +3,7 @@
 
 use staged_physics::{
     Error, Result,
-    compute::{ExecutionContext, Field, Program, Workspace},
+    compute::{ExecutionContext, Workspace},
     discrete::{CategoricalState, NeighborGraph, Reduction, ThresholdDynamics},
     math::discrete::WeightedIndex,
 };
@@ -12,8 +12,10 @@ use staged_physics::{
 fn strict_degree_mean_includes_inactive_neighbors_and_isolates() -> Result<()> {
     let edges = [(0, 1, 1.0f32), (0, 2, 1.0)];
     let graph = NeighborGraph::new(4, &edges).unwrap();
-    let mut system = ThresholdDynamics::new(graph, Reduction::DegreeMean)?;
-    let plan = Program::declare()
+    let mut system =
+        ThresholdDynamics::resolve(crate::resolved::single(), graph, Reduction::DegreeMean)?;
+    let plan = crate::resolved::single()
+        .program()
         .transition(system.transition()?)
         .prepare(&ExecutionContext::declare())?;
     let initial = vec![true, true, false, true];
@@ -36,8 +38,9 @@ fn strict_degree_mean_includes_inactive_neighbors_and_isolates() -> Result<()> {
 #[test]
 fn overflowing_sum_publishes_neither_field() -> Result<()> {
     let graph = NeighborGraph::new(3, &[(0, 1, f64::MAX), (0, 2, f64::MAX)]).unwrap();
-    let mut system = ThresholdDynamics::new(graph, Reduction::Sum)?;
-    let plan = Program::declare()
+    let mut system = ThresholdDynamics::resolve(crate::resolved::double(), graph, Reduction::Sum)?;
+    let plan = crate::resolved::manifest()
+        .program()
         .transition(system.transition()?)
         .prepare(&ExecutionContext::declare())?;
     let mut run = plan.instantiate(system.inputs(vec![true, false, false], vec![0.; 3])?)?;
@@ -49,7 +52,7 @@ fn overflowing_sum_publishes_neither_field() -> Result<()> {
 
 #[test]
 fn repeated_replacements_are_counted_and_errors_roll_back_the_sweep() -> Result<()> {
-    let mut state = CategoricalState::<u8, u16>::new([2, 2], 3)?;
+    let mut state = CategoricalState::<u8, u16>::resolve(crate::resolved::manifest(), [2, 2], 3)?;
     let changes = state.changes();
     let counts = state.counts()?;
     let step = state.transition(|p, sweep| {
@@ -66,7 +69,8 @@ fn repeated_replacements_are_counted_and_errors_roll_back_the_sweep() -> Result<
         assert_eq!(p.changes(), 2);
         Ok(())
     })?;
-    let plan = Program::declare()
+    let plan = crate::resolved::manifest()
+        .program()
         .transition(step)
         .prepare(&ExecutionContext::declare())?;
     let mut run = plan.instantiate(state.inputs(vec![0, 1, 0, 2], 12)?)?;
@@ -82,9 +86,12 @@ fn repeated_replacements_are_counted_and_errors_roll_back_the_sweep() -> Result<
 
 #[test]
 fn derive_weighted_scratch_on_each_sweep_and_after_restore() -> Result<()> {
-    let mut state = CategoricalState::<u8, u32>::new([3], 2)?;
+    let mut state = CategoricalState::<u8, u32>::resolve(crate::resolved::manifest(), [3], 2)?;
     let counts = state.counts()?;
-    let order = Field::<u32>::new([])?;
+    let order = crate::resolved::manifest().field(
+        staged_physics::math::integers(crate::resolved::manifest(), staged_physics::math::U32),
+        [],
+    )?;
     let workspace = Workspace::new(5 * size_of::<u32>(), || {
         Ok(WeightedIndex::new(&[0u32; 2]).unwrap())
     });
@@ -100,7 +107,8 @@ fn derive_weighted_scratch_on_each_sweep_and_after_restore() -> Result<()> {
         p.replace(site, 1 - selected as u8)?;
         Ok(())
     })?;
-    let plan = Program::declare()
+    let plan = crate::resolved::manifest()
+        .program()
         .transition(step)
         .prepare(&ExecutionContext::declare())?;
     let mut inputs = state.inputs(vec![0, 0, 1], 0)?;
@@ -120,10 +128,10 @@ fn derive_weighted_scratch_on_each_sweep_and_after_restore() -> Result<()> {
 
 #[test]
 fn invalid_widths_bad_labels_and_counter_overflow_are_rejected() -> Result<()> {
-    assert!(CategoricalState::<u8, u32>::new([1], 257).is_err());
-    assert!(CategoricalState::<u8, u8>::new([256], 1).is_err());
-    assert!(CategoricalState::<u8, u32>::new([0], 1).is_err());
-    let mut state = CategoricalState::<u8, u8>::new([1], 2)?;
+    assert!(CategoricalState::<u8, u32>::resolve(crate::resolved::manifest(), [1], 257).is_err());
+    assert!(CategoricalState::<u8, u8>::resolve(crate::resolved::manifest(), [256], 1).is_err());
+    assert!(CategoricalState::<u8, u32>::resolve(crate::resolved::manifest(), [0], 1).is_err());
+    let mut state = CategoricalState::<u8, u8>::resolve(crate::resolved::manifest(), [1], 2)?;
     assert!(state.inputs(vec![2], 0).is_err());
     let step = state.transition(|p, _| {
         for i in 0..256 {
@@ -131,7 +139,8 @@ fn invalid_widths_bad_labels_and_counter_overflow_are_rejected() -> Result<()> {
         }
         Ok(())
     })?;
-    let plan = Program::declare()
+    let plan = crate::resolved::manifest()
+        .program()
         .transition(step)
         .prepare(&ExecutionContext::declare())?;
     for (sweep, why) in [
@@ -147,3 +156,7 @@ fn invalid_widths_bad_labels_and_counter_overflow_are_rejected() -> Result<()> {
     }
     Ok(())
 }
+
+#[cfg(feature = "state")]
+#[path = "support/manifest.rs"]
+mod resolved;

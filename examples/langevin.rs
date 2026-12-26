@@ -4,7 +4,7 @@
 
 use staged_physics::{
     Axis, Baoab, Dimensionless, Displacement, Model, Velocity,
-    compute::{Error, ExecutionContext, Gpu, Inputs, Program, Projection, Required},
+    compute::{Error, ExecutionContext, Gpu, Inputs, Projection, Required},
     math::random::{ExperimentRng, NormalTransform, Purpose, Stream},
 };
 use std::{env, fs, io::Write};
@@ -41,9 +41,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // canonical sampling record against the one declared in this process.
     let experiment =
         ExperimentRng::splitmix64_v1(73, [Stream::independent("driven", 0)], purposes)?;
-    let mut heat = normal.events_for(&experiment, "driven", 0)?;
-    let mut jumps = sign.events_for(&experiment, "driven", 0)?;
-    let model = Model::declare(Dimensionless);
+    let manifest = staged_physics::compute::Executor::manifest(
+        &staged_physics::compute::ExecutionContext::declare(),
+    );
+    let mut heat = normal.events_for(manifest, &experiment, "driven", 0)?;
+    let mut jumps = sign.events_for(manifest, &experiment, "driven", 0)?;
+    let model = Model::resolve(manifest, Dimensionless)?;
     let axis = Axis::with_length(3)?;
     let mut q = Displacement::declare(&model, &axis)?;
     let mut v = Velocity::declare(&model, &axis)?;
@@ -57,7 +60,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let kick = chain.impulses(&mut v, &mut jumps, 1.0 / 32.0, |word| {
         word.bit::<63>().select(1.0, -1.0)
     })?;
-    let plan = Program::declare()
+    let plan = manifest
+        .program()
         .transition(step)
         .transition(kick)
         .retain(&energy)

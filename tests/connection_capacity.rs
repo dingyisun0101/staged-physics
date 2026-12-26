@@ -116,48 +116,52 @@ fn invalid_inputs_cannot_be_mistaken_for_a_physical_conflict() {
 #[cfg(feature = "chain")]
 #[test]
 fn a_conflicting_proposal_cannot_consume_ids_or_replace_a_survivor() -> staged_physics::Result<()> {
-    use staged_physics::compute::{Error, ExecutionContext, Field, Inputs, Program, Transition};
+    use staged_physics::compute::{Error, ExecutionContext, Inputs};
     // Three logical rows AB, BC and CD. The proposed mask explicitly describes
     // the entire next set, including any survivors. It carries no priority.
     let pairs = [0, 1, 2].map(|i| Unordered.pair(i, i + 1).unwrap());
-    let limits = Field::<u64>::new([4])?;
-    let proposed = Field::<bool>::new([3])?;
-    let mut ids = Field::<u64>::new([3])?;
-    let mut issued = Field::<u64>::new([])?;
-    let step = Transition::simultaneous((&mut ids, &mut issued), |(mut ids, mut issued)| {
-        ids.update_pair_with(
-            &mut issued,
-            "check proposal",
-            (&limits, &proposed),
-            move |(old, count), (limits, mask), (next, high)| {
-                let active = pairs
-                    .into_iter()
-                    .zip(mask)
-                    .filter_map(|(key, &keep)| keep.then_some(key));
-                Incident(limits)
-                    .check(active, &mut [0; 4])
-                    .map_err(|e| match e {
-                        Exceeded { .. } => Error::Kernel("connection capacity exceeded"),
-                        _ => Error::Kernel("invalid connection declaration"),
-                    })?;
-                high[0] = count[0];
-                for (i, &keep) in mask.iter().enumerate() {
-                    if keep {
-                        next[i] = if old[i] != 0 {
-                            old[i]
-                        } else {
-                            high[0] = high[0]
-                                .checked_add(1)
-                                .ok_or(Error::Kernel("connection IDs exhausted"))?;
-                            high[0]
-                        };
+    let limits = crate::resolved::manifest().field(staged_physics::compute::Counter, [4])?;
+    let proposed = crate::resolved::manifest().field(staged_physics::compute::Flag, [3])?;
+    let mut ids = crate::resolved::manifest().field(staged_physics::compute::Counter, [3])?;
+    let mut issued = crate::resolved::manifest().field(staged_physics::compute::Counter, [])?;
+    let step = crate::resolved::manifest().simultaneous(
+        (&mut ids, &mut issued),
+        |(mut ids, mut issued)| {
+            ids.update_pair_with(
+                &mut issued,
+                "check proposal",
+                (&limits, &proposed),
+                move |(old, count), (limits, mask), (next, high)| {
+                    let active = pairs
+                        .into_iter()
+                        .zip(mask)
+                        .filter_map(|(key, &keep)| keep.then_some(key));
+                    Incident(limits)
+                        .check(active, &mut [0; 4])
+                        .map_err(|e| match e {
+                            Exceeded { .. } => Error::Kernel("connection capacity exceeded"),
+                            _ => Error::Kernel("invalid connection declaration"),
+                        })?;
+                    high[0] = count[0];
+                    for (i, &keep) in mask.iter().enumerate() {
+                        if keep {
+                            next[i] = if old[i] != 0 {
+                                old[i]
+                            } else {
+                                high[0] = high[0]
+                                    .checked_add(1)
+                                    .ok_or(Error::Kernel("connection IDs exhausted"))?;
+                                high[0]
+                            };
+                        }
                     }
-                }
-                Ok(())
-            },
-        )
-    })?;
-    let plan = Program::declare()
+                    Ok(())
+                },
+            )
+        },
+    )?;
+    let plan = crate::resolved::manifest()
+        .program()
         .transition(step)
         .prepare(&ExecutionContext::declare())?;
     let mut schema = plan.checkpoint_schema("w04-incident-ab-bc-cd", 1)?;
@@ -194,3 +198,7 @@ fn a_conflicting_proposal_cannot_consume_ids_or_replace_a_survivor() -> staged_p
     assert_eq!(restored.observe(&issued)?, [19]);
     Ok(())
 }
+
+#[cfg(feature = "state")]
+#[path = "support/manifest.rs"]
+mod resolved;

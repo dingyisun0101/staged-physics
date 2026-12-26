@@ -6,7 +6,7 @@ use cudarc::driver::{CudaContext, LaunchConfig, PushKernelArg};
 use staged_physics::{
     Axis, Baoab, Dimensionless, Displacement, FrictionRate, LangevinBath, Mass, Model,
     ThermalEnergy, TimeStep, Velocity,
-    compute::{Cpu, Error, ExecutionContext, Gpu, Inputs, Program, Projection, Required, Run},
+    compute::{Cpu, Error, ExecutionContext, Gpu, Inputs, Projection, Required, Run},
     math::random::{ExperimentRng, NormalTransform, Purpose, Stream},
 };
 type Test = Result<(), Box<dyn std::error::Error>>;
@@ -75,8 +75,8 @@ fn paired_draws_match_each_step_graph_replay_and_restart() -> Test {
     )?;
     let sampler = e.bind("a", 0, normal)?.cuda(0)?;
     let z = normals(sampler.source(), sampler.seed())?;
-    let mut heat = normal.events_for(&e, "a", 0)?;
-    let model = Model::declare(Dimensionless);
+    let mut heat = normal.events_for(crate::resolved::manifest(), &e, "a", 0)?;
+    let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
     let axis = Axis::with_length(N)?;
     let mut q = Displacement::declare(&model, &axis)?;
     let mut v = Velocity::declare(&model, &axis)?;
@@ -87,7 +87,8 @@ fn paired_draws_match_each_step_graph_replay_and_restart() -> Test {
         .dynamics(&mut q, &mut v)?
         .langevin(0.5, 3.)?
         .integrate(Baoab, DT, &mut heat)?;
-    let program = Program::declare()
+    let program = crate::resolved::manifest()
+        .program()
         .transition(step)
         .retain(&energy)
         .retain(&initial);
@@ -192,18 +193,22 @@ fn automatic_placement_cold_limit_and_invalid_batch() -> Test {
         ],
         [normal.purpose()],
     )?;
-    let model = Model::declare(Dimensionless);
+    let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
     let axis = Axis::with_length(1)?;
     let mut q = Displacement::declare(&model, &axis)?;
     let mut v = Velocity::declare(&model, &axis)?;
     let chain = model.spring_chain(1., 2.)?;
     let mut make = |case, replicate| -> staged_physics::Result<_> {
-        let mut events = normal.events_for(&experiment, case, replicate)?;
+        let mut events =
+            normal.events_for(crate::resolved::manifest(), &experiment, case, replicate)?;
         let step = chain
             .dynamics(&mut q, &mut v)?
             .langevin(0.5, 0.)?
             .integrate(Baoab, DT, &mut events)?;
-        Ok((events, Program::declare().transition(step)))
+        Ok((
+            events,
+            crate::resolved::manifest().program().transition(step),
+        ))
     };
     let (_, host) = make("host", 0)?;
     assert_eq!(host.prepare(&context())?.provider(), "host");
@@ -265,13 +270,13 @@ fn isolated_bath_shares_the_sampler_and_continues_across_chunks() -> Test {
         ExperimentRng::splitmix64_v1(100, [Stream::paired("a", 0, "trial")], [normal.purpose()])?;
     let sample = e.bind("a", 0, normal)?.cuda(0)?;
     let z = normals(sample.source(), sample.seed())?;
-    let mut events = normal.events_for(&e, "a", 0)?;
-    let model = Model::declare(Dimensionless);
+    let mut events = normal.events_for(crate::resolved::manifest(), &e, "a", 0)?;
+    let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
     let axis = Axis::with_length(N)?;
     let mut v = Velocity::declare(&model, &axis)?;
     let chain = model.spring_chain(2., 4.)?;
     let step = chain.bath_step(&mut v, &mut events, 0.5, 3., DT)?;
-    let program = Program::declare().transition(step);
+    let program = crate::resolved::manifest().program().transition(step);
     let plan = program.prepare(&context().select_device(Required(Gpu)))?;
     assert_eq!(plan.provider(), "cuda-bath");
     assert_eq!(plan.storage_bytes(), 16 * N + 20);

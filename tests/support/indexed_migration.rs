@@ -6,8 +6,7 @@ use cudarc::driver::{
 };
 use staged_math::{
     compute::{
-        Cpu, DeviceBindings, DeviceBlock, Error, ExecutionContext, Field, Gpu, Inputs, Program,
-        Projection, Required, Result, Transition,
+        Cpu, DeviceBlock, Error, ExecutionContext, Gpu, Inputs, Projection, Required, Result,
     },
     random::{ExperimentRng, NormalTransform, Purpose, Stream},
 };
@@ -114,37 +113,40 @@ fn indexed_decisions_continue_across_device_changes()
     let cuda = bound.cuda(0)?;
     let seed = cuda.seed();
     let n = usize::try_from(ITEMS)?;
-    let mut bits = Field::<u64>::new([n])?;
-    let mut tick = Field::<u64>::new([n])?;
-    let key = Field::<u64>::new([])?;
-    let mut fields = DeviceBindings::<History>::new("cuda-indexed", n, n * 16);
+    let mut bits = crate::resolved::manifest().field(staged_physics::compute::Counter, [n])?;
+    let mut tick = crate::resolved::manifest().field(staged_physics::compute::Counter, [n])?;
+    let key = crate::resolved::manifest().field(staged_physics::compute::Counter, [])?;
+    let mut fields = crate::resolved::manifest().device::<History>("cuda-indexed", n, n * 16);
     let history = fields.state(&bits, [n], |g| g.queue.clone_dtoh(&g.bits).map_err(failure))?;
     let clock = fields.state(&tick, [n], |g| g.queue.clone_dtoh(&g.tick).map_err(failure))?;
     let input = fields.input(&key, [])?;
-    let advance = Transition::simultaneous((&mut bits, &mut tick), |(mut x, mut t)| {
-        x.update_pair_with(
-            &mut t,
-            "indexed decision",
-            &key,
-            move |(old, time), input, (next, clock)| {
-                if input[0] != seed {
-                    return Err(Error::IncompatibleProvider);
-                }
-                for j in 0..old.len() {
-                    let item = u64::try_from(j).map_err(|_| Error::SizeOverflow)?;
-                    next[j] = (old[j] << 1) | (host.at(time[j]).sample(item, 0) >> 63);
-                    clock[j] = time[j].checked_add(1).ok_or(Error::StepOverflow)?;
-                }
-                Ok(())
+    let advance = crate::resolved::manifest()
+        .simultaneous((&mut bits, &mut tick), |(mut x, mut t)| {
+            x.update_pair_with(
+                &mut t,
+                "indexed decision",
+                &key,
+                move |(old, time), input, (next, clock)| {
+                    if input[0] != seed {
+                        return Err(Error::IncompatibleProvider);
+                    }
+                    for j in 0..old.len() {
+                        let item = u64::try_from(j).map_err(|_| Error::SizeOverflow)?;
+                        next[j] = (old[j] << 1) | (host.at(time[j]).sample(item, 0) >> 63);
+                        clock[j] = time[j].checked_add(1).ok_or(Error::StepOverflow)?;
+                    }
+                    Ok(())
+                },
+            )
+        })?
+        .with_device_block(
+            fields,
+            move || factory(cuda.source(), seed),
+            move |create, data| {
+                create(data.get(&history)?, data.get(&clock)?, data.get(&input)?[0])
             },
-        )
-    })?
-    .with_device_block(
-        fields,
-        move || factory(cuda.source(), seed),
-        move |create, data| create(data.get(&history)?, data.get(&clock)?, data.get(&input)?[0]),
-    )?;
-    let program = Program::declare().transition(advance);
+        )?;
+    let program = crate::resolved::manifest().program().transition(advance);
     let prepare = |device| -> Result<_> {
         let ctx = ExecutionContext::declare()
             .grant_gpu(Projection {

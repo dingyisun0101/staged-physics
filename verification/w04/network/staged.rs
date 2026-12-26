@@ -6,9 +6,7 @@ use super::{
 use staged_physics::{
     Axis, Dimensionless, Masses, Model, ParticleFields, Positions, RungeKutta4, SimulationTime,
     SpringNetwork, Velocities,
-    compute::{
-        Automatic, Cpu, Field, HostExchange, Inputs, Measurement, Mixed, Program, Required, Run,
-    },
+    compute::{Automatic, Cpu, Field, HostExchange, Inputs, Measurement, Mixed, Required, Run},
 };
 
 pub(super) struct Prepared {
@@ -31,7 +29,10 @@ impl Prepared {
         cost: Grant,
         traffic: TransferCost,
     ) -> Result<Self> {
-        let model = Model::declare(Dimensionless);
+        let manifest = staged_physics::compute::Executor::manifest(
+            &staged_physics::compute::ExecutionContext::declare(),
+        );
+        let model = Model::resolve(manifest, Dimensionless)?;
         let sites = Axis::with_length(input.x.len())?;
         let components = Axis::with_length(2)?;
         let mut x = Positions::declare(&model, &sites, &components)?;
@@ -52,7 +53,7 @@ impl Prepared {
         )?
         .with_impulses(kick(-1. / 64.), kick(1. / 64.))?;
         let len = network.state_len();
-        let mut ids = Field::<u64>::new([len])?;
+        let mut ids = manifest.field(staged_physics::compute::Counter, [len])?;
         let step = fields
             .connected_dynamics(&mut time, &mut ids, network)
             .integrate(RungeKutta4, DT)?;
@@ -67,7 +68,8 @@ impl Prepared {
             .context(mode, Mixed, "cuda-rk4-host-connections")?
             .with_transfer_cost(traffic)
             .select_device(selection);
-        let plan = Program::declare()
+        let plan = manifest
+            .program()
             .transition(step)
             .retain(&kinetic)
             .prepare(&context)?;

@@ -15,8 +15,8 @@ impl fmt::Display for InvalidForcing {
 impl error::Error for InvalidForcing {}
 
 /// Both laws require strictly positive finite inertial mass.
-fn check_mass(m: f64) -> Result<(), InvalidForcing> {
-    if m.is_finite() && m > 0.0 {
+fn check_mass<R: num_traits::Float>(m: R) -> Result<(), InvalidForcing> {
+    if m.is_finite() && m > R::zero() {
         Ok(())
     } else {
         Err(InvalidForcing("mass must be finite and positive"))
@@ -25,7 +25,7 @@ fn check_mass(m: f64) -> Result<(), InvalidForcing> {
 
 /// Prevent non-finite data from entering a subsequent stage.
 #[inline]
-fn finite(v: f64) -> Result<f64, InvalidForcing> {
+fn finite<R: num_traits::Float>(v: R) -> Result<R, InvalidForcing> {
     if v.is_finite() {
         Ok(v)
     } else {
@@ -53,18 +53,18 @@ impl Impulse {
 
 /// Isotropic Langevin bath with constant relaxation rate and thermal energy.
 #[derive(Clone, Copy, Debug)]
-pub struct LangevinBath {
-    rate: f64,
-    thermal: f64,
+pub struct LangevinBath<R = f64> {
+    rate: R,
+    thermal: R,
 }
 
-impl LangevinBath {
+impl<R: num_traits::Float> LangevinBath<R> {
     /// Specify the velocity relaxation rate and k_B T in consistent units.
     pub fn new(
-        FrictionRate(rate): FrictionRate,
-        ThermalEnergy(thermal): ThermalEnergy,
+        FrictionRate(rate): FrictionRate<R>,
+        ThermalEnergy(thermal): ThermalEnergy<R>,
     ) -> Result<Self, InvalidForcing> {
-        if !rate.is_finite() || rate < 0.0 || !thermal.is_finite() || thermal < 0.0 {
+        if !rate.is_finite() || rate < R::zero() || !thermal.is_finite() || thermal < R::zero() {
             return Err(InvalidForcing(
                 "rate and thermal energy must be finite and nonnegative",
             ));
@@ -78,7 +78,7 @@ impl LangevinBath {
     ///
     /// ```
     /// use staged_physics::{FrictionRate, LangevinBath, Mass, ThermalEnergy, TimeStep};
-    /// let bath = LangevinBath::new(FrictionRate(0.5), ThermalEnergy(2.0))?;
+    /// let bath = LangevinBath::new(FrictionRate(0.5_f64), ThermalEnergy(2.0))?;
     /// let step = bath.velocity_step(Mass(1.0), TimeStep(0.25))?;
     /// let velocity = step.apply(1.0, -0.75)?;
     /// assert!(velocity.is_finite());
@@ -86,23 +86,23 @@ impl LangevinBath {
     /// ```
     pub fn velocity_step(
         self,
-        Mass(m): Mass,
-        TimeStep(h): TimeStep,
-    ) -> Result<BathStep, InvalidForcing> {
+        Mass(m): Mass<R>,
+        TimeStep(h): TimeStep<R>,
+    ) -> Result<BathStep<R>, InvalidForcing> {
         check_mass(m)?;
-        if !h.is_finite() || h <= 0.0 {
+        if !h.is_finite() || h <= R::zero() {
             return Err(InvalidForcing("bath duration must be finite and positive"));
         }
         let x = self.rate * h;
         let decay = (-x).exp();
         // Avoid subtracting nearly equal numbers for a weak bath. Split
         // square roots keep the energy/mass ratio from overflowing first.
-        let fraction = -(-2.0 * x).exp_m1();
-        let scale = if self.rate == 0.0 || self.thermal == 0.0 {
-            0.0
+        let fraction = -(-(R::one() + R::one()) * x).exp_m1();
+        let scale = if self.rate == R::zero() || self.thermal == R::zero() {
+            R::zero()
         } else {
             let b = self.thermal.sqrt() * fraction.sqrt() / m.sqrt();
-            if !b.is_finite() || b == 0.0 {
+            if !b.is_finite() || b == R::zero() {
                 return Err(InvalidForcing("unrepresentable thermal velocity scale"));
             }
             b
@@ -113,40 +113,40 @@ impl LangevinBath {
 
 /// Prepared Ornstein–Uhlenbeck velocity map. Holds no evolving state.
 #[derive(Clone, Copy, Debug)]
-pub struct BathStep {
+pub struct BathStep<R = f64> {
     /// Velocity multiplier exp(−γ h).
-    decay: f64,
+    decay: R,
     /// Standard deviation of the independent velocity increment.
-    scale: f64,
+    scale: R,
 }
-impl BathStep {
+impl<R: num_traits::Float> BathStep<R> {
     /// Share the prepared decay and noise scale with the chain kernels.
     #[cfg(feature = "chain")]
-    pub(crate) fn coefficients(self) -> (f64, f64) {
+    pub(crate) fn coefficients(self) -> (R, R) {
         (self.decay, self.scale)
     }
 
     /// Apply the bath to one component using a supplied standard normal.
     /// A zero scale preserves pure damping, including the zero-rate identity.
     #[inline]
-    pub fn apply(self, velocity: f64, standard_normal: f64) -> Result<f64, InvalidForcing> {
+    pub fn apply(self, velocity: R, standard_normal: R) -> Result<R, InvalidForcing> {
         finite(standard_normal)?;
         let mean = self.decay * velocity;
-        if self.scale == 0.0 {
+        if self.scale == R::zero() {
             return finite(mean);
         }
         finite(mean + self.scale * standard_normal)
     }
 }
 
-impl BathStep {
+impl<R: num_traits::Float + crate::math::random::RandomReal> BathStep<R> {
     /// Apply independent kicks using global item indices, preserving the same
     /// stream for any partition of a velocity array. Inputs remain unchanged.
     /// Discard the destination on an invalid velocity or failed update.
     pub fn apply_indexed(
         self,
-        velocities: &[f64],
-        next: &mut [f64],
+        velocities: &[R],
+        next: &mut [R],
         draws: crate::math::random::RandomStep,
         first: u64,
         component: u64,
@@ -158,12 +158,7 @@ impl BathStep {
             return Err(InvalidForcing("global velocity index overflow"));
         }
         for (i, (old, new)) in velocities.iter().zip(next).enumerate() {
-            *new = self.apply(
-                *old,
-                draws
-                    .event(first + i as u64, component)
-                    .standard_normal_f64(),
-            )?;
+            *new = self.apply(*old, R::normal(draws.event(first + i as u64, component)))?;
         }
         Ok(())
     }

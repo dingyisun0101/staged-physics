@@ -7,7 +7,7 @@ its fields and scratch. The two transitions below execute on the CPU.
 
 ## Ordered replacements
 
-Declare `CategoricalState::<u8, u32>::new([rows, columns], categories)`
+Declare `CategoricalState::<u8, u32>::resolve(manifest, [rows, columns], categories)`
 for byte labels and 32-bit counts. Category and site ordinals start at zero.
 The largest category index must fit the label type. The whole lattice and
 the number of effective replacements in any sweep must fit the count type.

@@ -207,10 +207,7 @@ mod replay {
     use staged_physics::{
         Connection, ConnectionBoundary, ConnectionEvents, ConnectionId, ConnectionImage,
         ConnectionProbability, FormationRule,
-        compute::{
-            CheckpointSchema, Error, ExecutionContext, Field, Inputs, Program, Result, Run,
-            Transition,
-        },
+        compute::{CheckpointSchema, Error, ExecutionContext, Field, Inputs, Result, Run},
         math::random::{ExperimentRng, Stream},
     };
 
@@ -240,15 +237,18 @@ mod replay {
                 experiment.map(|e| ConnectionEvents::default().bind(e, "chain", 0).unwrap());
             let on = ConnectionProbability::new(0.75).unwrap();
             let off = ConnectionProbability::new(0.25).unwrap();
-            let mut step = Field::<u64>::new([])?;
-            let mut ids = Field::<u64>::new([3])?;
-            let mut issued = Field::<u64>::new([])?;
+            let mut step =
+                crate::resolved::manifest().field(staged_physics::compute::Counter, [])?;
+            let mut ids =
+                crate::resolved::manifest().field(staged_physics::compute::Counter, [3])?;
+            let mut issued =
+                crate::resolved::manifest().field(staged_physics::compute::Counter, [])?;
             let ranked_rows = path();
             let mut proposals = ranked_rows;
             if reverse {
                 proposals.reverse();
             }
-            let transition = Transition::simultaneous(
+            let transition = crate::resolved::manifest().simultaneous(
                 (&mut step, &mut ids, &mut issued),
                 |(mut step, mut ids, mut issued)| {
                     step.update("advance", |old, next| {
@@ -313,7 +313,8 @@ mod replay {
                     )
                 },
             )?;
-            let plan = Program::declare()
+            let plan = crate::resolved::manifest()
+                .program()
                 .transition(transition)
                 .prepare(&ExecutionContext::declare())?;
             let model = match rule {
@@ -477,3 +478,7 @@ mod replay {
         Ok(())
     }
 }
+
+#[cfg(feature = "state")]
+#[path = "support/manifest.rs"]
+mod resolved;

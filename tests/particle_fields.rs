@@ -4,12 +4,12 @@
 use staged_physics::{
     Axis, Dimensional, Dimensionless, Force, ForceSum, Mass, Masses, Model, ParticleError,
     ParticleFields, Positions, RungeKutta4, SimulationTime, TimeStep, Velocities,
-    compute::{Error, ExecutionContext, Field, Gpu, Inputs, Program, Required, Result, Workspace},
+    compute::{Error, ExecutionContext, Gpu, Inputs, Required, Result, Workspace},
 };
 
 #[test]
 fn equal_shapes_do_not_establish_correspondence() -> Result<()> {
-    let model = Model::declare(Dimensionless);
+    let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
     let n = Axis::with_length(2)?;
     let d = Axis::with_length(2)?;
     let fresh = Axis::with_length(2)?;
@@ -30,7 +30,8 @@ fn equal_shapes_do_not_establish_correspondence() -> Result<()> {
     ));
     let independent = v.kinetic_energy(&m)?;
     let grouped = ParticleFields::<_, 2>::new(&mut x, &mut v, &m)?.kinetic_energy();
-    let plan = Program::declare()
+    let plan = crate::resolved::manifest()
+        .program()
         .retain(&independent)
         .retain(&grouped)
         .prepare(&ExecutionContext::declare())?;
@@ -57,7 +58,7 @@ fn drag(sum: &mut ForceSum<'_, 1>) -> std::result::Result<(), ParticleError> {
 
 #[test]
 fn physical_time_force_and_motion_share_every_accepted_boundary() -> Result<()> {
-    let model = Model::declare(Dimensional);
+    let model = Model::resolve(crate::resolved::manifest(), Dimensional).unwrap();
     let n = Axis::with_length(1)?;
     let d = Axis::with_length(1)?;
     let mut x = Positions::declare(&model, &n, &d)?;
@@ -70,7 +71,8 @@ fn physical_time_force_and_motion_share_every_accepted_boundary() -> Result<()> 
     let motion = fields
         .dynamics(&mut t, drag)
         .integrate(RungeKutta4, TimeStep(1.0))?;
-    let program = Program::declare()
+    let program = crate::resolved::manifest()
+        .program()
         .transition(motion)
         .retain(&force)
         .retain(&initial);
@@ -123,7 +125,7 @@ fn physical_time_force_and_motion_share_every_accepted_boundary() -> Result<()> 
 
 #[test]
 fn invalid_bindings_and_unrepresentable_steps_are_rejected() -> Result<()> {
-    let model = Model::declare(Dimensionless);
+    let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
     let n = Axis::with_length(2)?;
     let d = Axis::with_length(1)?;
     let mut x = Positions::declare(&model, &n, &d)?;
@@ -157,7 +159,8 @@ fn invalid_bindings_and_unrepresentable_steps_are_rejected() -> Result<()> {
     let step = fields
         .dynamics(&mut t, |_| unreachable!())
         .integrate(RungeKutta4, 1.0)?;
-    let plan = Program::declare()
+    let plan = crate::resolved::manifest()
+        .program()
         .transition(step)
         .prepare(&ExecutionContext::declare())?;
     for (mass, time) in [(0.0, 0.0), (1.0, 2.0_f64.powi(53))] {
@@ -183,14 +186,14 @@ fn invalid_bindings_and_unrepresentable_steps_are_rejected() -> Result<()> {
 
 #[test]
 fn rejected_boundary_preserves_all_fields_and_the_clock() -> Result<()> {
-    let model = Model::declare(Dimensionless);
+    let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
     let n = Axis::with_length(1)?;
     let d = Axis::with_length(2)?;
     let mut x = Positions::declare(&model, &n, &d)?;
     let mut v = Velocities::declare(&model, &n, &d)?;
     let m = Masses::declare(&model, &n)?;
     let mut time = SimulationTime::declare(&model)?;
-    let mut events = Field::<u64>::new([])?;
+    let mut events = crate::resolved::manifest().field(staged_physics::compute::Counter, [])?;
     let mut fields = ParticleFields::<_, 2>::new(&mut x, &mut v, &m)?;
     let motion = fields
         .dynamics(&mut time, |_| Ok(()))
@@ -209,7 +212,8 @@ fn rejected_boundary_preserves_all_fields_and_the_clock() -> Result<()> {
             Ok(())
         },
     )?;
-    let plan = Program::declare()
+    let plan = crate::resolved::manifest()
+        .program()
         .transition(motion)
         .transition(boundary)
         .prepare(&ExecutionContext::declare())?;
@@ -236,3 +240,7 @@ fn rejected_boundary_preserves_all_fields_and_the_clock() -> Result<()> {
     }
     Ok(())
 }
+
+#[cfg(feature = "state")]
+#[path = "support/manifest.rs"]
+mod resolved;

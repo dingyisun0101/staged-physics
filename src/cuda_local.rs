@@ -4,7 +4,7 @@
 
 use crate::{
     Error, Result,
-    compute::{DeviceBindings, DeviceBlock, DeviceSchedule},
+    compute::{DeviceBlock, DeviceSchedule},
     cuda,
     cuda_stage::Local,
 };
@@ -34,7 +34,7 @@ pub(super) fn offer(
         .checked_mul(size_of::<f64>())
         .and_then(|b| b.checked_add(size_of::<u32>()))
         .ok_or(Error::SizeOverflow)?;
-    let mut fields = DeviceBindings::<Isolated>::new(name, n, bytes);
+    let mut fields = v.manifest().device::<Isolated>(name, n, bytes);
     let velocity = fields.state(v, [n], |g| {
         let result = g.stream.clone_dtoh(&g.velocity).map_err(failure)?;
         g.stream.synchronize().map_err(failure)?;

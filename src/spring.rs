@@ -19,11 +19,11 @@ impl error::Error for InvalidStiffness {}
 /// assert_eq!(spring.force(0.25), -0.5);
 /// ```
 #[derive(Clone, Copy, Debug)]
-pub struct LinearSpring(pub(crate) f64);
-impl LinearSpring {
+pub struct LinearSpring<R = f64>(pub(crate) R);
+impl<R: num_traits::Float> LinearSpring<R> {
     /// Set the stiffness without a model or an integrator.
-    pub fn new(stiffness: f64) -> Result<Self, InvalidStiffness> {
-        if stiffness.is_finite() && stiffness >= 0.0 {
+    pub fn new(stiffness: R) -> Result<Self, InvalidStiffness> {
+        if stiffness.is_finite() && stiffness >= R::zero() {
             Ok(Self(stiffness))
         } else {
             Err(InvalidStiffness)
@@ -31,12 +31,12 @@ impl LinearSpring {
     }
     /// Restoring force on an endpoint displaced relative to its partner.
     #[inline]
-    pub fn force(self, displacement: f64) -> f64 {
+    pub fn force(self, displacement: R) -> R {
         -self.0 * displacement
     }
     /// Twice the elastic potential. The chain applies the common one-half after summing terms.
     #[inline]
-    pub fn twice_potential(self, displacement: f64) -> f64 {
+    pub fn twice_potential(self, displacement: R) -> R {
         self.0 * (displacement * displacement)
     }
 }

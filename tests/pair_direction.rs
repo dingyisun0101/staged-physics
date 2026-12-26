@@ -53,8 +53,7 @@ fn canonical_and_directed_connections_keep_their_own_signed_images() -> Result<(
 mod replay {
     use super::*;
     use staged_physics::compute::{
-        CheckpointSchema, Error, ExecutionContext, Field, Inputs, Plan, Program, Result, Run,
-        Transition,
+        CheckpointSchema, Error, ExecutionContext, Field, Inputs, Plan, Result, Run,
     };
 
     /// Both sources look in the positive direction, with a half-unit rear margin.
@@ -76,10 +75,12 @@ mod replay {
     impl Model {
         fn new() -> Result<Self> {
             let cell = CartesianSpace::periodic([6.0]).unwrap();
-            let mut positions = Field::<f64>::new([2])?;
-            let mut ids = Field::<u64>::new([2])?;
-            let mut issued = Field::<u64>::new([])?;
-            let step = Transition::ordered(
+            let mut positions = crate::resolved::double().real([2])?;
+            let mut ids =
+                crate::resolved::manifest().field(staged_physics::compute::Counter, [2])?;
+            let mut issued =
+                crate::resolved::manifest().field(staged_physics::compute::Counter, [])?;
+            let step = crate::resolved::manifest().ordered(
                 (&mut positions, &mut ids, &mut issued),
                 |(mut x, mut ids, mut issued)| {
                     x.update("move", |x, out| {
@@ -130,7 +131,8 @@ mod replay {
                     )
                 },
             )?;
-            let plan = Program::declare()
+            let plan = crate::resolved::manifest()
+                .program()
                 .transition(step)
                 .prepare(&ExecutionContext::declare())?;
             let mut schema = plan.checkpoint_schema(
@@ -198,3 +200,7 @@ mod replay {
         Ok(())
     }
 }
+
+#[cfg(feature = "state")]
+#[path = "support/manifest.rs"]
+mod resolved;

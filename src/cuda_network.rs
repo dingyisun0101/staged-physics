@@ -2,7 +2,7 @@
 //! The CPU owns lifetime IDs. Adjacency is derived, never checkpointed.
 use crate::{
     Connection, Convention, Error, ParticleFields, Result, SimulationTime, SpringNetwork, TimeStep,
-    compute::{DeviceBindings, DeviceBlock, Field, HostExchange, Transition},
+    compute::{DeviceBlock, Field, HostExchange, Transition},
     cuda,
     cuda_particles::{Code, Motion},
     math::law::Term,
@@ -132,9 +132,10 @@ pub(super) fn offer<M: Convention, const D: usize, N: Term<f64, Value = f64>>(
         upload_bytes: vector + rows,
         synchronizations: 2,
     };
-    let mut fields =
-        DeviceBindings::<Connected<D, N>>::new("cuda-rk4-host-connections", items, bytes)
-            .with_host_exchange(exchange);
+    let mut fields = ids
+        .manifest()
+        .device::<Connected<D, N>>("cuda-rk4-host-connections", items, bytes)
+        .with_host_exchange(exchange);
     let x = fields.state(particles.x.field(), [n, D], |b| b.motion.positions())?;
     let v = fields.state(particles.v.field(), [n, D], |b| b.motion.velocities())?;
     let m = fields.input(particles.m.field(), [n])?;

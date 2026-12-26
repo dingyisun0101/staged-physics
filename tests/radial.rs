@@ -60,12 +60,12 @@ mod staged {
     use staged_physics::{
         Axis, Dimensionless, Masses, Model, ParticleFields, Positions, RungeKutta4, SimulationTime,
         Velocities,
-        compute::{Error, ExecutionContext, Gpu, Inputs, Program, Required, Result},
+        compute::{Error, ExecutionContext, Gpu, Inputs, Required, Result},
     };
 
     #[test]
     fn enter_range_inside_the_step() -> Result<()> {
-        let model = Model::declare(Dimensionless);
+        let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
         let n = Axis::with_length(2)?;
         let d = Axis::with_length(1)?;
         let mut x = Positions::declare(&model, &n, &d)?;
@@ -81,7 +81,10 @@ mod staged {
         let step = particles
             .radial_dynamics(&mut time, law)
             .integrate(RungeKutta4, 1.)?;
-        let program = Program::declare().transition(step).retain(&kinetic);
+        let program = crate::resolved::manifest()
+            .program()
+            .transition(step)
+            .retain(&kinetic);
         assert!(matches!(
             program.prepare(&ExecutionContext::declare().select_device(Required(Gpu))),
             Err(Error::DeviceUnavailable { .. })
@@ -107,7 +110,7 @@ mod staged {
         use staged_physics::math::PairWorkspace;
 
         let host_bytes = |count, radius, space| -> Result<usize> {
-            let model = Model::declare(Dimensionless);
+            let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
             let n = Axis::with_length(count)?;
             let d = Axis::with_length(1)?;
             let mut x = Positions::declare(&model, &n, &d)?;
@@ -122,7 +125,7 @@ mod staged {
             let step = fields
                 .radial_dynamics(&mut time, law)
                 .integrate(RungeKutta4, 0.25)?;
-            let program = Program::declare().transition(step);
+            let program = crate::resolved::manifest().program().transition(step);
             let context = ExecutionContext::declare();
             let bytes = program.prepare(&context)?.storage_bytes();
             assert!(matches!(
@@ -170,7 +173,7 @@ mod staged {
         }
 
         fn compare(space: CartesianSpace<2>, count: usize) -> Result<()> {
-            let model = Model::declare(Dimensionless);
+            let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
             let n = Axis::with_length(count)?;
             let d = Axis::with_length(2)?;
             let mut x = Positions::declare(&model, &n, &d)?;
@@ -191,7 +194,8 @@ mod staged {
             let step = particles
                 .radial_dynamics(&mut time, law)
                 .integrate(RungeKutta4, 0.03125)?;
-            let program = Program::declare()
+            let program = crate::resolved::manifest()
+                .program()
                 .transition(step)
                 .retain(&energy)
                 .retain(&start);
@@ -329,7 +333,7 @@ mod staged {
         #[test]
         #[ignore = "requires CUDA and NVRTC"]
         fn a_nonfinite_coefficient_invalidates_the_device_batch() -> Result<()> {
-            let model = Model::declare(Dimensionless);
+            let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
             let n = Axis::with_length(2)?;
             let d = Axis::with_length(3)?;
             let mut x = Positions::declare(&model, &n, &d)?;
@@ -345,7 +349,7 @@ mod staged {
             let step = fields
                 .radial_dynamics(&mut time, law)
                 .integrate(RungeKutta4, 0.5)?;
-            let program = Program::declare().transition(step);
+            let program = crate::resolved::manifest().program().transition(step);
             let mut inputs = Inputs::new();
             x.bind(&mut inputs, [0., 0., 0., 0., 0., 2.])?;
             v.bind(&mut inputs, [0.; 6])?;
@@ -370,7 +374,7 @@ mod staged {
         #[test]
         #[ignore = "requires CUDA and NVRTC"]
         fn invalid_step_needs_restore_and_a_host_callback_cannot_be_skipped() -> Result<()> {
-            let model = Model::declare(Dimensionless);
+            let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
             let n = Axis::with_length(2)?;
             let d = Axis::with_length(1)?;
             let mut x = Positions::declare(&model, &n, &d)?;
@@ -385,7 +389,7 @@ mod staged {
             let motion = fields
                 .radial_dynamics(&mut time, law)
                 .integrate(RungeKutta4, 1.)?;
-            let program = Program::declare().transition(motion);
+            let program = crate::resolved::manifest().program().transition(motion);
             let ctx = grant().select_device(Required(Gpu));
             let plan = program.prepare(&ctx)?;
             let custom = fields
@@ -448,7 +452,7 @@ fn cpu_profile_preserves_each_step_and_restart() -> staged_physics::Result<()> {
     use staged_physics::{
         Axis, Dimensionless, Masses, Model, ParticleFields, Positions, RADIAL_RK4_WORKLOAD,
         RungeKutta4, SimulationTime, Velocities,
-        compute::{CpuCostPoint, CpuProfile, ExecutionContext, Inputs, Program},
+        compute::{CpuCostPoint, CpuProfile, ExecutionContext, Inputs},
     };
     let spaces = [
         CartesianSpace::open().unwrap(),
@@ -456,7 +460,7 @@ fn cpu_profile_preserves_each_step_and_restart() -> staged_physics::Result<()> {
     ];
     let lengths = [12_u32, 15, 16, 17, 20, 28, 37, 65];
     for (count, space) in lengths.into_iter().flat_map(|n| spaces.map(|s| (n, s))) {
-        let model = Model::declare(Dimensionless);
+        let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
         let len = usize::try_from(count).unwrap();
         let n = Axis::with_length(len)?;
         let d = Axis::with_length(2)?;
@@ -478,7 +482,10 @@ fn cpu_profile_preserves_each_step_and_restart() -> staged_physics::Result<()> {
         let motion = fields
             .radial_dynamics(&mut time, law)
             .integrate(RungeKutta4, 1. / 64.)?;
-        let p = Program::declare().transition(motion).retain(&kinetic);
+        let p = crate::resolved::manifest()
+            .program()
+            .transition(motion)
+            .retain(&kinetic);
         let mut input = Inputs::new();
         x.bind(
             &mut input,
@@ -562,3 +569,7 @@ fn cpu_profile_preserves_each_step_and_restart() -> staged_physics::Result<()> {
     }
     Ok(())
 }
+
+#[cfg(feature = "state")]
+#[path = "support/manifest.rs"]
+mod resolved;

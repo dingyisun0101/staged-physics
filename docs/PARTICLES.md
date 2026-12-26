@@ -36,7 +36,7 @@ use staged_physics::{
     math::CartesianSpace,
 };
 
-let model = Model::declare(Dimensionless);
+let model = Model::resolve(manifest, Dimensionless)?;
 let sites = Axis::with_length(2)?;
 let components = Axis::with_length(1)?;
 let mut x = Positions::declare(&model, &sites, &components)?;
@@ -51,7 +51,7 @@ let kinetic = particles.kinetic_energy();
 let motion = particles
     .radial_dynamics(&mut time, spring)
     .integrate(RungeKutta4, 1.0)?;
-let plan = Program::declare()
+let plan = manifest.program()
     .transition(motion)
     .retain(&kinetic)
     .prepare(&ExecutionContext::declare())?;
@@ -208,7 +208,7 @@ use staged_physics::{
 };
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let model = Model::declare(Dimensionless);
+    let model = Model::resolve(manifest, Dimensionless)?;
     let sites = Axis::with_length(3)?;
     let axis = Axis::with_length(1)?;
     let mut x = Positions::declare(&model, &sites, &axis)?;
@@ -230,11 +230,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         PairImpulse::balanced([Impulse(-0.5)]),
         PairImpulse::balanced([Impulse(0.5)]),
     )?;
-    let mut ids = Field::<u64>::new([network.state_len()])?;
+    let mut ids = manifest.field(staged_physics::compute::Counter, [network.state_len()])?;
     let step = particles
         .connected_dynamics(&mut time, &mut ids, network)
         .integrate(RungeKutta4, 0.5)?;
-    let program = Program::declare().transition(step);
+    let program = manifest.program().transition(step);
     let plan = program.prepare(&ExecutionContext::declare())?;
     let mut input = Inputs::new();
     x.bind(&mut input, [-2.0, 0.0, 2.0])?;
@@ -324,15 +324,15 @@ use staged_physics::{
     math::{CartesianSpace, PairMode},
 };
 
-let mut x = Field::<f64>::new([2, 1])?;
-let mut v = Field::<f64>::new([2, 1])?;
+let mut x = fields.real([2, 1])?;
+let mut v = fields.real([2, 1])?;
 let space = CartesianSpace::<1>::open()?;
 let spring = LinearSpring::new(3.0)?;
 let bytes = ParticleRk4::<1>::storage_bytes(2)?;
 let work = Workspace::new(bytes, || {
     ParticleRk4::<1>::new(2).map_err(|_| Error::AllocationFailed)
 });
-let motion = Transition::simultaneous((&mut x, &mut v), |(mut x, mut v)| {
+let motion = manifest.simultaneous((&mut x, &mut v), |(mut x, mut v)| {
     x.overwrite_pair_with_workspace(&mut v, "motion", (), work,
         move |(x, v), (), (qx, qv), _, rk| {
             let state = Particles::new(x.as_chunks::<1>().0, v.as_chunks::<1>().0, &[Mass(2.0); 2])
@@ -348,7 +348,7 @@ let motion = Transition::simultaneous((&mut x, &mut v), |(mut x, mut v)| {
         })
 })?;
 
-let plan = Program::declare().transition(motion)
+let plan = manifest.program().transition(motion)
     .prepare(&ExecutionContext::declare().memory_limit(160))?;
 assert_eq!(plan.storage_bytes(), 160);
 let mut inputs = Inputs::new();

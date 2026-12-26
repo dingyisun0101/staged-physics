@@ -3,7 +3,7 @@ use super::baoab::{C, DT, FIRST, N, STEPS, bits, context, normals};
 use staged_physics::{
     Axis, Baoab, Dimensionless, Displacement, FrictionRate, LangevinBath, Mass, Model, RungeKutta4,
     ThermalEnergy, TimeStep, Velocity,
-    compute::{Cpu, Error, Gpu, Inputs, Program, Required},
+    compute::{Cpu, Error, Gpu, Inputs, Required},
     math::{
         law::Law,
         random::{ExperimentRng, NormalTransform, Purpose, Stream},
@@ -18,8 +18,8 @@ fn real_formula_and_lazy_branches_match_direct_arithmetic() -> Test {
     let uniform = Purpose::named("noise").unit_f64(7);
     let e = ExperimentRng::splitmix64_v1(100, [Stream::independent("a", 0)], [uniform.purpose()])?;
     let samples = e.bind("a", 0, uniform)?.host()?;
-    let mut events = uniform.events_for(&e, "a", 0)?;
-    let model = Model::declare(Dimensionless);
+    let mut events = uniform.events_for(crate::resolved::manifest(), &e, "a", 0)?;
+    let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
     let mut v = Velocity::declare(&model, &Axis::with_length(N)?)?;
     let chain = model.spring_chain(2., 1.)?;
     let kick = chain.impulses(&mut v, &mut events, 0.25, |u| {
@@ -30,7 +30,7 @@ fn real_formula_and_lazy_branches_match_direct_arithmetic() -> Test {
         u.less_than(0.)
             .select(u.scalar_division(0.), piece.scalar_addition(0.125))
     })?;
-    let program = Program::declare().transition(kick);
+    let program = crate::resolved::manifest().program().transition(kick);
     let mut data = Inputs::new();
     v.bind(&mut data, [0.; N])?;
     events.bind(&mut data, &e, "a", 0, JUMP)?;
@@ -60,8 +60,8 @@ fn real_formula_and_lazy_branches_match_direct_arithmetic() -> Test {
 fn rk4_then_word_law_matches_host_and_checks_publication() -> Test {
     let word = Purpose::named("branch").word(0);
     let e = ExperimentRng::splitmix64_v1(31, [Stream::independent("test", 0)], [word.purpose()])?;
-    let mut events = word.events_for(&e, "test", 0)?;
-    let model = Model::declare(Dimensionless);
+    let mut events = word.events_for(crate::resolved::manifest(), &e, "test", 0)?;
+    let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
     let axis = Axis::with_length(N)?;
     let mut q = Displacement::declare(&model, &axis)?;
     let mut v = Velocity::declare(&model, &axis)?;
@@ -72,7 +72,8 @@ fn rk4_then_word_law_matches_host_and_checks_publication() -> Test {
         w.less_than(1 << 63)
             .select(w.bit::<0>().select(-1., -0.5), 1.)
     })?;
-    let program = Program::declare()
+    let program = crate::resolved::manifest()
+        .program()
         .transition(evolution)
         .transition(jump)
         .retain(&energy);
@@ -126,9 +127,9 @@ fn two_purposes_survive_graph_replay_and_restart() -> Test {
     let z = normals(sample.source(), sample.seed())?;
     let signs = e.bind("b", 0, word)?.host()?;
     for coupled in [true, false] {
-        let mut heat = normal.events_for(&e, "a", 0)?;
-        let mut jumps = word.events_for(&e, "a", 0)?;
-        let model = Model::declare(Dimensionless);
+        let mut heat = normal.events_for(crate::resolved::manifest(), &e, "a", 0)?;
+        let mut jumps = word.events_for(crate::resolved::manifest(), &e, "a", 0)?;
+        let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
         let axis = Axis::with_length(N)?;
         let mut q = Displacement::declare(&model, &axis)?;
         let mut v = Velocity::declare(&model, &axis)?;
@@ -144,7 +145,10 @@ fn two_purposes_survive_graph_replay_and_restart() -> Test {
             chain.bath_step(&mut v, &mut heat, 0.5, 3., DT)?
         };
         let jump = chain.impulses(&mut v, &mut jumps, 0.25, |w| w.bit::<63>().select(1., -1.))?;
-        let mut program = Program::declare().transition(advance).transition(jump);
+        let mut program = crate::resolved::manifest()
+            .program()
+            .transition(advance)
+            .transition(jump);
         if coupled {
             program = program.retain(&energy).retain(&initial);
         }
@@ -240,14 +244,14 @@ fn two_purposes_survive_graph_replay_and_restart() -> Test {
 fn a_later_comparison_cannot_hide_a_division_failure() -> Test {
     let uniform = Purpose::named("failure").unit_f64(0);
     let e = ExperimentRng::splitmix64_v1(9, [Stream::independent("a", 0)], [uniform.purpose()])?;
-    let mut events = uniform.events_for(&e, "a", 0)?;
-    let model = Model::declare(Dimensionless);
+    let mut events = uniform.events_for(crate::resolved::manifest(), &e, "a", 0)?;
+    let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
     let mut v = Velocity::declare(&model, &Axis::with_length(1)?)?;
     let chain = model.spring_chain(1., 1.)?;
     let bad = chain.impulses(&mut v, &mut events, 1., |x| {
         x.scalar_division(0.).less_than(0.).select(0., 1.)
     })?;
-    let program = Program::declare().transition(bad);
+    let program = crate::resolved::manifest().program().transition(bad);
     let mut inputs = Inputs::new();
     v.bind(&mut inputs, [1.])?;
     events.bind(&mut inputs, &e, "a", 0, JUMP)?;
@@ -281,12 +285,12 @@ fn a_later_comparison_cannot_hide_a_division_failure() -> Test {
 fn zero_jump_preserves_velocity_bits_across_local_batches() -> Test {
     let word = Purpose::named("zero").word(0);
     let e = ExperimentRng::splitmix64_v1(123, [Stream::independent("a", 0)], [word.purpose()])?;
-    let mut events = word.events_for(&e, "a", 0)?;
-    let model = Model::declare(Dimensionless);
+    let mut events = word.events_for(crate::resolved::manifest(), &e, "a", 0)?;
+    let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
     let mut v = Velocity::declare(&model, &Axis::with_length(5)?)?;
     let chain = model.spring_chain(1., 1.)?;
     let kick = chain.impulses(&mut v, &mut events, 0., |w| w.bit::<63>().select(-1., 1.))?;
-    let program = Program::declare().transition(kick);
+    let program = crate::resolved::manifest().program().transition(kick);
     let mut inputs = Inputs::new();
     let initial = [-0., 0., f64::from_bits(1), -f64::MAX, f64::MAX];
     v.bind(&mut inputs, initial)?;

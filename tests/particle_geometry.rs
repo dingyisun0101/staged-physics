@@ -4,7 +4,7 @@
 
 use staged_physics::{
     Axis, LinearSpring,
-    compute::{Error, ExecutionContext, Inputs, Measurement, Program, Result, Transition},
+    compute::{Error, ExecutionContext, Inputs, Measurement, Result},
     math::{CartesianSpace, PairMode, PairWorkspace, Real, ResultIn, Tensor, ThisObject},
 };
 
@@ -19,7 +19,7 @@ struct Interactions {
 /// A fixed cutoff and spring coefficient make the expected forces exact.
 fn interactions(space: CartesianSpace<2>, positions: &Tensor<Real>) -> Measurement<Interactions> {
     let spring = LinearSpring::new(2.0).unwrap();
-    Measurement::new("geometric forces", positions.field(), move |x| {
+    crate::resolved::manifest().measure("geometric forces", positions.field(), move |x| {
         let point = |i: usize| [x[2 * i], x[2 * i + 1]];
         let mut result = Interactions {
             active: [false; 3],
@@ -79,20 +79,23 @@ fn check_index(
 fn crossing_a_box_corner_and_changing_partners_preserves_particle_order() -> Result<()> {
     let particles = Axis::with_length(3)?;
     let components = Axis::with_length(2)?;
-    let mut positions = Tensor::<Real>::declare([&particles, &components])?;
-    let increment = Tensor::<Real>::declare([&particles, &components])?;
+    let mut positions = staged_physics::math::Slots::from(crate::resolved::double())
+        .tensor([&particles, &components])?;
+    let increment = staged_physics::math::Slots::from(crate::resolved::double())
+        .tensor([&particles, &components])?;
     let free = CartesianSpace::open().unwrap();
     let cell = CartesianSpace::periodic([10.0, 8.0]).unwrap();
     let open = interactions(free, &positions);
     let periodic = interactions(cell, &positions);
     let mut work = PairWorkspace::new(particles.length()).unwrap();
-    let step = Transition::ordered(&mut positions, |mut x| {
+    let step = crate::resolved::manifest().ordered(&mut positions, |mut x| {
         (&mut x)
             .result_in(ThisObject)
             .tensor_addition(&increment)
             .finish()
     })?;
-    let plan = Program::declare()
+    let plan = crate::resolved::manifest()
+        .program()
         .transition(step)
         .retain(&open)
         .retain(&periodic)
@@ -143,3 +146,7 @@ fn crossing_a_box_corner_and_changing_partners_preserves_particle_order() -> Res
     }
     Ok(())
 }
+
+#[cfg(feature = "state")]
+#[path = "support/manifest.rs"]
+mod resolved;

@@ -52,8 +52,7 @@ fn wrapped_and_unwrapped_motion_agree_across_multiple_boxes() -> Result<(), Geom
 mod restart {
     use super::*;
     use staged_physics::compute::{
-        CheckpointSchema, Error, ExecutionContext, Field, Inputs, Measurement, Plan, Program,
-        Result, Run, Transition,
+        CheckpointSchema, Error, ExecutionContext, Field, Inputs, Measurement, Plan, Result, Run,
     };
 
     /// The first endpoint stays at 9. The other moves four units per step.
@@ -69,36 +68,50 @@ mod restart {
     impl Pair {
         fn new() -> Result<Self> {
             let cell = CartesianSpace::periodic([10.0]).unwrap();
-            let mut x = Field::<f64>::new([])?;
-            let mut offset = Field::<i64>::new([])?;
-            let displacements = Measurement::new("displacements", (&x, &offset), move |(x, n)| {
-                let evaluate = |image: ConnectionImage<1>| {
-                    image
-                        .displacement(&cell, [9.0], [x[0]])
-                        .map(|d| d[0])
-                        .map_err(|_| Error::Kernel("invalid displacement"))
-                };
-                Ok([
-                    evaluate(ConnectionImage::Nearest)?,
-                    evaluate(ConnectionImage::Continuous([n[0]]))?,
-                ])
-            });
-            let step = Transition::simultaneous((&mut x, &mut offset), |(mut x, mut offset)| {
-                x.update_pair_with(&mut offset, "wrap", (), move |(x, n), (), (next, image)| {
-                    let raw = x[0] + 4.0;
-                    let crossed = raw >= 10.0;
-                    next[0] = if crossed { raw - 10.0 } else { raw };
-                    let updated = ConnectionImage::Continuous([n[0]])
-                        .after_crossings(&cell, [0], [i64::from(crossed)])
-                        .map_err(|_| Error::Kernel("invalid image update"))?;
-                    let ConnectionImage::Continuous([k]) = updated else {
-                        unreachable!()
+            let mut x = crate::resolved::double().real([])?;
+            let mut offset = crate::resolved::manifest().field(
+                staged_physics::math::integers(
+                    crate::resolved::manifest(),
+                    staged_physics::math::I64,
+                ),
+                [],
+            )?;
+            let displacements = crate::resolved::manifest().measure(
+                "displacements",
+                (&x, &offset),
+                move |(x, n)| {
+                    let evaluate = |image: ConnectionImage<1>| {
+                        image
+                            .displacement(&cell, [9.0], [x[0]])
+                            .map(|d| d[0])
+                            .map_err(|_| Error::Kernel("invalid displacement"))
                     };
-                    image[0] = k;
-                    Ok(())
-                })
-            })?;
-            let plan = Program::declare()
+                    Ok([
+                        evaluate(ConnectionImage::Nearest)?,
+                        evaluate(ConnectionImage::Continuous([n[0]]))?,
+                    ])
+                },
+            );
+            let step = crate::resolved::manifest().simultaneous(
+                (&mut x, &mut offset),
+                |(mut x, mut offset)| {
+                    x.update_pair_with(&mut offset, "wrap", (), move |(x, n), (), (next, image)| {
+                        let raw = x[0] + 4.0;
+                        let crossed = raw >= 10.0;
+                        next[0] = if crossed { raw - 10.0 } else { raw };
+                        let updated = ConnectionImage::Continuous([n[0]])
+                            .after_crossings(&cell, [0], [i64::from(crossed)])
+                            .map_err(|_| Error::Kernel("invalid image update"))?;
+                        let ConnectionImage::Continuous([k]) = updated else {
+                            unreachable!()
+                        };
+                        image[0] = k;
+                        Ok(())
+                    })
+                },
+            )?;
+            let plan = crate::resolved::manifest()
+                .program()
                 .transition(step)
                 .retain(&displacements)
                 .prepare(&ExecutionContext::declare())?;
@@ -160,3 +173,7 @@ mod restart {
         Ok(())
     }
 }
+
+#[cfg(feature = "state")]
+#[path = "support/manifest.rs"]
+mod resolved;

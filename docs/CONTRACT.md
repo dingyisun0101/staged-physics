@@ -2,7 +2,7 @@
 
 ## Data and physical roles
 
-Select `Model::declare(Dimensionless)` for reduced values or `Model::declare(Dimensional)` for typed parameters. In dimensional mode supply `Mass`, `Stiffness` and `TimeStep` in one consistent system of units. The caller chooses the scales. There is no automatic rescaling or implicit numeric conversion. Displacement and velocity are separate types in both modes. Bind finite binary64 field values in site order. Both declarations must use the same axis identity, even for equal lengths.
+Select `Model::resolve(manifest, Dimensionless)` for reduced values or `Model::resolve(manifest, Dimensional)` for typed parameters. In dimensional mode supply `Mass`, `Stiffness` and `TimeStep` in one consistent system of units. The caller chooses the scales. There is no automatic rescaling or implicit numeric conversion. Displacement and velocity are separate types in both modes. Bind finite binary64 field values in site order. Both declarations must use the same axis identity, even for equal lengths.
 
 The [chain](../src/chain.rs) has a shared positive mass m and tether stiffness k, fixed at declaration. Each run supplies a nonnegative coupling c. All parameters and the positive step size must be finite. Reuse the prepared plan with c = 0 to run independent oscillators.
 

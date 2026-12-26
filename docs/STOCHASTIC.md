@@ -87,7 +87,7 @@ use staged_physics::{
     math::random::{ExperimentRng, NormalTransform, Purpose, Stream},
 };
 
-let model = Model::declare(Dimensionless);
+let model = Model::resolve(manifest, Dimensionless)?;
 let chain = model.spring_chain(1.0, 1.0)?;
 let axis = Axis::with_length(3)?;
 let mut q = Displacement::declare(&model, &axis)?;
@@ -104,9 +104,9 @@ let normal = Purpose::named("chain.bath.v1").standard_normal_f64(NormalTransform
 let experiment = ExperimentRng::splitmix64_v1(
     17, [Stream::independent("chain", 0)], [sign.purpose(), normal.purpose()],
 )?;
-let mut jumps = sign.events()?;
+let mut jumps = sign.events(manifest)?;
 let kick = chain.impulses(&mut v, &mut jumps, 1.0 / 32.0, |word| word.bit::<63>().select(1.0, -1.0))?;
-let driven = Program::declare().transition(evolution).transition(kick);
+let driven = manifest.program().transition(evolution).transition(kick);
 jumps.bind(&mut inputs, &experiment, "chain", 0, 0)?;
 let mut run = driven.prepare(&context)?.instantiate(&inputs)?;
 run.execute_steps(64)?;
@@ -116,10 +116,10 @@ assert_eq!(run.observe(jumps.next_event())?, [64]);
 For a thermal substep declare a separate sequence. In this dimensionless example the rate is 0.5, the thermal energy is 2 and the bath duration is 1/64.
 
 ```rust
-let mut heat = normal.events()?;
+let mut heat = normal.events(manifest)?;
 let bath = chain.bath_step(&mut v, &mut heat, 0.5, 2.0, 1.0 / 64.0)?;
 heat.bind(&mut inputs, &experiment, "chain", 0, 0)?;
-let thermal = Program::declare().transition(bath).prepare(&context)?;
+let thermal = manifest.program().transition(bath).prepare(&context)?;
 let mut other = thermal.instantiate(&inputs)?;
 other.execute()?;
 assert_eq!(other.observe(heat.next_event())?, [1]);
@@ -140,7 +140,7 @@ let step = chain.dynamics(&mut q, &mut v)?
     .langevin(0.5, 2.0)?
     .integrate(Baoab, 1.0 / 64.0, &mut heat)?;
 let kick = chain.impulses(&mut v, &mut jumps, 1.0 / 32.0, |word| word.bit::<63>().select(1.0, -1.0))?;
-let plan = Program::declare().transition(step).transition(kick).prepare(&context)?;
+let plan = manifest.program().transition(step).transition(kick).prepare(&context)?;
 let mut combined = plan.instantiate(&inputs)?;
 combined.execute_steps(64)?;
 assert_eq!(combined.observe(heat.next_event())?, [64]);
@@ -171,18 +171,18 @@ Enable `cuda` and use `events_for` to resolve the sampling constraint before pla
 
 ```rust
 use staged_physics::compute::{Gpu, Projection, Required};
-let mut thermal_events = normal.events_for(&experiment, "chain", 0)?;
+let mut thermal_events = normal.events_for(manifest, &experiment, "chain", 0)?;
 let thermal_step = chain.dynamics(&mut q, &mut v)?
     .langevin(0.5, 2.0)?
     .integrate(Baoab, 1.0 / 64.0, &mut thermal_events)?;
 let gpu = ExecutionContext::declare().grant_gpu(Projection {
     cpu_ps: 10, gpu_ps: 1, cpu_fixed_ns: 0, gpu_fixed_ns: 0,
 }).select_device(Required(Gpu));
-let mut jump_events = sign.events_for(&experiment, "chain", 0)?;
+let mut jump_events = sign.events_for(manifest, &experiment, "chain", 0)?;
 let impulse = chain.impulses(&mut v, &mut jump_events, 1.0 / 32.0, |word| {
     word.bit::<63>().select(1.0, -1.0)
 })?;
-let plan = Program::declare().transition(thermal_step).transition(impulse).prepare(&gpu)?;
+let plan = manifest.program().transition(thermal_step).transition(impulse).prepare(&gpu)?;
 assert_eq!(plan.provider(), "cuda-baoab-impulse");
 jump_events.bind(&mut inputs, &experiment, "chain", 0, 5)?;
 thermal_events.bind(&mut inputs, &experiment, "chain", 0, 0)?;

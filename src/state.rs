@@ -105,15 +105,20 @@ impl Convention for Dimensionless {
     doc = r"
 ```compile_fail
 use staged_physics::{Model,Dimensional,Mass,Stiffness};
-let model=Model::declare(Dimensional);
+let model=Model::resolve(staged_physics::compute::Precision::Double.prepare(|m|m),Dimensional).unwrap();
 model.spring_chain(Stiffness(1.0), Mass(1.0)).unwrap();
 ```"
 )]
-pub struct Model<M: Convention>(PhantomData<M>);
+pub struct Model<M: Convention>(pub(crate) crate::math::Slots<f64>, PhantomData<M>);
 impl<M: Convention> Model<M> {
     /// Declare a physical or reduced model.
-    pub fn declare(_: M) -> Self {
-        Self(PhantomData)
+    pub fn resolve(manifest: crate::compute::Manifest, _: M) -> Result<Self> {
+        let crate::compute::Specialization::Double(fields) = manifest.specialize() else {
+            return Err(crate::Error::Kernel(
+                "the legacy dimensional RK4 and particle laws require binary64",
+            ));
+        };
+        Ok(Self(fields.into(), PhantomData))
     }
 }
 
@@ -124,7 +129,7 @@ macro_rules! quantity {
         impl<M: Convention> $name<M> {
             /// Use the supplied site identity for correspondence across quantities.
             pub fn declare(_model: &Model<M>, axis: &Axis) -> Result<Self> {
-                Ok(Self(Vector::declare(axis)?, PhantomData))
+                Ok(Self(_model.0.vector(axis)?, PhantomData))
             }
             /// Supply finite values in the selected convention. No rescaling occurs.
             pub fn bind(&self, inputs: &mut Inputs, source: impl Source<f64>) -> Result<()> {

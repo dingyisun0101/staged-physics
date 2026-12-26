@@ -1,12 +1,21 @@
 # staged-physics
 
-Declare a periodic spring batch with `periodic::program` on the host or CUDA. `BathStep::apply_indexed` preserves global draw coordinates across partitions. `radial_sum` computes equal and opposite forces, potential and virial together from one interaction law. This release uses staged-math 0.5.0. See the [periodic batch example](examples/periodic.rs) and [numerical conventions](docs/CONTRACT.md#periodic-and-ensemble-updates).
+Declare a periodic spring batch with `periodic::program` on the host or CUDA. `BathStep::apply_indexed` preserves global draw coordinates across partitions. `radial_sum` computes equal and opposite forces, potential and virial together from one interaction law. This release uses staged-math 0.6.0. See the [periodic batch example](examples/periodic.rs) and [numerical conventions](docs/CONTRACT.md#periodic-and-ensemble-updates).
+
+Start at the simulation boundary with `let manifest = executor.manifest();`.
+Pass that manifest through every declaration and use `specialize!` once for
+precision-generic kernels. The [periodic example](examples/periodic.rs)
+accepts `--single` and `--gpu` independently. The periodic Euler solver,
+Langevin bath, kick and drift, and shifted radial force accumulation support
+both precisions. The existing open-chain RK4 and particle field families
+require binary64. `Model::resolve(manifest, convention)?` rejects an incompatible
+request before creating those roles.
 
 Declare physical state, choose the law and integrator, then prepare once. In an open spring chain, displacement and velocity share a site axis. Each run binds its own initial values and coupling strength.
 
 ```toml
 [dependencies]
-staged-physics = "0.3.0"
+staged-physics = "0.4.0"
 ```
 
 Upgrading from 0.1.0 requires changes to the API and feature selection. See the [release notes](CHANGELOG.md).
@@ -24,7 +33,7 @@ let initial = energy.at_initialization();
 let evolution = chain
     .dynamics(&mut q, &mut v)?
     .integrate(RungeKutta4, 1.0 / 64.0)?;
-let program = Program::declare()
+let program = manifest.program()
     .transition(evolution)
     .retain(&initial)
     .retain(&energy);
@@ -39,7 +48,7 @@ let evolution = chain.dynamics(&mut q, &mut v)?
 let kick = chain.impulses(&mut v, &mut jumps, 1.0 / 32.0, |word| {
     word.bit::<63>().select(1.0, -1.0)
 })?;
-let program = Program::declare().transition(evolution).transition(kick);
+let program = manifest.program().transition(evolution).transition(kick);
 ```
 
 Run the three-site example and the [public API checks](tests/chain.rs) from the repository root on Linux with a user systemd session.

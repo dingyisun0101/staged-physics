@@ -6,7 +6,7 @@
 use staged_physics::{
     Axis, Dimensionless, LinearSpring, Masses, Model, ParticleFields, Positions, RungeKutta4,
     SimulationTime, Velocities,
-    compute::{Cpu, ExecutionContext, Inputs, Program, Required, Result},
+    compute::{Cpu, ExecutionContext, Inputs, Required, Result},
     math::CartesianSpace,
 };
 use std::{
@@ -51,7 +51,7 @@ unsafe impl GlobalAlloc for Count {
 #[test]
 fn recurring_host_motion_and_energy_reuse_storage() -> Result<()> {
     for radius in [2., 8.] {
-        let model = Model::declare(Dimensionless);
+        let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
         let sites = Axis::with_length(37)?;
         let components = Axis::with_length(2)?;
         let mut x = Positions::declare(&model, &sites, &components)?;
@@ -68,7 +68,10 @@ fn recurring_host_motion_and_energy_reuse_storage() -> Result<()> {
         let motion = fields
             .radial_dynamics(&mut time, law)
             .integrate(RungeKutta4, 0.03125)?;
-        let program = Program::declare().transition(motion).retain(&kinetic);
+        let program = crate::resolved::manifest()
+            .program()
+            .transition(motion)
+            .retain(&kinetic);
         let plan = program.prepare(&ExecutionContext::declare().select_device(Required(Cpu)))?;
         assert_eq!(plan.provider(), "host");
         let mut inputs = Inputs::new();
@@ -112,14 +115,12 @@ fn recurring_host_motion_and_energy_reuse_storage() -> Result<()> {
 
 #[test]
 fn changing_membership_fits_the_prepared_host_workspace() -> Result<()> {
-    use staged_physics::{
-        Connection, FormationRule, SpringNetwork, compute::Field, math::PairMode,
-    };
+    use staged_physics::{Connection, FormationRule, SpringNetwork, math::PairMode};
 
     // Four free particles meet every eight steps. The first proposed link
     // blocks both outer links under priority, but not under exact selection.
     for rule in [FormationRule::Priority, FormationRule::MaximumCardinality] {
-        let model = Model::declare(Dimensionless);
+        let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
         let sites = Axis::with_length(4)?;
         let components = Axis::with_length(1)?;
         let mut x = Positions::declare(&model, &sites, &components)?;
@@ -139,11 +140,15 @@ fn changing_membership_fits_the_prepared_host_workspace() -> Result<()> {
             slots.to_vec(),
             vec![1; 4],
         )?;
-        let mut ids = Field::<u64>::new([net.state_len()])?;
+        let mut ids = crate::resolved::manifest()
+            .field(staged_physics::compute::Counter, [net.state_len()])?;
         let step = fields
             .connected_dynamics(&mut time, &mut ids, net)
             .integrate(RungeKutta4, 1.)?;
-        let program = Program::declare().transition(step).retain(&kinetic);
+        let program = crate::resolved::manifest()
+            .program()
+            .transition(step)
+            .retain(&kinetic);
         let host = ExecutionContext::declare().select_device(Required(Cpu));
         let private = program.prepare(&host)?.storage_bytes();
         let shared = private - size_of::<[Connection<1>; 3]>();
@@ -196,10 +201,10 @@ fn changing_membership_fits_the_prepared_host_workspace() -> Result<()> {
 fn device_allocations(mixed: bool) -> Result<()> {
     use staged_physics::{
         FormationRule, Impulse, PairImpulse, SpringNetwork,
-        compute::{Field, Gpu, Mixed, Projection, TransferCost},
+        compute::{Gpu, Mixed, Projection, TransferCost},
         math::PairMode,
     };
-    let model = Model::declare(Dimensionless);
+    let model = Model::resolve(crate::resolved::manifest(), Dimensionless).unwrap();
     let sites = Axis::with_length(257)?;
     let components = Axis::with_length(1)?;
     let mut x = Positions::declare(&model, &sites, &components)?;
@@ -210,7 +215,7 @@ fn device_allocations(mixed: bool) -> Result<()> {
     let energy = fields.kinetic_energy();
     let spring = LinearSpring::new(0.).unwrap();
     let law = spring.within(CartesianSpace::open().unwrap(), 0.).unwrap();
-    let mut ids = Field::<u64>::new([2])?;
+    let mut ids = crate::resolved::manifest().field(staged_physics::compute::Counter, [2])?;
     let step = if mixed {
         let net = SpringNetwork::new(
             law,
@@ -246,7 +251,8 @@ fn device_allocations(mixed: bool) -> Result<()> {
             sync_ns: 1,
         })
         .select_device(Required(if mixed { Mixed } else { Gpu }));
-    let plan = Program::declare()
+    let plan = crate::resolved::manifest()
+        .program()
         .transition(step)
         .retain(&energy)
         .prepare(&ctx)?;
@@ -328,3 +334,7 @@ fn resident_motion_and_energy_reuse_storage() -> Result<()> {
 fn mixed_motion_impulses_and_energy_reuse_storage() -> Result<()> {
     device_allocations(true)
 }
+
+#[cfg(feature = "state")]
+#[path = "support/manifest.rs"]
+mod resolved;

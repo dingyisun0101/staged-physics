@@ -4,7 +4,7 @@
 
 use crate::{
     Convention, Error, ParticleFields, RadialInteraction, Result, SimulationTime, TimeStep,
-    compute::{DeviceBindings, DeviceBlock, DeviceSchedule, DeviceStage, Reader, ReductionKey},
+    compute::{DeviceBlock, DeviceSchedule, DeviceStage, Reader, ReductionKey},
     cuda,
     math::{
         DISTANCE_CUDA, GEOMETRY_CUDA, REDUCE_CUDA,
@@ -86,7 +86,9 @@ impl<const D: usize, N: Term<f64, Value = f64>> DeviceStage for Stage<D, N> {
         let Some(items) = n.checked_mul(n) else {
             return Ok(());
         };
-        let mut fields = DeviceBindings::<Motion>::new("cuda-particle-rk4", items, bytes);
+        let mut fields = x
+            .manifest()
+            .device::<Motion>("cuda-particle-rk4", items, bytes);
         let q = fields.state(x, [n, D], Motion::positions)?;
         let u = fields.state(v, [n, D], Motion::velocities)?;
         let masses = fields.input(m, [n])?;
