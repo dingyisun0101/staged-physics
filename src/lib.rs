@@ -1,6 +1,10 @@
 //! Standalone laws, connection geometry and typed chain and particle state.
 //! Spring, impulse, bath, image and connection rules need no execution context.
 
+#[cfg(feature = "state")]
+mod mechanics;
+#[cfg(feature = "state")]
+pub use mechanics::{ForcePerLength, Motion, OutwardForce, PairValue, PeriodicCell, SpringMass};
 mod baoab;
 #[cfg(feature = "discrete")]
 pub mod discrete;

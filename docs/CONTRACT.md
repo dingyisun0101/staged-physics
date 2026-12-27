@@ -161,3 +161,23 @@ before the final kick. Both share `math::REDUCE_CUDA` with other providers.
 For a prepared Langevin step, velocity i receives the standard normal from the supplied random step at (first + i, component). The caller supplies distinct logical coordinates for independent ensembles and retains control of the spatial integration rule. The batch writes a distinct next buffer.
 
 For an unordered pair within the inclusive cutoff the radial law supplies potential U(r) and outward radial force F(r) in caller units. The second particle receives F(r) times displacement from first to second divided by r. The first receives the opposite. The potential and scalar virial sums count each pair once and add U(r) and r F(r). Coincident particles fail. Use the same cutoff and potential shift in both outputs of the law. Discard the force buffer after an error.
+
+## Mechanical quantities
+
+Use the state feature for the evaluated mathematical roles. The study resolves
+component precision before creating any velocity vector or configuration.
+The same implementation accepts either supported width. The older resident
+chain and particle implementations still require double precision.
+
+A Motion has position and velocity in a common Cartesian basis. Apply a kick
+with an acceleration and a signed duration. A PeriodicCell holds distinct
+particle and component axes. Its kick takes forces and a common mass, while
+its drift preserves unwrapped coordinates. Only geometric pair searches use
+nearest images. A positive OutwardForce is repulsive. Multiply ForcePerLength
+by the positive separation exactly once. PairValue::force_shifted subtracts
+the tangent of the potential at the cutoff, retaining a consistent derivative.
+
+The stochastic velocity operation accepts draws on an item axis. For coupled
+records use Binding::state and BathStep::propose inside a single transition.
+Distinct initial conditions need independent draw coordinates unless the
+scientific design explicitly pairs their noise.

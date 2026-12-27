@@ -1,8 +1,13 @@
 # staged-physics
 
+Enable `state` for [width-generic mechanical quantities](docs/CONTRACT.md#mechanical-quantities).
+Use `Motion` for a single body and `PeriodicCell` for particle matrices.
+Use `SpringMass` for a checked acceleration and `BathStep::velocities` for
+a named velocity ensemble.
+
 Use `LinearSpring` for checked coefficients and `spring_force` for symbolic
 displacements. Combine laws in the application's own
-[`stencil!`](https://github.com/dingyisun0101/staged-math/blob/v0.7.0/examples/transport.rs)
+[`stencil!`](https://github.com/dingyisun0101/staged-math/blob/v0.8.0/examples/transport.rs)
 rule. The application selects boundary conditions and integrator order.
 See the [coupled chain](https://github.com/dingyisun0101/numerical-methods-for-physics/tree/main/cases/advanced/02-coupled-chain)
 for a complete periodic investigation.
@@ -13,13 +18,13 @@ kick and drift, spring forces, and shifted radial sums accept either precision.
 `radial_sum` computes opposite forces, potential and virial from one law.
 The specialized open-chain RK4, BAOAB and particle field implementations
 require binary64. `Model::resolve` rejects an incompatible manifest before
-allocating those roles. Generic operations use staged-math 0.7.0.
+allocating those roles. Generic operations use staged-math 0.8.0.
 
 Declare physical state, choose the law and integrator, then prepare once. In an open spring chain, displacement and velocity share a site axis. Each run binds its own initial values and coupling strength.
 
 ```toml
 [dependencies]
-staged-physics = "0.5.0"
+staged-physics = "0.6.0"
 ```
 
 Upgrading from 0.1.0 requires changes to the API and feature selection. See the [release notes](CHANGELOG.md).

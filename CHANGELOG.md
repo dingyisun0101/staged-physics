@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.6.0
+
+Resolve physical vectors and particle fields against staged-math 0.8.0.
+Motion and PeriodicCell preserve component axes and distinguish force from
+acceleration. BathStep accepts indexed velocity ensembles. PairValue names
+the potential and signed outward force.
+
 ## 0.5.0 · 2026-12-26
 
 Compose periodic updates in the application with `math::stencil!` instead of

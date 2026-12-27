@@ -6,7 +6,7 @@ use std::{error, fmt};
 
 /// A physical parameter, sample or resulting velocity is outside its domain.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct InvalidForcing(&'static str);
+pub struct InvalidForcing(pub(crate) &'static str);
 impl fmt::Display for InvalidForcing {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.0)
